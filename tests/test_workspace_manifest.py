@@ -63,15 +63,16 @@ def test_packaged_seed_release_order_matches_dependency_publication_dag():
     )
     phases = seed["maintenance"]["phases"]
 
-    assert [phase["phase"] for phase in phases] == list(range(1, 9))
-    assert [phase.get("projects") for phase in phases[3:7]] == [
+    assert [phase["phase"] for phase in phases] == list(range(1, 10))
+    assert [phase.get("projects") for phase in phases[3:8]] == [
         ["meristem"],
+        ["arbora-city"],
         ["overstory"],
         ["arbora"],
         ["universal-skills", "skill-graphs", "tuig", "axil"],
     ]
-    assert phases[7]["bulk_bump"] is True
-    assert phases[7]["bulk_push"] is True
+    assert phases[8]["bulk_bump"] is True
+    assert phases[8]["bulk_push"] is True
 
 
 def test_packaged_seed_routes_core_skills_and_connectors_under_arbora():
