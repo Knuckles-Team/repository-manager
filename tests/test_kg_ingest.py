@@ -12,9 +12,10 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from scion_sdk.ingest import IngestError, KnowledgeIngest
+from scion_sdk.ingest import AcceptedContract, IngestError, KnowledgeIngest
 
 from repository_manager.kg_ingest import (
+    CONTRACT,
     ingest_entities,
     ingest_projects,
     ingest_repositories,
@@ -26,6 +27,9 @@ class _FakeTransport:
     def __init__(self):
         self.requests: list[object] = []
         self.status_requests = []
+
+    async def accepted_contract(self, _connector):
+        return AcceptedContract(CONTRACT.digest)
 
     async def source_status(self, connector, stream):
         self.status_requests.append((connector, stream))
