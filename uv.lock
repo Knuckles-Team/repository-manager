@@ -1714,7 +1714,7 @@ wheels = [
 
 [[package]]
 name = "repository-manager"
-version = "3.5.11"
+version = "3.5.12"
 source = { editable = "." }
 dependencies = [
     { name = "psutil" },

@@ -33,9 +33,12 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import json
 import logging
 import os
 import shlex
+import shutil
+import subprocess
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -133,6 +136,38 @@ WORKTREE_ROOT = os.path.abspath(
         )
     )
 )
+
+
+BUILD_SCRATCH_ROOT = os.path.abspath(
+    os.path.expanduser(
+        os.getenv(
+            "REPOSITORY_MANAGER_BUILD_SCRATCH_ROOT",
+            os.path.join(_XDG_STATE_HOME, "repository-manager", "build-scratch"),
+        )
+    )
+)
+CLEANUP_LOG = os.path.abspath(
+    os.path.expanduser(
+        os.getenv(
+            "REPOSITORY_MANAGER_CLEANUP_LOG",
+            os.path.join(_XDG_STATE_HOME, "repository-manager", "cleanup-log.jsonl"),
+        )
+    )
+)
+
+
+def _prune_package_cache() -> dict[str, Any]:
+    """RM-GOVERNANCE-R007: prune the local package-manager build cache."""
+    uv = shutil.which("uv")
+    if uv is None:
+        return {"ran": False, "reason": "uv-not-installed"}
+    try:
+        done = subprocess.run(  # noqa: S603
+            [uv, "cache", "prune"], capture_output=True, text=True, timeout=300
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {"ran": False, "reason": type(exc).__name__}
+    return {"ran": True, "returncode": done.returncode}
 
 
 def _slug(branch: str) -> str:
@@ -955,11 +990,76 @@ class WorktreeManager:
             "removed": wt,
             "branch_deleted": deleted,
         }
+        # RM-GOVERNANCE-R003/R016: a finished branch also drops its backup
+        # refs and host-local build scratch, and the run is logged.
+        out["cleanup"] = self._cleanup_branch_leftovers(
+            canonical, repo, branch, branch_deleted=deleted
+        )
         if reason:
             out["branch_kept_reason"] = reason
         if anchor:
             out["branch_anchor"] = anchor
         return out
+
+    def _cleanup_branch_leftovers(
+        self, canonical: str, repo: str, branch: str, *, branch_deleted: bool
+    ) -> dict[str, Any]:
+        """Remove ``refs/backup/<branch>*`` refs and the branch's scratch dir.
+
+        Backup refs are only removed once the branch itself is gone (merged
+        and deleted), so an unmerged branch never loses its recovery refs.
+        """
+        removed_refs: list[str] = []
+        if branch_deleted:
+            listed = self._run(
+                "git for-each-ref --format='%(refname)' "
+                + shlex.quote(f"refs/backup/{branch}"),
+                canonical,
+                quiet=True,
+            )
+            nested = self._run(
+                "git for-each-ref --format='%(refname)' "
+                + shlex.quote(f"refs/backup/{branch}/"),
+                canonical,
+                quiet=True,
+            )
+            names = {
+                line.strip()
+                for res in (listed, nested)
+                if self._ok(res)
+                for line in str(res.data).splitlines()
+                if line.strip()
+            }
+            for ref in sorted(names):
+                if self._ok(
+                    self._run(
+                        f"git update-ref -d {shlex.quote(ref)}", canonical, quiet=True
+                    )
+                ):
+                    removed_refs.append(ref)
+        scratch = os.path.join(
+            BUILD_SCRATCH_ROOT, os.path.basename(canonical), _slug(branch)
+        )
+        scratch_removed = False
+        if os.path.isdir(scratch):
+            shutil.rmtree(scratch, ignore_errors=True)
+            scratch_removed = not os.path.exists(scratch)
+        summary = {
+            "backup_refs_removed": removed_refs,
+            "scratch_removed": scratch_removed,
+        }
+        self._append_cleanup_log(repo, branch, summary)
+        return summary
+
+    @staticmethod
+    def _append_cleanup_log(repo: str, branch: str, summary: dict[str, Any]) -> None:
+        record = {"ts": time.time(), "repo": repo, "branch": branch, **summary}
+        try:
+            os.makedirs(os.path.dirname(CLEANUP_LOG), exist_ok=True)
+            with open(CLEANUP_LOG, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps(record, sort_keys=True) + "\n")
+        except OSError:
+            logger.warning("cleanup log not writable: %s", CLEANUP_LOG)
 
     def reset_branch(
         self, repo: str, branch: str, target: str = "main"
@@ -1180,7 +1280,7 @@ class WorktreeManager:
                 pruned.append(
                     {"repo": os.path.basename(canonical), "output": r.data.strip()}
                 )
-        return {"ok": True, "pruned": pruned}
+        return {"ok": True, "pruned": pruned, "package_cache": _prune_package_cache()}
 
     def bulk_add(
         self,

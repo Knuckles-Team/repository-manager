@@ -496,3 +496,29 @@ def test_all_declared_checks_passing_is_the_only_way_to_admit(tmp_path):
     assert result.success is True
     assert all(hook.passed for hook in result.hooks)
     assert len(result.hooks) == 6
+
+
+@pytest.mark.spec("RM-GOVERNANCE-R014")
+def test_full_hook_output_is_captured_and_an_interrupted_run_is_not_a_pass(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv("REPOSITORY_MANAGER_GATE_LOG_DIR", str(tmp_path / "logs"))
+    (tmp_path / ".pre-commit-config.yaml").write_text("repos: []\n")
+    long_body = "\n".join(f"line {i}" for i in range(5000))
+    out = f"hook-a...............Passed\n{long_body}\n"
+    with mock.patch.object(
+        gates, "_run_pre_commit", return_value=_completed(0, stdout=out)
+    ):
+        done = gates.run_gate_stage(str(tmp_path), "fast", record=False)
+    assert done.log_path
+    assert Path(done.log_path).read_text(encoding="utf-8") == done.raw_output
+    assert "line 4999" in Path(done.log_path).read_text(encoding="utf-8")
+
+    with mock.patch.object(
+        gates,
+        "_run_pre_commit",
+        side_effect=subprocess.TimeoutExpired(cmd="pre-commit", timeout=1),
+    ):
+        cut = gates.run_gate_stage(str(tmp_path), "fast", record=False)
+    assert cut.success is False
+    assert cut.log_path == ""

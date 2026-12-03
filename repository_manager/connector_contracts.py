@@ -11,6 +11,102 @@ from scion_sdk.surface_contracts import (
 
 CONTRACTS = (
     ToolUseContract(
+        task="develop-source-through-changesets",
+        description="Read, commit, land and revert source as engine changesets, and import git history.",
+        steps=(
+            ToolStep(
+                tool="rm_source_tree",
+                params=('repository_id', 'ref', 'path_prefix'),
+                result=('entries',),
+                refusals=(
+                    Refusal("ACCESS_DENIED", "the credential lacks access to the operation"),
+                    Refusal("INVALID_ARGUMENT", "the upstream system rejects the input"),
+                ),
+            ),
+            ToolStep(
+                tool="rm_source_blob",
+                params=('repository_id', 'ref', 'path'),
+                result=('content_base64',),
+                refusals=(
+                    Refusal("ACCESS_DENIED", "the credential lacks access to the operation"),
+                    Refusal("INVALID_ARGUMENT", "the upstream system rejects the input"),
+                ),
+            ),
+            ToolStep(
+                tool="rm_source_diff",
+                params=('repository_id', 'ref', 'base_ref'),
+                result=('entries',),
+                refusals=(
+                    Refusal("ACCESS_DENIED", "the credential lacks access to the operation"),
+                    Refusal("INVALID_ARGUMENT", "the upstream system rejects the input"),
+                ),
+            ),
+            ToolStep(
+                tool="rm_source_history",
+                params=('repository_id', 'ref'),
+                result=('entries',),
+                refusals=(
+                    Refusal("ACCESS_DENIED", "the credential lacks access to the operation"),
+                    Refusal("INVALID_ARGUMENT", "the upstream system rejects the input"),
+                ),
+            ),
+            ToolStep(
+                tool="rm_source_blame",
+                params=('repository_id', 'ref', 'path'),
+                result=('lines',),
+                refusals=(
+                    Refusal("ACCESS_DENIED", "the credential lacks access to the operation"),
+                    Refusal("INVALID_ARGUMENT", "the upstream system rejects the input"),
+                ),
+            ),
+            ToolStep(
+                tool="rm_source_commit",
+                params=('repository_id', 'branch', 'base_revision', 'message', 'changes'),
+                result=('revision',),
+                refusals=(
+                    Refusal("ACCESS_DENIED", "the credential lacks access to the operation"),
+                    Refusal("INVALID_ARGUMENT", "the upstream system rejects the input"),
+                ),
+            ),
+            ToolStep(
+                tool="rm_source_land",
+                params=('repository_id', 'branch', 'target'),
+                result=('revision',),
+                refusals=(
+                    Refusal("ACCESS_DENIED", "the credential lacks access to the operation"),
+                    Refusal("INVALID_ARGUMENT", "the upstream system rejects the input"),
+                ),
+            ),
+            ToolStep(
+                tool="rm_source_revert",
+                params=('repository_id', 'branch', 'revision'),
+                result=('revision',),
+                refusals=(
+                    Refusal("ACCESS_DENIED", "the credential lacks access to the operation"),
+                    Refusal("INVALID_ARGUMENT", "the upstream system rejects the input"),
+                ),
+            ),
+            ToolStep(
+                tool="rm_source_import",
+                params=('repository_id', 'repo_path'),
+                result=('changesets',),
+                refusals=(
+                    Refusal("ACCESS_DENIED", "the credential lacks access to the operation"),
+                    Refusal("INVALID_ARGUMENT", "the upstream system rejects the input"),
+                ),
+            ),
+            ToolStep(
+                tool="rm_source_wave_step",
+                params=('wave', 'repository_id', 'repo_path', 'entry_criteria'),
+                result=('primary',),
+                refusals=(
+                    Refusal("ACCESS_DENIED", "the credential lacks access to the operation"),
+                    Refusal("INVALID_ARGUMENT", "the upstream system rejects the input"),
+                ),
+            ),
+        ),
+    ),
+    ToolUseContract(
         task="enumerate-and-ingest-repositories",
         description="Enumerate remote repositories of a forge and ingest them into the knowledge graph.",
         steps=(
@@ -1925,6 +2021,26 @@ CONTRACTS = (
 )
 
 LINKS = (
+    SurfaceLink(
+        task="develop-source-through-changesets",
+        tools=(
+            "rm_source_tree",
+            "rm_source_blob",
+            "rm_source_diff",
+            "rm_source_history",
+            "rm_source_blame",
+            "rm_source_commit",
+            "rm_source_land",
+            "rm_source_revert",
+            "rm_source_import",
+            "rm_source_wave_step",
+        ),
+        prompts=(
+            "repository-manager-operator",
+            "repository-manager-repository-maintainer",
+        ),
+        skills=("repository-manager-development",),
+    ),
     SurfaceLink(
         task="enumerate-and-ingest-repositories",
         tools=(

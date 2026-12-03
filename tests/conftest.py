@@ -227,3 +227,14 @@ def mock_env(monkeypatch):
     """Set standard test environment variables."""
     monkeypatch.setenv("REPOSITORY_URL", "https://test.example.com")
     monkeypatch.setenv("REPOSITORY_TOKEN", "test-token-12345")
+
+
+@pytest.fixture(autouse=True)
+def _isolate_gate_log_dir(monkeypatch, tmp_path_factory):
+    """Keep full gate-run logs (RM-GOVERNANCE-R014) out of the operator state dir."""
+    if "REPOSITORY_MANAGER_GATE_LOG_DIR" not in os.environ:
+        monkeypatch.setenv(
+            "REPOSITORY_MANAGER_GATE_LOG_DIR",
+            str(tmp_path_factory.mktemp("gate-logs")),
+        )
+    yield

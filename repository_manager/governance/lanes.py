@@ -60,6 +60,7 @@ import stat
 import subprocess
 import sys
 import time
+import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -2585,3 +2586,222 @@ def lane_report(path: Path | str | None = None) -> dict[str, Any]:
         ],
         "checked_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
     }
+
+
+# ---------------------------------------------------------------------------
+# Heavy gates on a leased slot of an inventory host (RM-GOVERNANCE-R023)
+# ---------------------------------------------------------------------------
+HOST_INVENTORY_FILE_ENV = "REPOSITORY_MANAGER_HOST_INVENTORY_FILE"
+HEAVY_GATE_RESOURCE = "heavy-gate"
+
+
+@dataclass(frozen=True)
+class HostLease:
+    """One counted slot of a named resource on one inventory host."""
+
+    host_id: str
+    resource: str
+    slot: int
+    capacity: int
+    fence_token: str
+
+
+def host_lease_from_record(record: dict[str, Any]) -> HostLease:
+    """Build the typed lease from a lease record (RM-GOVERNANCE-R023.1)."""
+    return HostLease(
+        host_id=str(record["lease_host"]),
+        resource=str(record["resource"]),
+        slot=int(record["slot"]),
+        capacity=int(record["capacity"]),
+        fence_token=str(record["fence"]),
+    )
+
+
+def _collect_inventory_hosts(node: object, found: dict[str, Any]) -> None:
+    if not isinstance(node, dict):
+        return
+    for key, value in node.items():
+        if key == "hosts" and isinstance(value, dict):
+            for host, vars_ in value.items():
+                found.setdefault(str(host), vars_ if isinstance(vars_, dict) else {})
+        else:
+            _collect_inventory_hosts(value, found)
+
+
+def load_host_capacity(
+    resource: str, inventory_file: Path | str | None = None
+) -> dict[str, int]:
+    """Read each host's slot capacity for *resource* from the tunnel-manager inventory.
+
+    The file is the tunnel-manager ``inventory.yml``: every mapping found under
+    a ``hosts`` key (flat or nested in groups) is a host, and a host declares
+    its slots as ``capacity: {<resource>: <int>}``. A host that declares no
+    capacity for the resource is refused, never defaulted.
+    """
+    import yaml  # type: ignore[import-untyped]
+
+    source = inventory_file or setting(HOST_INVENTORY_FILE_ENV, "")
+    if not source:
+        raise LaneArbitrationError(
+            f"no inventory file: set {HOST_INVENTORY_FILE_ENV} or pass one"
+        )
+    try:
+        loaded = yaml.safe_load(Path(source).read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as exc:
+        raise LaneArbitrationError(f"cannot read inventory {source}: {exc}") from exc
+    hosts: dict[str, Any] = {}
+    _collect_inventory_hosts(loaded, hosts)
+    if not hosts:
+        raise LaneArbitrationError(f"inventory {source} declares no hosts")
+    capacities: dict[str, int] = {}
+    for host, vars_ in sorted(hosts.items()):
+        declared = vars_.get("capacity")
+        value = declared.get(resource) if isinstance(declared, dict) else None
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise LaneArbitrationError(
+                f"host {host!r} declares no capacity for resource {resource!r}"
+            )
+        capacities[host] = value
+    return capacities
+
+
+def _host_lease_root(root: Path | None) -> Path:
+    return root if root is not None else workspace_arbitration_dir() / "host-leases"
+
+
+def _host_slot_file(root: Path, resource: str, host: str, slot: int) -> Path:
+    directory = root / _LANE_SAFE_RE.sub("-", resource) / _LANE_SAFE_RE.sub("-", host)
+    directory.mkdir(parents=True, exist_ok=True)
+    return directory / f"{slot}.lease"
+
+
+def _read_host_slot_holder(lease_file: Path) -> dict[str, Any] | None:
+    """Return the live holder of a slot; reclaim an expired or dead local one."""
+    if not lease_file.exists():
+        return None
+    try:
+        holder = json.loads(lease_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        holder = {"state": "unreadable", "lease_file": str(lease_file)}
+    if isinstance(holder, dict):
+        expired = _lease_expired(holder.get("expires_at"))
+        pid = holder.get("pid")
+        local = holder.get("host") == _local_hostname()
+        dead = local and isinstance(pid, int) and not is_pid_alive(pid)
+        if expired or dead:
+            lease_file.unlink(missing_ok=True)
+            return None
+    return holder if isinstance(holder, dict) else {"state": "unreadable"}
+
+
+@contextmanager
+def _host_lease_mutex(root: Path) -> Iterator[None]:
+    root.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(root / ".mutex"), os.O_CREAT | os.O_WRONLY, 0o644)
+    try:
+        lock_exclusive(fd)
+        yield
+    finally:
+        try:
+            unlock(fd)
+        finally:
+            os.close(fd)
+
+
+def _lane_already_holds(root: Path, resource: str, lane: str, hosts: Any) -> bool:
+    for host in hosts:
+        for slot_file in (
+            root / _LANE_SAFE_RE.sub("-", resource) / _LANE_SAFE_RE.sub("-", host)
+        ).glob("*.lease"):
+            holder = _read_host_slot_holder(slot_file)
+            if holder is not None and holder.get("lane") == lane:
+                return True
+    return False
+
+
+def _claim_host_slot(
+    root: Path,
+    resource: str,
+    capacities: dict[str, int],
+    lane: str,
+    operation: str,
+    ttl_seconds: int,
+) -> tuple[dict[str, Any], Path]:
+    """Claim the first free slot across hosts, or raise ``LeaseUnavailable``."""
+    holders: dict[str, dict[str, Any]] = {}
+    for host, capacity in sorted(capacities.items()):
+        for slot in range(capacity):
+            slot_file = _host_slot_file(root, resource, host, slot)
+            holder = _read_host_slot_holder(slot_file)
+            if holder is not None:
+                holders.setdefault(host, holder)
+                continue
+            now = datetime.now(UTC)
+            machine = _local_hostname() or "unknown"
+            record = {
+                "name": resource,
+                "resource": resource,
+                "slot": slot,
+                "capacity": capacity,
+                "lane": lane,
+                "operation": operation,
+                "pid": os.getpid(),
+                "host": machine,
+                "host_identity": machine,
+                "acquired_at": now.isoformat(),
+                "expires_at": (now + timedelta(seconds=ttl_seconds)).isoformat(),
+            }
+            record["lease_host"] = host
+            record["fence"] = uuid.uuid4().hex
+            _write_exclusive_lease_file(slot_file, json.dumps(record, indent=2) + "\n")
+            return record, slot_file
+    first = next(iter(holders.values()), None)
+    status = dict(first or {"name": resource, "resource": resource, "lane": "?"})
+    status["capacity"] = sum(capacities.values())
+    status["occupied"] = len(holders)
+    status["holders_by_host"] = holders
+    raise LeaseUnavailable(resource, status)
+
+
+@contextmanager
+def hold_host_lease(
+    resource: str,
+    *,
+    capacities: dict[str, int] | None = None,
+    inventory_file: Path | str | None = None,
+    operation: str = "gate",
+    lane: str | None = None,
+    ttl_seconds: int = DEFAULT_LEASE_TTL_SECONDS,
+    lease_root: Path | None = None,
+) -> Iterator[HostLease]:
+    """Lease one slot of *resource* on one inventory host, released on exit.
+
+    Refuses with :class:`LeaseUnavailable` (naming every host's holder) when
+    every host is at capacity, and with :class:`LaneArbitrationError` when the
+    lane already holds a slot of the resource. The slot is freed on exit and,
+    after a crash, once the lease TTL passes.
+    """
+    ttl_seconds = _validate_ttl(ttl_seconds)
+    caps = (
+        capacities
+        if capacities is not None
+        else load_host_capacity(resource, inventory_file)
+    )
+    root = _host_lease_root(lease_root)
+    lane_id = lane or lane_name()
+    with _host_lease_mutex(root):
+        if _lane_already_holds(root, resource, lane_id, caps):
+            raise LaneArbitrationError(
+                f"lane {lane_id!r} already holds a slot of {resource!r}; "
+                "a lane holds at most one slot at a time"
+            )
+        record, slot_file = _claim_host_slot(
+            root, resource, caps, lane_id, operation, ttl_seconds
+        )
+    try:
+        yield host_lease_from_record(record)
+    finally:
+        with _host_lease_mutex(root):
+            current = _read_host_slot_holder(slot_file)
+            if current is not None and current.get("fence") == record["fence"]:
+                slot_file.unlink(missing_ok=True)

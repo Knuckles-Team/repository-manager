@@ -94,6 +94,12 @@ def register_development_surfaces_tools(mcp: Any) -> None:
         register_remote_workers_tools(mcp, context=context)
 
 
+def register_source_changeset_tools(mcp: Any) -> None:
+    from repository_manager.mcp_tools.source import register_source_tools
+
+    register_source_tools(mcp, context=from_server())
+
+
 def register_workspace_management_tools(mcp: Any) -> None:
     from repository_manager.mcp_tools.workspace import (
         register_workspace_management_tools as register,
@@ -116,6 +122,7 @@ MCP_TOOL_REGISTRY: tuple[tuple[str, str, Any], ...] = (
         "DEVELOPMENT_SURFACESTOOL",
         register_development_surfaces_tools,
     ),
+    ("source_changesets", "SOURCE_CHANGESETSTOOL", register_source_changeset_tools),
 )
 
 

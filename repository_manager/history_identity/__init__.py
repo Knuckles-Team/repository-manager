@@ -35,9 +35,13 @@ injected policy rather than deciding what the policy should contain:
   it to a specific repository (the spec names ``agent-webui``) is an
   operational step outside this package.
 
-RM-IDENTITY-R001 (the end-to-end rewrite) and RM-IDENTITY-R006 through -07
-(byte-identical tree rewrite, quarantine/backup refs, lease-protected
-publication, merge-queue coordination) are not attempted here.
+* :mod:`.transaction` (RM-IDENTITY-R007) and :mod:`.publish` (RM-IDENTITY-R008) —
+  the policy-independent mechanics: backup and quarantine refs with one atomic
+  ref update, and lease-protected per-remote publication receipts.
+
+RM-IDENTITY-R001 (the end-to-end rewrite), RM-IDENTITY-R006 (byte-identical
+tree rewrite and its verifier) and RM-IDENTITY-R009 (merge-queue coordination)
+are not attempted here.
 """
 
 from __future__ import annotations

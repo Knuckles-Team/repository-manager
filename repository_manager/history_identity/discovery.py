@@ -44,6 +44,14 @@ _KNOWN_REF_PREFIXES: tuple[tuple[str, str], ...] = (
 #: a rewrite against.
 _DIVERGENT_REF_PREFIXES: tuple[str, ...] = ("refs/replace/", "refs/original/")
 
+#: Recovery anchors written by ``transaction.stage_and_update`` (RM-IDENTITY-R007).
+#: They are never rewritten or published, so enumeration skips them rather than
+#: reading them as hidden refs.
+_RECOVERY_REF_PREFIXES: tuple[str, ...] = (
+    "refs/backup/identity/",
+    "refs/quarantine/identity/",
+)
+
 
 class GitCommandError(RuntimeError):
     """A git invocation exited non-zero. Raised by :class:`GitRunner` implementations only."""
@@ -58,6 +66,14 @@ class GitRunner(Protocol):
 
     def run(self, repo: Path, args: tuple[str, ...]) -> str: ...
 
+    def run_input(self, repo: Path, args: tuple[str, ...], stdin: str) -> str:
+        """Run git with *stdin* (used by ``update-ref --stdin`` batches)."""
+        ...
+
+    def run_bytes(self, repo: Path, args: tuple[str, ...]) -> bytes:
+        """Run git and return stdout as raw bytes (blob content)."""
+        ...
+
 
 @dataclass(frozen=True)
 class SubprocessGitRunner:
@@ -71,11 +87,27 @@ class SubprocessGitRunner:
     timeout_seconds: int = 60
 
     def run(self, repo: Path, args: tuple[str, ...]) -> str:
+        return self.run_input(repo, args, "")
+
+    def run_bytes(self, repo: Path, args: tuple[str, ...]) -> bytes:
+        argv = ["git", "-C", str(repo), *args]
+        result = subprocess.run(  # fixed argv, no shell
+            argv, capture_output=True, timeout=self.timeout_seconds, check=False
+        )
+        if result.returncode != 0:
+            raise GitCommandError(
+                f"git {' '.join(args)} failed in {repo}: "
+                f"{result.stderr.decode('utf-8', 'replace').strip()}"
+            )
+        return result.stdout
+
+    def run_input(self, repo: Path, args: tuple[str, ...], stdin: str) -> str:
         argv = ["git", "-C", str(repo), *args]
         result = subprocess.run(  # fixed argv, no shell
             argv,
             capture_output=True,
             text=True,
+            input=stdin or None,
             timeout=self.timeout_seconds,
             check=False,
         )
@@ -153,6 +185,8 @@ def _enumerate_refs(repo: Path, runner: GitRunner) -> list[RefRecord]:
         if not line.strip():
             continue
         name, _, sha = line.partition("\t")
+        if name.startswith(_RECOVERY_REF_PREFIXES):
+            continue
         kind = _ref_kind(name)
         if kind is None:
             raise DiscoveryError(

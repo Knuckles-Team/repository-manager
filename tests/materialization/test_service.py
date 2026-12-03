@@ -321,6 +321,7 @@ def test_check_binding_is_pure_and_lists_every_structural_reason():
 # ── RM-MATERIALIZE-R003: isolated, allowlist-restricted patch application ────
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R003")
 def test_valid_patch_touches_only_the_approved_path(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     proposal = _proposal(repo, patch_text=_simple_patch(repo, tmp_path))
@@ -337,6 +338,7 @@ def test_valid_patch_touches_only_the_approved_path(tmp_path, monkeypatch):
     assert changed == ["allowed.txt"]
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R003")
 def test_patch_touching_an_unapproved_path_is_rejected(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     patch = _make_patch(repo, tmp_path, {"other.txt": "changed\n"}, label="unapproved")
@@ -372,6 +374,7 @@ def test_a_failed_worktree_cleanup_is_logged_and_does_not_mask_the_refusal(
     assert "could not remove abandoned materialization worktree" in caplog.text
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R003")
 def test_patch_header_with_traversal_is_rejected_statically():
     traversal_patch = (
         "diff --git a/../outside.txt b/../outside.txt\n"
@@ -385,6 +388,7 @@ def test_patch_header_with_traversal_is_rejected_statically():
         apply_patch(Path("/nonexistent"), traversal_patch, ("allowed.txt",))
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R003")
 def test_oversized_patch_is_rejected_before_any_git_mutation_can_start():
     huge = "x" * (2 * 1024 * 1024 + 1)
     with pytest.raises(ValueError, match="exceeds"):
@@ -402,6 +406,7 @@ def test_oversized_patch_is_rejected_before_any_git_mutation_can_start():
         )
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R003")
 def test_stale_base_is_rejected_before_any_worktree_is_created(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     stale_base = _base_sha(repo)
@@ -422,6 +427,7 @@ def test_stale_base_is_rejected_before_any_worktree_is_created(tmp_path, monkeyp
     assert not Path(wt_mod.WORKTREE_ROOT).exists()
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R003")
 def test_unknown_repository_is_rejected_as_stale_base(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     proposal = _proposal(
@@ -437,6 +443,7 @@ def test_unknown_repository_is_rejected_as_stale_base(tmp_path, monkeypatch):
     assert receipt.error_code is MaterializationErrorCode.STALE_BASE
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R003")
 def test_patch_declaring_a_new_symlink_is_rejected(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     patch = _make_patch(
@@ -453,6 +460,7 @@ def test_patch_declaring_a_new_symlink_is_rejected(tmp_path, monkeypatch):
     assert "symlink" in receipt.error_detail
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R003")
 def test_binary_patch_content_is_rejected(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     patch = _make_patch(
@@ -472,6 +480,7 @@ def test_binary_patch_content_is_rejected(tmp_path, monkeypatch):
 # ── RM-MATERIALIZE-R004: validation gates and explicit staging precede commit ─
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R004")
 def test_a_failing_gate_blocks_both_commit_and_queue(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     base_before = _base_sha(repo)
@@ -488,6 +497,7 @@ def test_a_failing_gate_blocks_both_commit_and_queue(tmp_path, monkeypatch):
     assert _base_sha(repo) == base_before  # `main` never moved
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R004")
 def test_a_passing_gate_commits_with_exactly_the_reviewed_paths(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     observed: list[list[str]] = []
@@ -509,6 +519,7 @@ def test_a_passing_gate_commits_with_exactly_the_reviewed_paths(tmp_path, monkey
 # ── RM-MATERIALIZE-R005: queue submission never claims landing ───────────────
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R005")
 def test_queue_acceptance_is_reported_as_queued_never_merged(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     proposal = _proposal(repo, patch_text=_simple_patch(repo, tmp_path))
@@ -524,6 +535,7 @@ def test_queue_acceptance_is_reported_as_queued_never_merged(tmp_path, monkeypat
     assert receipt.queue_accepted is True
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R005")
 def test_queue_conflict_is_reported_as_refused_not_success(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     proposal = _proposal(repo, patch_text=_simple_patch(repo, tmp_path))
@@ -542,6 +554,7 @@ def test_queue_conflict_is_reported_as_refused_not_success(tmp_path, monkeypatch
     assert receipt.commit_sha is not None
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R005")
 def test_reconcile_promotes_a_landed_candidate_to_merged(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     proposal = _proposal(repo, patch_text=_simple_patch(repo, tmp_path))
@@ -560,6 +573,7 @@ def test_reconcile_promotes_a_landed_candidate_to_merged(tmp_path, monkeypatch):
     assert stored.state is MaterializationState.MERGED
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R005")
 def test_reconcile_reports_a_rejected_candidate_as_refused(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     proposal = _proposal(repo, patch_text=_simple_patch(repo, tmp_path))
@@ -578,6 +592,7 @@ def test_reconcile_reports_a_rejected_candidate_as_refused(tmp_path, monkeypatch
 # ── RM-MATERIALIZE-R006: an immutable receipt binds every outcome ────────────
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R006")
 def test_a_replayed_request_returns_the_same_receipt_without_a_second_commit(
     tmp_path, monkeypatch
 ):
@@ -600,6 +615,7 @@ def test_a_replayed_request_returns_the_same_receipt_without_a_second_commit(
     assert ahead_of_base == "1"  # exactly one commit landed on the candidate branch
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R006")
 def test_an_altered_replay_under_the_same_key_is_rejected(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     patch_a = _simple_patch(repo, tmp_path)
@@ -626,6 +642,7 @@ def test_an_altered_replay_under_the_same_key_is_rejected(tmp_path, monkeypatch)
     assert "already bound" in second.error_detail
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R006")
 def test_materialization_receipt_contract_round_trips_through_canonical_serialization(
     tmp_path, monkeypatch
 ):
@@ -650,6 +667,7 @@ def test_materialization_receipt_contract_round_trips_through_canonical_serializ
 # ── RM-MATERIALIZE-R007: no direct Git fallback when a dependency is down ────
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R007")
 def test_unavailable_approval_authority_leaves_the_request_pending(
     tmp_path, monkeypatch
 ):
@@ -666,6 +684,7 @@ def test_unavailable_approval_authority_leaves_the_request_pending(
     assert not Path(wt_mod.WORKTREE_ROOT).exists()
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R007")
 def test_unavailable_receipt_store_leaves_the_request_pending(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     proposal = _proposal(repo, patch_text=_simple_patch(repo, tmp_path))
@@ -680,6 +699,7 @@ def test_unavailable_receipt_store_leaves_the_request_pending(tmp_path, monkeypa
     assert not Path(wt_mod.WORKTREE_ROOT).exists()
 
 
+@pytest.mark.spec("RM-MATERIALIZE-R007")
 def test_unavailable_merge_queue_leaves_a_committed_candidate_pending(
     tmp_path, monkeypatch
 ):

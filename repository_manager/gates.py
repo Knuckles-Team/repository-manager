@@ -55,13 +55,14 @@ as a failure: the gate never ran, so there is nothing to have found.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import re
 import socket
 import subprocess  # nosec B404 - fixed argv only, never shell=True
 import time
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, cast
@@ -461,6 +462,27 @@ def _gate_ledger_metadata(repo_path: str) -> dict[str, Any]:
     }
 
 
+def _write_full_gate_log(repo_path: str, stage: str, raw_output: str) -> str:
+    """RM-GOVERNANCE-R014: persist the complete hook-run output; return its path.
+
+    Only called for a run that completed, so a log on disk is never the
+    record of an interrupted run. Best-effort: an unwritable log directory
+    yields ``""`` and never changes the verdict.
+    """
+    root = Path(
+        os.environ.get("REPOSITORY_MANAGER_GATE_LOG_DIR")
+        or (pfs.state_home() / "repository-manager" / "gate-logs")
+    )
+    name = f"{Path(repo_path).name}-{stage}-{time.strftime('%Y%m%dT%H%M%S')}-{os.getpid()}.log"
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        target = root / name
+        target.write_text(raw_output, encoding="utf-8")
+    except OSError:
+        return ""
+    return str(target)
+
+
 def _record_gate_run(
     hooks: list[HookResult],
     *,
@@ -607,6 +629,60 @@ def _gate_execution_exception_result(
     )
 
 
+def _host_lease_unavailable() -> type[Exception]:
+    from repository_manager.governance import lanes
+
+    return lanes.LeaseUnavailable
+
+
+@contextlib.contextmanager
+def _heavy_gate_host_lease(invocation: _GateInvocation) -> Iterator[Any]:
+    """RM-GOVERNANCE-R023.6: hold one leased inventory-host slot for a heavy gate.
+
+    Active only for the heavy stage, and only once an inventory file is
+    configured (``REPOSITORY_MANAGER_HOST_INVENTORY_FILE``); otherwise the gate
+    runs as before. The lease is released in ``finally``.
+    """
+    from repository_manager.governance import lanes
+
+    if invocation.stage != "heavy" or not os.environ.get(lanes.HOST_INVENTORY_FILE_ENV):
+        yield None
+        return
+    with lanes.hold_host_lease(
+        lanes.HEAVY_GATE_RESOURCE,
+        operation=f"gate:{invocation.stage}",
+        lane=Path(invocation.repo_path).name,
+    ) as lease:
+        yield lease
+
+
+def _run_reserved_pre_commit(
+    invocation: _GateInvocation,
+) -> subprocess.CompletedProcess:
+    """Run pre-commit, inside a ``build`` reservation when the stage needs one."""
+    if invocation.needs_build_reservation:
+        with task_queue.acquire(
+            "build",
+            operation=f"gate:{invocation.stage}",
+            path=invocation.repo_path,
+            colocated=True,
+        ):
+            return _run_pre_commit(
+                invocation.repo_path,
+                invocation.hook_stage,
+                files=invocation.files,
+                hook_ids=invocation.hook_ids,
+                timeout=invocation.effective_timeout,
+            )
+    return _run_pre_commit(
+        invocation.repo_path,
+        invocation.hook_stage,
+        files=invocation.files,
+        hook_ids=invocation.hook_ids,
+        timeout=invocation.effective_timeout,
+    )
+
+
 def _run_gate_process(
     invocation: _GateInvocation, started: float
 ) -> tuple[subprocess.CompletedProcess | None, RepoScanResult | None]:
@@ -619,28 +695,22 @@ def _run_gate_process(
     the mapping to a result lives here exactly as it did inline before.
     """
     try:
-        if invocation.needs_build_reservation:
-            with task_queue.acquire(
-                "build",
-                operation=f"gate:{invocation.stage}",
-                path=invocation.repo_path,
-                colocated=True,
-            ):
-                result = _run_pre_commit(
-                    invocation.repo_path,
-                    invocation.hook_stage,
-                    files=invocation.files,
-                    hook_ids=invocation.hook_ids,
-                    timeout=invocation.effective_timeout,
-                )
-        else:
-            result = _run_pre_commit(
-                invocation.repo_path,
-                invocation.hook_stage,
-                files=invocation.files,
-                hook_ids=invocation.hook_ids,
-                timeout=invocation.effective_timeout,
-            )
+        with _heavy_gate_host_lease(invocation):
+            result = _run_reserved_pre_commit(invocation)
+    except _host_lease_unavailable() as exc:
+        return None, RepoScanResult(
+            repo_path=invocation.repo_path,
+            success=False,
+            exit_code=-1,
+            deferred=True,
+            error=(
+                f"DEFERRED, not a verdict: no inventory host has a free slot for "
+                f"the HEAVY gate of {invocation.repo_path}: {exc}. The gate did "
+                f"not run; retry once a host slot frees."
+            ),
+            stage=invocation.stage,
+            duration_s=time.monotonic() - started,
+        )
     except task_queue.TaskQueueError as exc:
         # The build reservation was refused (every POOL slot busy, or -- were
         # this call ever made without colocated=True -- ColocationRequired).
@@ -828,6 +898,7 @@ def run_gate_stage(
         stage=stage,
         duration_s=duration_s,
         run_id=run_id,
+        log_path=_write_full_gate_log(repo_path, stage, raw_output),
     )
 
 

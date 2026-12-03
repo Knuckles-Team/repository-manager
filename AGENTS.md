@@ -485,6 +485,21 @@ the pull request against `main`; the `CI` workflow runs `scripts/bootstrap.sh`
 and then this repository's own `.pre-commit-config.yaml`, so a branch that
 passes `uvx pre-commit run --all-files` locally passes the same gates there.
 
+### Continuous review and merge
+
+Finished work lands one change at a time; it is never held back for a batch
+integration. The protocol, in order:
+
+1. **Review** the finished branch on its own.
+2. **Merge** it to the main branch through the merge queue (`merge_queue.enqueue`
+   admits one candidate per branch).
+3. **Notify** the other active contributors that the main branch moved.
+4. **Rebase** each contributor's worktree onto the updated main branch
+   (`rm_worktree` action `sync`).
+
+The notification step has no code in this repository; this written protocol is
+its proof.
+
 ## Project Structure Quick Reference
 - `scion_sdk/__init__.py` → Public lazy-export facade for `create_agent`, `create_agent_server`, and the supported package API.
 - `scion_sdk/agent/` → Agent construction, discovery, sampling profiles, and prompt-to-KG registry synchronization.

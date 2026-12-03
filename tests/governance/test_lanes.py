@@ -383,6 +383,7 @@ def test_lease_reclaims_a_dead_holder(
         pass
 
 
+@pytest.mark.spec("RM-GOVERNANCE-R023.5")
 def test_expired_lease_is_reclaimed(
     canonical: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -32,6 +32,9 @@ class RepoScanResult(BaseModel):
     #: recorded (:mod:`repository_manager.gate_ledger`). Empty when recording
     #: was disabled (``record=False``) or the result predates the ledger.
     run_id: str = ""
+    #: Path of the complete, non-summary log of the hook run (RM-GOVERNANCE-R014).
+    #: Empty when the run did not complete: an interrupted run has no proof log.
+    log_path: str = ""
     #: True when the gate did not run because a reservation was refused --
     #: this is NOT a failing verdict about the code. It means "we don't know
     #: yet", not "the code is broken": a build reservation

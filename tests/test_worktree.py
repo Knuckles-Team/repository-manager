@@ -1175,3 +1175,57 @@ def test_reset_branch_succeeds_when_branch_is_already_an_ancestor_of_target(repo
     assert result["ok"] is True
     assert result["new_sha"] == main_tip
     assert _ref(repo.path, "refs/heads/feat-safe-reset") == main_tip
+
+
+@pytest.fixture(autouse=True)
+def _hermetic_cleanup_state(tmp_path, monkeypatch):
+    monkeypatch.setattr(wt_mod, "BUILD_SCRATCH_ROOT", str(tmp_path / "scratch"))
+    monkeypatch.setattr(wt_mod, "CLEANUP_LOG", str(tmp_path / "cleanup.jsonl"))
+    monkeypatch.setattr(wt_mod, "_prune_package_cache", lambda: {"ran": False})
+
+
+@pytest.mark.spec("RM-GOVERNANCE-R003")
+def test_cleanup_removes_backup_refs_scratch_and_writes_a_log(repo, tmp_path):
+    res = repo.wm.add("myrepo", "feat-clean")
+    _commit_in(res["path"], "f.txt", "feat")
+    repo.wm.merge("myrepo", "feat-clean")
+    head = _ref(repo.path, "refs/heads/feat-clean")
+    _run(f"git update-ref refs/backup/feat-clean/1 {head}", repo.path)
+    scratch = tmp_path / "scratch" / "myrepo" / "feat-clean"
+    scratch.mkdir(parents=True)
+    (scratch / "obj").write_text("x")
+    out = repo.wm.remove("myrepo", "feat-clean", force=True, delete_branch=True)
+    assert out["ok"] and out["branch_deleted"]
+    assert out["cleanup"]["backup_refs_removed"] == ["refs/backup/feat-clean/1"]
+    assert not scratch.exists()
+    assert _ref(repo.path, "refs/backup/feat-clean/1") in ("", None)
+    log = (tmp_path / "cleanup.jsonl").read_text()
+    assert "feat-clean" in log
+
+
+@pytest.mark.spec("RM-GOVERNANCE-R016")
+def test_remove_deletes_backup_refs_and_build_scratch_of_the_branch(repo, tmp_path):
+    res = repo.wm.add("myrepo", "feat-b")
+    repo.wm.merge("myrepo", "feat-b")
+    head = _ref(repo.path, "refs/heads/feat-b")
+    _run(f"git update-ref refs/backup/feat-b {head}", repo.path)
+    _run(f"git update-ref refs/backup/other {head}", repo.path)
+    scratch = tmp_path / "scratch" / "myrepo" / "feat-b"
+    scratch.mkdir(parents=True)
+    out = repo.wm.remove("myrepo", "feat-b", force=True, delete_branch=True)
+    assert out["cleanup"]["scratch_removed"] is True
+    assert not scratch.exists()
+    assert out["cleanup"]["backup_refs_removed"] == ["refs/backup/feat-b"]
+    assert _ref(repo.path, "refs/backup/other")  # unrelated ref survives
+    assert not os.path.isdir(res["path"])
+
+
+@pytest.mark.spec("RM-GOVERNANCE-R007")
+def test_prune_also_prunes_the_package_manager_cache(repo, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        wt_mod, "_prune_package_cache", lambda: calls.append(1) or {"ran": True}
+    )
+    out = repo.wm.prune("myrepo")
+    assert out["ok"] and calls == [1]
+    assert out["package_cache"] == {"ran": True}

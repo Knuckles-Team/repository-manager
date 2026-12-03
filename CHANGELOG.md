@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.12] - 2026-12-03
+
+### Added
+- Source changesets: `rm_source_tree`, `rm_source_blob`, `rm_source_diff`, `rm_source_history`, `rm_source_blame`, `rm_source_commit`, `rm_source_land` and `rm_source_revert` over the SDK source client, plus `rm_source_import` (incremental git history import with tree-hash verification), mirror sync after a landing (`MIRROR_DIVERGED`, never forced) and `rm_source_wave_step`.
+- Fleet history rewrite mechanics: quarantined ref staging with backup refs (`history_identity.transaction`) and lease-protected per-remote publication receipts (`history_identity.publish`).
+- Heavy gates lease one slot of an inventory host (`HostLease`, `load_host_capacity`, `hold_host_lease`) when `REPOSITORY_MANAGER_HOST_INVENTORY_FILE` is set; no free slot defers the gate.
+- Every gate run writes its complete output to a log file (`RepoScanResult.log_path`); an interrupted run has none.
+- Worktree removal drops the branch's backup refs and build scratch and logs the cleanup; `prune` also prunes the package-manager cache.
+
 ## [3.5.11] - 2026-12-03
 
 ### Changed

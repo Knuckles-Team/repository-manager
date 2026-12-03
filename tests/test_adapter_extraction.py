@@ -15,6 +15,7 @@ EXPECTED_REGISTRY = (
     ("project_management", "PROJECT_MANAGEMENTTOOL"),
     ("workspace_management", "WORKSPACE_MANAGEMENTTOOL"),
     ("development_surfaces", "DEVELOPMENT_SURFACESTOOL"),
+    ("source_changesets", "SOURCE_CHANGESETSTOOL"),
 )
 EXPECTED_TOOL_NAMES = (
     "repository_manager_add_project",
@@ -137,6 +138,16 @@ EXPECTED_TOOL_NAMES = (
     "rm_remote_workers_receive_artifact",
     "rm_remote_workers_dispatch_build",
     "rm_remote_workers_host_loss_reconcile",
+    "rm_source_tree",
+    "rm_source_blob",
+    "rm_source_diff",
+    "rm_source_history",
+    "rm_source_blame",
+    "rm_source_commit",
+    "rm_source_land",
+    "rm_source_revert",
+    "rm_source_import",
+    "rm_source_wave_step",
 )
 
 # SHA-256 of the ordered, normalized FastMCP catalog.  This covers names,
@@ -190,8 +201,9 @@ EXPECTED_TOOL_NAMES = (
 # Recomputed for RM-GOVERNANCE-R037: rm_worktree and rm_lane gain reflink and seed_artifacts.
 # Recomputed for CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005: destructive actions take confirm and carry the declared hint.
 # Recomputed for the merge of the meristem rename with the connector content tools.
+# Recomputed for RM-SCM-R003.1: the eight rm_source_* tools, rm_source_import and rm_source_wave_step.
 BASELINE_CATALOG_SHA256 = (
-    "5ffc1255726ae30d081400702ce4426bf52bb035a9bd403fc12a23c237671dd3"
+    "87f1de2669fcdee953e3464d3c07c1b2aff2bf5c2c3791f8f1d4d3149f349c42"
 )
 
 
