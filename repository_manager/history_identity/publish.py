@@ -58,7 +58,7 @@ class PublishReport:
 def _expected_old(discovery: RepositoryDiscovery, remote: str, ref: str) -> str | None:
     by_name = {r.name: r.target_sha for r in discovery.refs}
     if ref.startswith("refs/heads/"):
-        return by_name.get(f"refs/remotes/{remote}/{ref[len('refs/heads/'):]}")
+        return by_name.get(f"refs/remotes/{remote}/{ref[len('refs/heads/') :]}")
     return by_name.get(ref)
 
 
@@ -119,7 +119,12 @@ def publish_remotes(
     for remote in discovery.remotes:
         outcomes = tuple(
             _push_one(
-                repo, runner, remote, ref, new_sha, _expected_old(discovery, remote, ref)
+                repo,
+                runner,
+                remote,
+                ref,
+                new_sha,
+                _expected_old(discovery, remote, ref),
             )
             for ref, new_sha in sorted(new_shas.items())
         )

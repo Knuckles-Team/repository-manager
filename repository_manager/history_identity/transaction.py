@@ -57,7 +57,9 @@ def _suffix(ref: str) -> str:
     return ref[len("refs/") :] if ref.startswith("refs/") else ref
 
 
-def _write_object_map(map_dir: Path, updates: tuple[RefUpdate, ...]) -> tuple[str, Path]:
+def _write_object_map(
+    map_dir: Path, updates: tuple[RefUpdate, ...]
+) -> tuple[str, Path]:
     payload = {u.ref: {"old": u.old_sha, "new": u.new_sha} for u in updates}
     blob = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     digest = hashlib.sha256(blob).hexdigest()
@@ -70,7 +72,9 @@ def _write_object_map(map_dir: Path, updates: tuple[RefUpdate, ...]) -> tuple[st
     return digest, target
 
 
-def _batch(verb: str, namespace: str, updates: tuple[RefUpdate, ...], *, new: bool) -> str:
+def _batch(
+    verb: str, namespace: str, updates: tuple[RefUpdate, ...], *, new: bool
+) -> str:
     lines = [
         f"{verb} {namespace}/{_suffix(u.ref)} {u.new_sha if new else u.old_sha}"
         for u in updates
@@ -124,7 +128,9 @@ def stage_and_update(
     try:
         # `create` refuses an existing ref, so a backup is never overwritten.
         runner.run_input(
-            repo, ("update-ref", "--stdin"), _batch("create", backup_ns, updates, new=False)
+            repo,
+            ("update-ref", "--stdin"),
+            _batch("create", backup_ns, updates, new=False),
         )
     except GitCommandError as exc:
         raise TransactionError(f"backup refs could not be created: {exc}") from exc
@@ -138,7 +144,9 @@ def stage_and_update(
         runner.run_input(repo, ("update-ref", "--stdin"), _final_batch(updates))
     except (GitCommandError, TransactionError) as exc:
         _remove_quarantine(repo, runner, quarantine_ns, updates)
-        raise TransactionError(f"ref update not applied, old refs stand: {exc}") from exc
+        raise TransactionError(
+            f"ref update not applied, old refs stand: {exc}"
+        ) from exc
     _remove_quarantine(repo, runner, quarantine_ns, updates)
     return TransactionReceipt(
         token=token,
