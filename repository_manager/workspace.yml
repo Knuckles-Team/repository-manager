@@ -281,6 +281,16 @@ subdirectories:
           description: 'Launches connector: Launch Library 2 launch events mapped
             onto the medulla geospatial-v1 SpaceLaunchEvent class, served as MCP
             tools, skills, prompts and contracts.'
+        - url: https://github.com/Knuckles-Team/weather-observations-mcp.git
+          description: 'Weather observations connector: NHC cyclone advisories and
+            forecast positions mapped onto the medulla geospatial-v1
+            CycloneAdvisoryEvent and Prediction classes, served as MCP tools,
+            skills, prompts and contracts.'
+        - url: https://github.com/Knuckles-Team/wildfire-firms-mcp.git
+          description: 'Wildfire connector: NASA FIRMS hotspot detections and NIFC
+            incident perimeters mapped onto the medulla geospatial-v1
+            WildfireEvent class, served as MCP tools, skills, prompts and
+            contracts.'
   images:
     description: Container images for the homelab
     repositories:
@@ -702,6 +712,8 @@ selectors:
     - arbora/connectors/earth-observation-mcp
     - arbora/connectors/maritime-ais-mcp
     - arbora/connectors/launches-mcp
+    - arbora/connectors/weather-observations-mcp
+    - arbora/connectors/wildfire-firms-mcp
   service-codebases:
     include:
     - services/gramps
