@@ -291,6 +291,16 @@ subdirectories:
             incident perimeters mapped onto the medulla geospatial-v1
             WildfireEvent class, served as MCP tools, skills, prompts and
             contracts.'
+        - url: https://github.com/Knuckles-Team/transit-mobility-mcp.git
+          description: 'Transit mobility connector: GBFS station-information and
+            station-status feeds from three live systems served as MCP tools
+            with the rollup seam named — GBFS station status has no class in the
+            geospatial vocabulary.'
+        - url: https://github.com/Knuckles-Team/static-infra-content.git
+          description: 'Static infra content connector: bundled datacenter, dam and
+            submarine-cable catalogs mapped onto the medulla geospatial-v1
+            Datacenter, Dam and SubmarineCable classes, served as MCP tools,
+            skills, prompts and contracts.'
   images:
     description: Container images for the homelab
     repositories:
@@ -714,6 +724,8 @@ selectors:
     - arbora/connectors/launches-mcp
     - arbora/connectors/weather-observations-mcp
     - arbora/connectors/wildfire-firms-mcp
+    - arbora/connectors/transit-mobility-mcp
+    - arbora/connectors/static-infra-content
   service-codebases:
     include:
     - services/gramps
