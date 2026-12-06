@@ -260,6 +260,10 @@ subdirectories:
             onto the medulla geospatial-v1 Fix and Aircraft classes with
             cross-source entity resolution, served as MCP tools, skills, prompts
             and contracts.'
+        - url: https://github.com/Knuckles-Team/orbital-catalog-mcp.git
+          description: 'Orbital catalog connector: CelesTrak GP element sets and
+            SATCAT records mapped onto the medulla geospatial-v1 SpaceObject
+            class, served as MCP tools, skills, prompts and contracts.'
   images:
     description: Container images for the homelab
     repositories:
@@ -676,6 +680,7 @@ selectors:
     - arbora/connectors/blender-connector
     - arbora/connectors/seismic-events-mcp
     - arbora/connectors/flight-sources-mcp
+    - arbora/connectors/orbital-catalog-mcp
   service-codebases:
     include:
     - services/gramps
