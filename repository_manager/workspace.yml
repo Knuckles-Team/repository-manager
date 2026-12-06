@@ -301,6 +301,15 @@ subdirectories:
             submarine-cable catalogs mapped onto the medulla geospatial-v1
             Datacenter, Dam and SubmarineCable classes, served as MCP tools,
             skills, prompts and contracts.'
+        - url: https://github.com/Knuckles-Team/air-quality-mcp.git
+          description: 'Air quality connector: OpenAQ station observations served
+            as MCP tools with the EEA bands and EPA AQI breakpoints as reference
+            facts — the rollup seam named, air-quality observations stay in
+            environment-v1.'
+        - url: https://github.com/Knuckles-Team/geo-news-mcp.git
+          description: 'Geo news connector: GDELT coded events served as MCP tools
+            with places, categories and severity — actor codes only, never
+            expanded to natural persons.'
   images:
     description: Container images for the homelab
     repositories:
@@ -726,6 +735,8 @@ selectors:
     - arbora/connectors/wildfire-firms-mcp
     - arbora/connectors/transit-mobility-mcp
     - arbora/connectors/static-infra-content
+    - arbora/connectors/air-quality-mcp
+    - arbora/connectors/geo-news-mcp
   service-codebases:
     include:
     - services/gramps
