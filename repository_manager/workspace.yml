@@ -272,6 +272,15 @@ subdirectories:
           description: 'Earth observation connector: STAC Sentinel-2 scene search
             mapped onto the medulla geospatial-v1 CoverageVolume class, served as
             MCP tools, skills, prompts and contracts.'
+        - url: https://github.com/Knuckles-Team/maritime-ais-mcp.git
+          description: 'Maritime AIS connector: AISStream position and voyage
+            reports mapped onto the medulla geospatial-v1 Fix and Vessel classes
+            with deterministic fix identity, served as MCP tools, skills, prompts
+            and contracts.'
+        - url: https://github.com/Knuckles-Team/launches-mcp.git
+          description: 'Launches connector: Launch Library 2 launch events mapped
+            onto the medulla geospatial-v1 SpaceLaunchEvent class, served as MCP
+            tools, skills, prompts and contracts.'
   images:
     description: Container images for the homelab
     repositories:
@@ -691,6 +700,8 @@ selectors:
     - arbora/connectors/orbital-catalog-mcp
     - arbora/connectors/public-cameras-mcp
     - arbora/connectors/earth-observation-mcp
+    - arbora/connectors/maritime-ais-mcp
+    - arbora/connectors/launches-mcp
   service-codebases:
     include:
     - services/gramps
