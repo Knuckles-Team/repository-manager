@@ -250,6 +250,16 @@ subdirectories:
           description: 'Blender connector: proxies the mcp-for-blender upstream under
             the blender namespace and serves the packaged Blender skill, prompts and
             ontology.'
+        - url: https://github.com/Knuckles-Team/seismic-events-mcp.git
+          description: 'Seismic events connector: the USGS earthquake feed mapped
+            onto the medulla geospatial-v1 EarthquakeEvent class through its
+            ontology_class hint, served as MCP tools, skills, prompts and
+            contracts.'
+        - url: https://github.com/Knuckles-Team/flight-sources-mcp.git
+          description: 'Flight sources connector: OpenSky and adsb.lol states mapped
+            onto the medulla geospatial-v1 Fix and Aircraft classes with
+            cross-source entity resolution, served as MCP tools, skills, prompts
+            and contracts.'
   images:
     description: Container images for the homelab
     repositories:
@@ -664,6 +674,8 @@ selectors:
     - arbora/connectors/immich-api
     - arbora/connectors/adguard-home-agent
     - arbora/connectors/blender-connector
+    - arbora/connectors/seismic-events-mcp
+    - arbora/connectors/flight-sources-mcp
   service-codebases:
     include:
     - services/gramps
