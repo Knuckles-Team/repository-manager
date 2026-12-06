@@ -264,6 +264,14 @@ subdirectories:
           description: 'Orbital catalog connector: CelesTrak GP element sets and
             SATCAT records mapped onto the medulla geospatial-v1 SpaceObject
             class, served as MCP tools, skills, prompts and contracts.'
+        - url: https://github.com/Knuckles-Team/public-cameras-mcp.git
+          description: 'Public cameras connector: WSDOT, DelDOT and Statens
+            vegvesen camera catalogs mapped onto the medulla geospatial-v1
+            Camera class, served as MCP tools, skills, prompts and contracts.'
+        - url: https://github.com/Knuckles-Team/earth-observation-mcp.git
+          description: 'Earth observation connector: STAC Sentinel-2 scene search
+            mapped onto the medulla geospatial-v1 CoverageVolume class, served as
+            MCP tools, skills, prompts and contracts.'
   images:
     description: Container images for the homelab
     repositories:
@@ -681,6 +689,8 @@ selectors:
     - arbora/connectors/seismic-events-mcp
     - arbora/connectors/flight-sources-mcp
     - arbora/connectors/orbital-catalog-mcp
+    - arbora/connectors/public-cameras-mcp
+    - arbora/connectors/earth-observation-mcp
   service-codebases:
     include:
     - services/gramps
