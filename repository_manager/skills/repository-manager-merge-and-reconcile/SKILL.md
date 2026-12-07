@@ -53,6 +53,13 @@ running only after the rewritten history is verified against the remotes and
 CI. Notifying contributors and refreshing open pull-request branches are the
 rewriting caller's job, not the queue's.
 
+**An approved proposal lands through the queue, never around it.**
+`rm_materialize` (CLI `--materialize <request.json>`) is the governed path
+from an approved `ChangeProposal/v1` to a queued candidate: isolated
+worktree at the approved base, only the approved paths, declared gates, one
+commit with the approved attribution, then a queue submission reported as
+QUEUED — never merged. Its receipt is the evidence to re-ingest.
+
 **Enqueued is not a to-do item.** A scheduler drains every ~5 minutes: it gates
 the candidate *as merged*, fast-forwards the base, and prunes the worktree and
 the branch. Do not hand-merge because the queue feels slow — two lanes

@@ -38,6 +38,27 @@ Scope: the engine holds file changesets as the source of truth and the git hosts
 | `rm_source_import` | ingest, idempotent | `repository_id`, `repo_path`, `remote`, `refs`, `first_commit`, `last_commit` |
 | `rm_source_wave_step` | write | `wave`, `repository_id`, `repo_path`, `entry_criteria`, `reverse`, `mirror_targets` |
 
+## Engine content: indexing, hydration and code reads
+
+The same engine that holds changesets is filled and read through these tools:
+
+| Tool | Effect | Key parameters |
+|---|---|---|
+| `index_repository` | read + ledger, writes nothing to the engine | `repository`, `index_state`, `semantic_mode`, `repo_path` |
+| `rm_repository_hydrate` | write, hydrates one revision into the engine through the SDK snapshot transport | `repository_id`, `ref` |
+| `repository_file` | read | `repository`, `ref`, `path` |
+| `repository_tree` | read | `repository`, `ref`, `path` |
+| `repository_blame` | read | `repository`, `ref`, `path` |
+| `repository_search` | read, case-insensitive path search | `repository`, `query`, `ref` |
+
+`index_repository` returns the changed-file pages against the connector's
+digest ledger (carry its `index_state` into the next run); `rm_repository_hydrate`
+pages every file of one immutable revision into the engine and reports the
+receipt's `revision`, `batch_count` and `manifest_digest`. The four code-read
+tools answer from the engine first: the registered clone serves a read only
+when the engine reports the repository `not_found`, and an unreachable engine
+is a reported failure — never a silent local-only downgrade.
+
 ## Steps
 1. Read the branch head with `rm_source_history(repository_id=<repo>, ref=<branch>)`.
    Verify the first entry names the head revision and that `continuation` is empty.

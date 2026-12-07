@@ -2090,6 +2090,157 @@ CONTRACTS = (
             ),
         ),
     ),
+    ToolUseContract(
+        task="index-repository-content",
+        description="Index a repository's changed files against the previous index state.",
+        steps=(
+            ToolStep(
+                tool="index_repository",
+                params=(
+                    "repository",
+                    "index_state",
+                    "semantic_mode",
+                    "repo_path",
+                ),
+                result=(
+                    "changed_files",
+                    "removed_files",
+                    "index_page",
+                    "index_state",
+                ),
+                refusals=(
+                    Refusal(
+                        "repository_unresolved",
+                        "the repository names no registered checkout",
+                    ),
+                    Refusal(
+                        "invalid_type_mode",
+                        "the requested index mode is not the index worker's own",
+                    ),
+                    Refusal(
+                        "unsupported_language",
+                        "the index worker holds no parser for a changed file's language",
+                    ),
+                    Refusal(
+                        "invalid_index_state",
+                        "the carried previous state is not the SDK's own",
+                    ),
+                ),
+            ),
+        ),
+    ),
+    ToolUseContract(
+        task="hydrate-repository-snapshot",
+        description="Hydrate one repository revision into the engine through the SDK snapshot transport.",
+        steps=(
+            ToolStep(
+                tool="rm_repository_hydrate",
+                params=("repository_id", "ref"),
+                result=("revision", "batch_count", "manifest_digest"),
+                refusals=(
+                    Refusal(
+                        "REPOSITORY_UNKNOWN",
+                        "no registered checkout answers the repository identity",
+                    ),
+                    Refusal(
+                        "REF_UNRESOLVED",
+                        "the ref does not resolve to an immutable revision",
+                    ),
+                    Refusal(
+                        "ENGINE_UNAVAILABLE",
+                        "no engine client can be reached; hydration is a failure, never a local-only path",
+                    ),
+                ),
+            ),
+        ),
+    ),
+    ToolUseContract(
+        task="read-code-from-the-graph",
+        description="Read files, trees, blame and paths from the engine; the registered clone answers only what the engine does not hold yet.",
+        steps=(
+            ToolStep(
+                tool="repository_file",
+                params=("repository", "ref", "path"),
+                result=("content_base64", "digest"),
+                refusals=(
+                    Refusal(
+                        "not_found",
+                        "neither the engine nor a registered clone holds the path",
+                    ),
+                    Refusal(
+                        "transport_unavailable",
+                        "the engine is unreachable; the read fails, it never silently falls back",
+                    ),
+                ),
+            ),
+            ToolStep(
+                tool="repository_tree",
+                params=("repository", "ref", "path"),
+                result=("entries",),
+                refusals=(
+                    Refusal(
+                        "not_found",
+                        "neither the engine nor a registered clone holds the repository",
+                    ),
+                    Refusal(
+                        "transport_unavailable",
+                        "the engine is unreachable; the read fails, it never silently falls back",
+                    ),
+                ),
+            ),
+            ToolStep(
+                tool="repository_blame",
+                params=("repository", "ref", "path"),
+                result=("lines",),
+                refusals=(
+                    Refusal(
+                        "not_found",
+                        "neither the engine nor a registered clone holds the path",
+                    ),
+                    Refusal(
+                        "transport_unavailable",
+                        "the engine is unreachable; the read fails, it never silently falls back",
+                    ),
+                ),
+            ),
+            ToolStep(
+                tool="repository_search",
+                params=("repository", "query", "ref"),
+                result=("matches",),
+                refusals=(
+                    Refusal(
+                        "not_found",
+                        "neither the engine nor a registered clone holds the repository",
+                    ),
+                    Refusal(
+                        "transport_unavailable",
+                        "the engine is unreachable; the search fails, it never silently falls back",
+                    ),
+                ),
+            ),
+        ),
+    ),
+    ToolUseContract(
+        task="materialize-approved-proposal",
+        description="Materialize one approved change proposal into a queued git candidate.",
+        steps=(
+            ToolStep(
+                tool="rm_materialize",
+                params=("proposal", "approval", "idempotency_key", "path"),
+                result=("state", "commit_sha", "queue_accepted"),
+                refusals=(
+                    Refusal(
+                        "INVALID_ARGUMENT",
+                        "the proposal or approval document does not validate",
+                    ),
+                    Refusal(
+                        "REFUSED",
+                        "the service refused the request: unauthorized, expired, stale base, rejected path, failed gate or queue conflict",
+                    ),
+                ),
+            ),
+        ),
+    ),
 )
 
 LINKS = (
@@ -2465,6 +2616,50 @@ LINKS = (
             "repository-manager-workspace-release",
             "repository-manager-fleet-scale-operations",
         ),
+    ),
+    SurfaceLink(
+        task="index-repository-content",
+        tools=("index_repository",),
+        prompts=(
+            "repository-manager-operator",
+            "repository-manager-repository-maintainer",
+        ),
+        skills=("repository-manager-source-changesets",),
+    ),
+    SurfaceLink(
+        task="hydrate-repository-snapshot",
+        tools=("rm_repository_hydrate",),
+        prompts=(
+            "repository-manager-operator",
+            "repository-manager-repository-maintainer",
+        ),
+        skills=(
+            "repository-manager-source-changesets",
+            "repository-manager-bulk-git-operations",
+        ),
+    ),
+    SurfaceLink(
+        task="read-code-from-the-graph",
+        tools=(
+            "repository_file",
+            "repository_tree",
+            "repository_blame",
+            "repository_search",
+        ),
+        prompts=(
+            "repository-manager-operator",
+            "repository-manager-repository-maintainer",
+        ),
+        skills=("repository-manager-source-changesets",),
+    ),
+    SurfaceLink(
+        task="materialize-approved-proposal",
+        tools=("rm_materialize",),
+        prompts=(
+            "repository-manager-operator",
+            "repository-manager-repository-maintainer",
+        ),
+        skills=("repository-manager-merge-and-reconcile",),
     ),
 )
 
