@@ -1375,6 +1375,32 @@ CONTRACTS = (
                     ),
                 ),
             ),
+            ToolStep(
+                tool="rm_merge_queue_pause",
+                params=("repo_path", "reason"),
+                result=("paused", "at"),
+                refusals=(
+                    Refusal(
+                        "ACCESS_DENIED", "the credential lacks access to the operation"
+                    ),
+                    Refusal(
+                        "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                ),
+            ),
+            ToolStep(
+                tool="rm_merge_queue_resume",
+                params=("repo_path",),
+                result=("paused",),
+                refusals=(
+                    Refusal(
+                        "ACCESS_DENIED", "the credential lacks access to the operation"
+                    ),
+                    Refusal(
+                        "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                ),
+            ),
         ),
     ),
     ToolUseContract(
@@ -2300,6 +2326,8 @@ LINKS = (
             "rm_merge_queue_status",
             "rm_merge_queue_run",
             "rm_merge_queue_withdraw",
+            "rm_merge_queue_pause",
+            "rm_merge_queue_resume",
         ),
         prompts=(
             "repository-manager-operator",

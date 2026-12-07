@@ -88,6 +88,8 @@ EXPECTED_TOOL_NAMES = (
     "rm_merge_queue_withdraw",
     "rm_merge_queue_run",
     "rm_merge_queue_config",
+    "rm_merge_queue_pause",
+    "rm_merge_queue_resume",
     "rm_build_request",
     "rm_build_status",
     "rm_build_artifacts",
@@ -202,8 +204,10 @@ EXPECTED_TOOL_NAMES = (
 # Recomputed for CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005: destructive actions take confirm and carry the declared hint.
 # Recomputed for the merge of the meristem rename with the connector content tools.
 # Recomputed for RM-SCM-R003.1: the eight rm_source_* tools, rm_source_import and rm_source_wave_step.
+# Recomputed for RM-IDENTITY-R009: rm_merge_queue's pause/resume actions join
+# the served catalog as rm_merge_queue_pause / rm_merge_queue_resume.
 BASELINE_CATALOG_SHA256 = (
-    "87f1de2669fcdee953e3464d3c07c1b2aff2bf5c2c3791f8f1d4d3149f349c42"
+    "6ad68b989fde39b2a50ec358ba895126c998cb7e0fcf6cc6de45ee0d85297005"
 )
 
 

@@ -41,6 +41,8 @@ RM_MERGE_QUEUE_ACTIONS = (
     "withdraw",
     "run",
     "config",
+    "pause",
+    "resume",
 )
 
 RM_BUILD_ACTIONS = (

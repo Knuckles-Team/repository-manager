@@ -27,7 +27,11 @@ def register_merge_queue_tools(
                 "Action: 'enqueue' (offer a branch for landing), 'status' (queue "
                 "depth, order, recent outcomes), 'withdraw' (pull a candidate "
                 "back out), 'run' (drain a batch under the serializing lease), "
-                "'config' (show and validate this repo's gate declaration)."
+                "'config' (show and validate this repo's gate declaration), "
+                "'pause' (hold the queue while history is rewritten; enqueue and "
+                "run then refuse candidates based on the pre-rewrite history), "
+                "'resume' (return the queue to running once the new history is "
+                "verified against remotes and CI)."
             )
         ),
         repo_path: str | None = Field(

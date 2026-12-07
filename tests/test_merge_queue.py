@@ -1460,6 +1460,8 @@ def test_the_mcp_tool_is_registered_and_declares_every_action() -> None:
         "withdraw",
         "run",
         "config",
+        "pause",
+        "resume",
     }
     # Every advertised MCP action must exist in the shared dispatch core, and vice
     # versa — this is what stops the two surfaces drifting apart.

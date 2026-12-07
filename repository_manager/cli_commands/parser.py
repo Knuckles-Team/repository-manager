@@ -362,7 +362,7 @@ Examples:
     )
     group_queue.add_argument(
         "--merge-queue",
-        choices=["enqueue", "status", "withdraw", "run", "config"],
+        choices=["enqueue", "status", "withdraw", "run", "config", "pause", "resume"],
         help=(
             "Serialized merge queue for ANY repository. Gates come from that "
             "repo's own .mergequeue.yaml, never from this tool. Use --repo-path "

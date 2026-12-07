@@ -36,10 +36,22 @@ repository-manager --merge-queue enqueue --repo-path .        # offer the branch
 repository-manager --merge-queue status  --repo-path .        # watch it
 repository-manager --merge-queue config  --repo-path .        # validate the gates
 repository-manager --merge-queue withdraw --repo-path . --queue-branch <b>
+repository-manager --merge-queue pause  --repo-path . --queue-reason "<why>"   # hold the queue
+repository-manager --merge-queue resume --repo-path .                          # release it
 ```
 
-MCP: `rm_merge_queue_<action>(repo_path=…)`. Standalone driver, suitable as a
+MCP: `rm_merge_queue_<action>(repo_path=…)`, including `rm_merge_queue_pause`
+and `rm_merge_queue_resume`. Standalone driver, suitable as a
 systemd/CronJob `ExecStart`: `python -m repository_manager.merge_queue run --path <repo>`.
+
+**Pause holds the whole queue.** While a rewrite republishes history,
+`rm_merge_queue_pause` (CLI `--merge-queue pause`) makes `enqueue` and `run`
+refuse every candidate based on the pre-rewrite history — queued candidates
+stay queued, nothing merges against a base that is about to stop existing.
+`rm_merge_queue_resume` (CLI `--merge-queue resume`) returns the queue to
+running only after the rewritten history is verified against the remotes and
+CI. Notifying contributors and refreshing open pull-request branches are the
+rewriting caller's job, not the queue's.
 
 **Enqueued is not a to-do item.** A scheduler drains every ~5 minutes: it gates
 the candidate *as merged*, fast-forwards the base, and prunes the worktree and
@@ -54,6 +66,7 @@ hand-merging is how a resolution gets orphaned.
 ```
 MECHANISM  (repository_manager/merge_queue.py — generic, one implementation)
   enqueue / status / withdraw / run / config     differential gating vs a base ref
+  pause / resume (coordinated hold)              queued candidates stay queued
   per-repo candidate store                       regenerate-on-land
   the reconciliation-merge lease                 guarded prune
   optimistic batching + bisection                fast-forward-only landing
