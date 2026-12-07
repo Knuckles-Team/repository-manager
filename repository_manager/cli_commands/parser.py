@@ -25,6 +25,7 @@ from repository_manager.cli_commands.differential_selection import (
 )
 from repository_manager.cli_commands.docs_readiness import run_docs_readiness_cli
 from repository_manager.cli_commands.lane import run_lane_cli
+from repository_manager.cli_commands.materialization import run_materialize_cli
 from repository_manager.cli_commands.merge_queue import run_merge_queue_cli
 from repository_manager.cli_commands.phase_direction import (
     run_phase_direction_cli,
@@ -423,6 +424,25 @@ Examples:
         ),
     )
 
+    # CONCEPT:RM-MATERIALIZE — the governed proposal-to-Git path. A sibling of
+    # --merge-queue: materialization submits through that queue, never through
+    # a second Git-mutating route (RM-MATERIALIZE-R007).
+    group_materialize = parser.add_argument_group(
+        "Governed Materialization (approved proposals become queued candidates)"
+    )
+    group_materialize.add_argument(
+        "--materialize",
+        type=str,
+        default=None,
+        help=(
+            "Path of a JSON materialization request carrying 'proposal' "
+            "(ChangeProposal/v1), 'approval' (ApprovalProof/v1) and an optional "
+            "'idempotency_key'. Prints the immutable MaterializationReceipt/v1 "
+            "as JSON; exit 0 = QUEUED/PENDING receipt, exit 1 = refused or "
+            "unreadable request."
+        ),
+    )
+
     # CONCEPT:RM-DIFF-SELECT — the GOC-69 pre-push differential tier's mapping
     # step (changed files -> pytest targets). A thin standalone way to inspect
     # a selection; the wired consumer is rm_gates(action=run, stage=heavy).
@@ -787,27 +807,34 @@ def _dispatch_phase_direction_verb(args: argparse.Namespace) -> None:
     _dispatch_phase_direction_here(args)
 
 
+#: The immediate verbs in dispatch order: the first truthy flag wins and its
+#: handler exits the process. A dispatch table mirroring the flat if-chain it
+#: replaces, keeping the same order and the same conditions. The handlers are
+#: thunks so the module global is resolved at CALL time — callers that patch
+#: ``run_*_cli`` on this module still see their patch dispatched.
+_IMMEDIATE_VERBS: tuple[tuple[str, Any], ...] = (
+    ("merge_queue", lambda args: run_merge_queue_cli(args)),
+    ("materialize", lambda args: run_materialize_cli(args)),
+    ("differential_select", lambda args: run_differential_select_cli(args)),
+    ("build_broker", lambda args: run_build_queue_cli(args)),
+    ("concepts", lambda args: run_concepts_cli(args)),
+    ("remote_workers", lambda args: run_remote_workers_cli(args)),
+    ("docs_readiness", lambda args: run_docs_readiness_cli(args)),
+)
+
+
 def _dispatch_immediate_verb(args: argparse.Namespace) -> None:
     """Verbs handled before every other option; each exits the process.
 
-    Extracted verbatim (same order, same conditions) from the head of
-    ``run``'s dispatch logic, immediately after ``parser.parse_args()``.
-    ``sys.exit`` raises ``SystemExit``, which propagates out of this call
-    exactly as it did when inlined directly in ``run``.
+    Order-preserving dispatch table extracted from the head of ``run``'s
+    dispatch logic, immediately after ``parser.parse_args()``: the first verb
+    whose flag is truthy is handed to its CLI runner. ``sys.exit`` raises
+    ``SystemExit``, which propagates out of this call exactly as it did when
+    the chain was inlined directly in ``run``.
     """
-
-    if args.merge_queue:
-        sys.exit(run_merge_queue_cli(args))
-    if args.differential_select:
-        sys.exit(run_differential_select_cli(args))
-    if args.build_broker:
-        sys.exit(run_build_queue_cli(args))
-    if args.concepts:
-        sys.exit(run_concepts_cli(args))
-    if args.remote_workers:
-        sys.exit(run_remote_workers_cli(args))
-    if args.docs_readiness:
-        sys.exit(run_docs_readiness_cli(args))
+    for flag, handler in _IMMEDIATE_VERBS:
+        if getattr(args, flag):
+            sys.exit(handler(args))
 
 
 def _dispatch_manifest_ops(
