@@ -40,7 +40,7 @@ import shutil
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, cast
 
 from fastmcp import FastMCP
 from pydantic import Field, ValidationError
@@ -246,6 +246,10 @@ def index_repository_for(
     """
     if semantic_mode not in ("syntax", "typed"):
         raise _IndexRefusal("invalid_type_mode", semantic_mode)
+    # The membership check above has refused every other value; the cast
+    # carries that runtime invariant -- the one the SDK's IndexPage demands
+    # -- to the type checker.
+    mode = cast(Literal["syntax", "typed"], semantic_mode)
     previous = _parse_previous(index_state, repository)
     current, peak = _digest_sweep(root)
     changed, removed = _changed_and_removed(_read_ledger(root), current)
@@ -255,7 +259,7 @@ def index_repository_for(
         sequence=sequence,
         changed_files_digest=_changed_digest(changed, removed, current),
         parser_versions={},
-        semantic_mode=semantic_mode,
+        semantic_mode=mode,
         layout_revision=_layout_revision(root),
         languages=_language_tally(changed),
         peak_resident_bytes=peak,
