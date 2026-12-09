@@ -310,6 +310,24 @@ subdirectories:
           description: 'Geo news connector: GDELT coded events served as MCP tools
             with places, categories and severity — actor codes only, never
             expanded to natural persons.'
+        - url: https://github.com/Knuckles-Team/agfields-mcp.git
+          description: 'Agricultural field-intelligence connector: NWS weather, NEXRAD
+            radar archive, USGS 3DEP terrain, NRCS soils and NASS QuickStats behind
+            one MCP server.'
+        - url: https://github.com/Knuckles-Team/grafana-mcp.git
+          description: 'Grafana connector: proxies the first-party mcp-grafana upstream
+            under the grafana namespace and serves the packaged Grafana skill, prompts
+            and ontology.'
+        - url: https://github.com/Knuckles-Team/frigate-mcp.git
+          description: 'Frigate NVR connector: governed MCP tools generated from the
+            pinned Frigate OpenAPI catalog, with server-side credentials and confirmed
+            writes.'
+        - url: https://github.com/Knuckles-Team/trino-mcp.git
+          description: 'Trino connector: governed MCP surface over the Trino statement
+            API with catalog browse, bounded read-only queries and confirm-gated writes.'
+        - url: https://github.com/Knuckles-Team/global-law-connector.git
+          description: 'Global law connector: proxies a self-hosted global-law legal
+            corpora server as MCP tools.'
   images:
     description: Container images for the homelab
     repositories:
@@ -737,6 +755,11 @@ selectors:
     - arbora/connectors/static-infra-content
     - arbora/connectors/air-quality-mcp
     - arbora/connectors/geo-news-mcp
+    - arbora/connectors/agfields-mcp
+    - arbora/connectors/grafana-mcp
+    - arbora/connectors/frigate-mcp
+    - arbora/connectors/trino-mcp
+    - arbora/connectors/global-law-connector
   service-codebases:
     include:
     - services/gramps
