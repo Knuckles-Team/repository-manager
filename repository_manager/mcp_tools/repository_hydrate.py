@@ -45,7 +45,13 @@ from scion_sdk.repository import (
 
 from repository_manager.mcp_tools.context import McpToolContext
 
-_WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True)
+_WRITE = ToolAnnotations.model_validate(
+    {
+        "readOnlyHint": False,
+        "destructiveHint": False,
+        "idempotentHint": True,
+    }
+)
 
 #: An async factory returning the caller's engine client.
 ClientFactory = Callable[[], Coroutine[Any, Any, Any]]

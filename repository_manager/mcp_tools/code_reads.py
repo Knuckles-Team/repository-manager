@@ -50,7 +50,13 @@ from repository_manager.mcp_tools.source import (
     _refusal,
 )
 
-_READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True)
+_READ = ToolAnnotations.model_validate(
+    {
+        "readOnlyHint": True,
+        "destructiveHint": False,
+        "idempotentHint": True,
+    }
+)
 
 #: Search pages the engine tree before giving up on a complete listing.
 _MAX_SEARCH_PAGES = 50
