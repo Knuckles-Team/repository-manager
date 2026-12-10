@@ -309,7 +309,7 @@ def test_closed_input_bundle_is_immutable_and_restart_safe() -> None:
         expected.canonical_payload(include_digest=True)
     )
     with pytest.raises(FrozenInstanceError):
-        request.version_sites = ()  # type: ignore[misc]
+        request.version_sites = ()
 
 
 def test_plan_tamper_and_restart_reconstruction_refuse_or_preserve_digest() -> None:

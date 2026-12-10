@@ -130,7 +130,7 @@ class ConceptCoordinationActions:
         rows: list[ConceptClaimRecord] = []
         cursor: str | None = None
         for _ in range(_MAX_LIST_PAGES):
-            page, cursor = self.list(cursor=cursor, **kwargs)  # type: ignore[arg-type]
+            page, cursor = self.list(cursor=cursor, **kwargs)
             rows.extend(page)
             if cursor is None:
                 return rows

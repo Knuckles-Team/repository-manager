@@ -88,7 +88,7 @@ def build_default_concept_authority() -> ConceptAuthorityPort | None:
         return None
     try:
         authority = factory()
-    except Exception:  # noqa: BLE001 - construction failure means "unavailable"
+    except Exception:  # construction failure means "unavailable"
         return None
     if not isinstance(authority, ConceptAuthorityPort):
         return None

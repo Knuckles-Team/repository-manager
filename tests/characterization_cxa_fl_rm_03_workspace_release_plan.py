@@ -41,7 +41,6 @@ from __future__ import annotations
 import pytest
 
 from repository_manager.development.workspace_release import (
-    DependencyEdge,
     Ecosystem,
     PackageKey,
     PackageRecord,
@@ -68,7 +67,9 @@ def _package(repository: str, name: str) -> PackageRecord:
 
 
 def _project(repository: str) -> ProjectRecord:
-    return ProjectRecord(repository_id=repository, packages=(_package(repository, "pkg"),))
+    return ProjectRecord(
+        repository_id=repository, packages=(_package(repository, "pkg"),)
+    )
 
 
 def _plan(**overrides: object) -> WorkspaceReleasePlan:
@@ -88,7 +89,7 @@ def _plan(**overrides: object) -> WorkspaceReleasePlan:
         parallel_groups=(("packages/demo",),),
     )
     defaults.update(overrides)
-    return WorkspaceReleasePlan(**defaults)  # type: ignore[arg-type]
+    return WorkspaceReleasePlan(**defaults)
 
 
 def test_stage_cannot_depend_on_itself() -> None:

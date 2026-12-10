@@ -113,7 +113,7 @@ def test_authorized_target_model_has_no_credential_or_host_fields() -> None:
     # extra="forbid" means a caller cannot smuggle a credential field past
     # validation even if they try.
     with pytest.raises(ValidationError):
-        AuthorizedTarget(alias="build-1", hostname="10.0.0.5")  # type: ignore[call-arg]
+        AuthorizedTarget(alias="build-1", hostname="10.0.0.5")
 
 
 def test_remote_command_request_forbids_extra_caller_supplied_fields() -> None:
@@ -127,7 +127,7 @@ def test_remote_command_request_forbids_extra_caller_supplied_fields() -> None:
         RemoteCommandRequest(
             argv=("git", "status"),
             workdir="/srv/x",
-            ssh_password="hunter2",  # type: ignore[call-arg]
+            ssh_password="hunter2",
         )
 
 

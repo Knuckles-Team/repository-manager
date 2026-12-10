@@ -46,32 +46,32 @@ def _repo_id(path: Path) -> str:
 def _init_git_repo(path: Path) -> None:
     env = isolated_git_subprocess_env()
     path.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["git", "init", "-q"], cwd=path, check=True, env=env)  # nosec B603 B607
+    subprocess.run(["git", "init", "-q"], cwd=path, check=True, env=env)
     subprocess.run(
         ["git", "config", "user.email", "a@b.c"], cwd=path, check=True, env=env
-    )  # nosec B603 B607
+    )
     subprocess.run(
         ["git", "config", "user.name", "test"], cwd=path, check=True, env=env
-    )  # nosec B603 B607
+    )
     (path / ".pre-commit-config.yaml").write_text("repos: []\n")
     (path / "file.txt").write_text("hello\n")
-    subprocess.run(["git", "add", "-A"], cwd=path, check=True, env=env)  # nosec B603 B607
-    subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=path, check=True, env=env)  # nosec B603 B607
+    subprocess.run(["git", "add", "-A"], cwd=path, check=True, env=env)
+    subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=path, check=True, env=env)
 
 
 def _new_commit(path: Path) -> None:
     """Advance HEAD -- used to make a previously-recorded ledger row stale."""
     env = isolated_git_subprocess_env()
     (path / "file.txt").write_text("changed\n")
-    subprocess.run(["git", "add", "-A"], cwd=path, check=True, env=env)  # nosec B603 B607
+    subprocess.run(["git", "add", "-A"], cwd=path, check=True, env=env)
     subprocess.run(
         ["git", "commit", "-q", "-m", "second"], cwd=path, check=True, env=env
-    )  # nosec B603 B607
+    )
 
 
 def _head_sha(path: Path) -> str:
     env = isolated_git_subprocess_env()
-    completed = subprocess.run(  # nosec B603 B607
+    completed = subprocess.run(
         ["git", "rev-parse", "HEAD"],
         cwd=path,
         capture_output=True,

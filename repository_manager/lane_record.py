@@ -110,7 +110,7 @@ def _tuple_strings(value: object, field_name: str) -> tuple[str, ...]:
     if isinstance(value, (str, bytes, bytearray)):
         raise ValueError(f"{field_name} must be a sequence")
     try:
-        values: tuple[object, ...] = tuple(value)  # type: ignore[arg-type]
+        values: tuple[object, ...] = tuple(value)
     except TypeError as exc:
         raise ValueError(f"{field_name} must be a sequence") from exc
     result: list[str] = []

@@ -25,7 +25,7 @@ import os
 import shutil
 import signal
 import stat
-import subprocess  # nosec B404 - taskkill with a fixed argv
+import subprocess  # taskkill with a fixed argv
 import sys
 import threading
 from collections.abc import Mapping, Sequence
@@ -316,7 +316,7 @@ def create_dir_link(
             raise
         import _winapi  # Windows-only stdlib module
 
-        _winapi.CreateJunction(os.fspath(target), os.fspath(link))  # type: ignore[attr-defined]
+        _winapi.CreateJunction(os.fspath(target), os.fspath(link))
 
 
 def replace_link(staged: str | os.PathLike[str], link: str | os.PathLike[str]) -> None:
@@ -403,7 +403,7 @@ def terminate_process_group(process: subprocess.Popen, *, force: bool = False) -
         if not force:
             process.terminate()
             return
-        result = subprocess.run(  # nosec B603 B607 - fixed argv, no shell
+        result = subprocess.run(  # fixed argv, no shell
             ["taskkill", "/T", "/F", "/PID", str(process.pid)],
             capture_output=True,
             check=False,

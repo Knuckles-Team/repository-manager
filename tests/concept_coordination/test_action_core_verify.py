@@ -24,7 +24,7 @@ from repository_manager.development import Candidate, CandidateState, Repository
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(  # nosec B603 B607
+    return subprocess.run(
         ["git", *args],
         cwd=str(repo),
         capture_output=True,

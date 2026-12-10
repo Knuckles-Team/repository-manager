@@ -59,8 +59,8 @@ logger = logging.getLogger(__name__)
 
 try:
     from repository_manager.governance import lanes
-except ImportError as exc:  # pragma: no cover - exercised only on a broken install
-    lanes = None  # type: ignore[assignment]
+except ImportError as exc:  # exercised only on a broken install
+    lanes = None
     _LANES_UNAVAILABLE = (
         "the lane arbitration protocol "
         "(repository_manager.governance.lanes) is unavailable, so an active lane "
@@ -104,7 +104,7 @@ def lane_hold(worktree_path: str) -> str | None:
     Every signal is one git or lane-protocol already records; none of them is a
     marker a lane has to remember to place.
     """
-    if lanes is None:  # pragma: no cover - exercised only on an older au
+    if lanes is None:  # exercised only on an older au
         return _LANES_UNAVAILABLE
     if lanes.current_tree(worktree_path) is None:
         # Not a working tree at all (a stale admin pointer): no lane can be in it.
@@ -134,7 +134,7 @@ def guarded_worktree_prune(
     and its removal happen inside the same arbitration window rather than either
     side of it.
     """
-    if lanes is None:  # pragma: no cover - exercised only on an older au
+    if lanes is None:  # exercised only on an older au
         yield _LANES_UNAVAILABLE
         return
     held = lane_hold(worktree_path)

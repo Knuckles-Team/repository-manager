@@ -125,7 +125,7 @@ def test_non_positive_or_non_integer_attempt_is_refused(bad_attempt: object) -> 
     with pytest.raises(RemoteWorkerBootstrapError):
         build_bootstrap_command(
             work_item_id=_VALID_WORK_ITEM_ID,
-            attempt=bad_attempt,  # type: ignore[arg-type]
+            attempt=bad_attempt,
             fence="fence:abc",
             workdir="/srv/remote-worktrees/repo-a",
         )

@@ -132,7 +132,7 @@ def test_lease_blocks_concurrent_holder(repo, caplog):
     with hold_canonical_lease(repo, note="outer holder"):
         with pytest.raises(BlockedByLease):
             with hold_canonical_lease(repo, note="inner holder"):
-                pass  # pragma: no cover - must not be reached
+                pass  # must not be reached
 
 
 def test_guard_skips_when_lease_already_held(repo, caplog):

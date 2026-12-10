@@ -13,17 +13,15 @@ executor.
 
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
 from types import SimpleNamespace
 
 import pytest
 
-from tests.subprocess_env import base_install_env
-
 from repository_manager.development import ExecutionCommand
 from repository_manager.execution.cancellation import CancellationToken
+from tests.subprocess_env import base_install_env
 
 
 def _clean_env() -> dict[str, str]:
@@ -52,7 +50,7 @@ tunnel_manager = pytest.importorskip(
     reason="optional dependency: tunnel-manager (repository-manager's 'remote' extra)",
 )
 
-from repository_manager.remote_execution.ssh_executor import (  # noqa: E402
+from repository_manager.remote_execution.ssh_executor import (
     TunnelSSHExecutor,
 )
 

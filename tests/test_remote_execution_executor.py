@@ -29,28 +29,28 @@ tunnel_manager = pytest.importorskip(
     ),
 )
 
-from tunnel_manager.remote_execution import (  # noqa: E402
+from tunnel_manager.remote_execution import (
     AuthorizedTarget,
     RemoteCommandRequest,
 )
 
-from repository_manager.development import (  # noqa: E402
+from repository_manager.development import (
     ExecutionCommand,
     ExecutionOutcome,
     ExecutionResult,
     FailureClass,
 )
-from repository_manager.execution.cancellation import CancellationToken  # noqa: E402
-from repository_manager.execution.executor import (  # noqa: E402
+from repository_manager.execution.cancellation import CancellationToken
+from repository_manager.execution.executor import (
     LocalExecutor,
     PublicationDecision,
 )
-from repository_manager.remote_execution.executor import (  # noqa: E402
+from repository_manager.remote_execution.executor import (
     RemoteWorkerExecutor,
     cancellation_marker_path,
     to_remote_request,
 )
-from repository_manager.remote_execution.fakes import (  # noqa: E402
+from repository_manager.remote_execution.fakes import (
     FakeRemoteExecutorPort,
 )
 

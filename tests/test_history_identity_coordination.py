@@ -18,11 +18,13 @@ import pytest
 from repository_manager import merge_queue as mq
 from tests.test_merge_queue import FakeGit
 from tests.test_merge_queue_pause import (
-    _authorized_test_lane_registry,
     _candidate,
     _init_repo,
     _run,
 )
+
+# The autouse lane-registry fixture lives with the pause tests; load it as a plugin.
+pytest_plugins = ["tests.test_merge_queue_pause"]
 
 pytestmark = pytest.mark.spec("RM-IDENTITY-R009")
 

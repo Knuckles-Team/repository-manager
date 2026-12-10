@@ -9,8 +9,6 @@ evidence and cannot authorize CP3.
 
 from __future__ import annotations
 
-from tests.portable_paths import native_abs
-
 import inspect
 import json
 from collections.abc import Callable
@@ -45,6 +43,7 @@ from repository_manager.landing_reservation import (
     TargetObservation,
     normalize_target_ref,
 )
+from tests.portable_paths import native_abs
 
 SHA_TARGET = "1" * 40
 SHA_BASE = "2" * 40
@@ -507,7 +506,7 @@ def _production_snapshot(
     fields["digest"] = landing._snapshot_digest(
         {"schema": "rmdd-13-landing-reservation:v2", **payload}
     )
-    return LandingReservationSnapshot(**fields)  # type: ignore[arg-type]
+    return LandingReservationSnapshot(**fields)
 
 
 def test_target_normalization_rejects_injection() -> None:
@@ -562,11 +561,11 @@ def test_no_python_backend_or_authority_injection_is_accepted() -> None:
 
     noop = NoopAuthority()
     with pytest.raises(TypeError):
-        landing.create_landing_authority(noop)  # type: ignore[call-arg]
+        landing.create_landing_authority(noop)
     with pytest.raises(TypeError):
-        LandingReservationController(noop)  # type: ignore[call-arg]
+        LandingReservationController(noop)
     with pytest.raises(TypeError):
-        landing.reserve_landing(_request(), authority=noop)  # type: ignore[call-arg]
+        landing.reserve_landing(_request(), authority=noop)
     assert noop.calls == 0
     assert not hasattr(landing, "_AUTHORITY_SEAL")
     assert not hasattr(landing, "_create_test_authority")
@@ -911,7 +910,7 @@ def test_production_refusal_has_no_mutation_or_provider_effect() -> None:
         def __getattribute__(self, _name: str) -> object:
             raise AssertionError("hostile request must not reach provider")
 
-    result = landing.reserve_landing(HostileRequest())  # type: ignore[arg-type]
+    result = landing.reserve_landing(HostileRequest())
     assert result.code is LandingReservationRefusalCode.REQUEST_INVALID
     result = landing.reserve_landing(_request())
     assert result.code is LandingReservationRefusalCode.AUTHORITY_UNAVAILABLE

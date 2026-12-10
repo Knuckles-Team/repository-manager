@@ -23,7 +23,7 @@ import os
 import re
 import selectors
 import shutil
-import subprocess  # nosec B404 - all calls below use fixed argv
+import subprocess  # all calls below use fixed argv
 import threading
 import time
 import uuid
@@ -122,7 +122,7 @@ def _spawn_git_process(
     args: Sequence[str], tree: Path
 ) -> tuple[subprocess.Popen[bytes], IO[bytes], IO[bytes]] | None:
     try:
-        process = subprocess.Popen(  # nosec B603 - argv is constructed locally
+        process = subprocess.Popen(  # argv is constructed locally
             [_TRUSTED_GIT, *args],
             cwd=str(tree),
             stdout=subprocess.PIPE,

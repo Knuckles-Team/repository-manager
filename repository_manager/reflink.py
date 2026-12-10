@@ -25,7 +25,7 @@ from dataclasses import dataclass
 try:
     import fcntl
 except ImportError:  # Windows has no ioctl; the probe then answers "no".
-    fcntl = None  # type: ignore[assignment]
+    fcntl = None
 
 DEFAULT_SEED_ARTIFACTS = ("target", "node_modules")
 # Virtual environments embed the absolute path of the tree that created them

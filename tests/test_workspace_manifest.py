@@ -7,10 +7,9 @@ import sys
 from pathlib import Path
 
 import pytest
-import yaml  # type: ignore[import-untyped]
+import yaml
 
 from repository_manager import workspace_manifest
-from tests.portable_paths import native_abs
 from repository_manager.repository_manager import main
 from repository_manager.workspace_manifest import (
     WorkspaceManifestError,
@@ -18,6 +17,7 @@ from repository_manager.workspace_manifest import (
     select_repositories,
     synchronize_workspace_manifest,
 )
+from tests.portable_paths import native_abs
 
 PRIVATE_WORKSPACE = native_abs("/srv/private-workspace")
 MANIFEST = """\

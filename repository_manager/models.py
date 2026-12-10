@@ -1726,7 +1726,7 @@ def _remove_stale_scan_files(
     stale_pattern = os.path.join(
         repo_dir, f"{safe_slug}-*-error(s)-*-warning(s)-{ts_path}.md"
     )
-    for stale in glob.glob(stale_pattern):  # noqa: PTH207
+    for stale in glob.glob(stale_pattern):
         if stale != filepath:
             try:
                 os.remove(stale)
@@ -1740,7 +1740,7 @@ def _remove_stale_summary_files(repo_dir: str) -> None:
         if fname == "summary.md" or fname.startswith(("summaries_", "summary_")):
             try:
                 os.remove(os.path.join(repo_dir, fname))
-            except Exception:  # nosec B110
+            except Exception:
                 pass
 
 

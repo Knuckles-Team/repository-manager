@@ -18,7 +18,6 @@ frames deep inside ``executor.py`` -- reproduced verbatim in the lane handoff.
 
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
 
@@ -106,7 +105,7 @@ def test_constructing_remote_worker_executor_without_tunnel_manager_refuses() ->
         )
 
     with pytest.raises(RemoteExecutionUnavailableError) as excinfo:
-        RemoteWorkerExecutor(target=object(), actor=None, port=object())  # type: ignore[arg-type]
+        RemoteWorkerExecutor(target=object(), actor=None, port=object())
     assert "tunnel-manager" in str(excinfo.value)
     # The refusal must name its cause (H-12), not swallow it.
     assert excinfo.value.__cause__ is not None

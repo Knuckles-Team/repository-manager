@@ -74,7 +74,7 @@ installed; ``task=True`` would silently no-op).
 from __future__ import annotations
 
 import os
-import subprocess  # nosec B404 - fixed argv only, never shell=True
+import subprocess  # fixed argv only, never shell=True
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
@@ -220,7 +220,7 @@ def _current_git_sha(repo_path: str) -> str:
     staleness concern", which is the opposite of honest.
     """
     try:
-        completed = subprocess.run(  # nosec B603 B607 - fixed argv, no shell
+        completed = subprocess.run(  # fixed argv, no shell
             ["git", "rev-parse", "HEAD"],
             cwd=repo_path,
             capture_output=True,
@@ -228,7 +228,7 @@ def _current_git_sha(repo_path: str) -> str:
             timeout=10,
             check=False,
         )
-    except Exception:  # noqa: BLE001 - unresolved sha is a legitimate outcome
+    except Exception:  # unresolved sha is a legitimate outcome
         return ""
     if completed.returncode != 0:
         return ""
@@ -318,7 +318,7 @@ class LocalJobStore:
             }
         try:
             result = func(*args, **kwargs)
-        except Exception as exc:  # noqa: BLE001 - store the failure, never raise
+        except Exception as exc:  # store the failure, never raise
             with self.jobs_lock:
                 self.jobs[job_id]["status"] = "failed"
                 self.jobs[job_id]["error"] = str(exc)

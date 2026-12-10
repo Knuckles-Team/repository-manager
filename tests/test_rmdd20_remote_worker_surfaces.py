@@ -419,8 +419,6 @@ def test_cli_argument_parser_accepts_dispatch_build_as_a_choice(tmp_path):
     it refuses honestly rather than attempting a real SSH call).
     """
 
-    import os
-
     from tests.subprocess_env import base_install_env
 
     env = base_install_env()
@@ -474,8 +472,6 @@ def test_import_mcp_server_without_tunnel_manager():
     ``mcp_server`` imports cleanly regardless -- does not depend on that
     seam's absence either.
     """
-
-    import os
 
     from tests.subprocess_env import base_install_env
 

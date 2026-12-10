@@ -314,7 +314,7 @@ def test_push_is_separate_and_requires_an_immutable_consent_reference() -> None:
 def test_frozen_plan_rejects_digest_and_nested_stage_tampering() -> None:
     plan = _plan()
     with pytest.raises(FrozenInstanceError):
-        plan.plan_digest = "0" * 64  # type: ignore[misc]
+        plan.plan_digest = "0" * 64
     with pytest.raises(ReleasePlanError, match="plan digest"):
         replace(plan, plan_digest="0" * 64)
 
@@ -553,8 +553,8 @@ def test_sha_aliases_require_exact_explicit_builtin_scalars(
             graph,
             selection,
             version_plan,
-            source_sha=source_value,  # type: ignore[arg-type]
-            base_sha=base_value,  # type: ignore[arg-type]
+            source_sha=source_value,
+            base_sha=base_value,
             generation_id="generation:fixture",
         )
     assert captured.value.code is expected
@@ -573,7 +573,7 @@ def test_input_bundle_does_not_cross_substitute_sha_aliases() -> None:
                 selection,
                 version_plan,
                 generation_id="generation:fixture",
-                **kwargs,  # type: ignore[arg-type]
+                **kwargs,
             )
         assert captured.value.code is expected
 
@@ -637,7 +637,7 @@ def test_contradictory_or_unauthorized_push_inputs_refuse_before_construction(
             source_sha=SOURCE_SHA,
             base_sha=BASE_SHA,
             generation_id="generation:fixture",
-            **kwargs,  # type: ignore[arg-type]
+            **kwargs,
         )
 
 
@@ -652,7 +652,7 @@ def test_all_consent_aliases_are_evidence_not_authority() -> None:
             source_sha=SOURCE_SHA,
             base_sha=BASE_SHA,
             generation_id="generation:fixture",
-            **{alias: consent},  # type: ignore[arg-type]
+            **{alias: consent},
         )
         assert accepted.push_enabled
         with pytest.raises(ReleasePlanError):
@@ -664,7 +664,7 @@ def test_all_consent_aliases_are_evidence_not_authority() -> None:
                 base_sha=BASE_SHA,
                 generation_id="generation:fixture",
                 include_push=False,
-                **{alias: consent},  # type: ignore[arg-type]
+                **{alias: consent},
             )
 
 
@@ -918,7 +918,7 @@ def test_profile_and_decision_descriptor_matrix_rejects_without_introspection() 
                     source_sha=SOURCE_SHA,
                     base_sha=BASE_SHA,
                     generation_id="generation:fixture",
-                    **kwargs,  # type: ignore[arg-type]
+                    **kwargs,
                 )
 
     decision_entrypoints = (
@@ -947,7 +947,7 @@ def test_profile_and_decision_descriptor_matrix_rejects_without_introspection() 
                     source_sha=SOURCE_SHA,
                     base_sha=BASE_SHA,
                     generation_id="generation:fixture",
-                    **{entrypoint: value},  # type: ignore[arg-type]
+                    **{entrypoint: value},
                 )
     assert Evil.calls == 0
 
@@ -983,7 +983,7 @@ def _assert_hostile_profile_access_is_rejected(graph, selection, version_plan) -
                 source_sha=SOURCE_SHA,
                 base_sha=BASE_SHA,
                 generation_id="generation:fixture",
-                **{trap_keyword: trap_descriptor},  # type: ignore[arg-type]
+                **{trap_keyword: trap_descriptor},
             )
     assert TrapBuildProfile.calls == 0
     assert TrapValidationProfile.calls == 0
@@ -1011,7 +1011,7 @@ def _assert_forged_descriptor_is_rejected_without_repr_leak(
                 source_sha=SOURCE_SHA,
                 base_sha=BASE_SHA,
                 generation_id="generation:fixture",
-                **kwargs,  # type: ignore[arg-type]
+                **kwargs,
             )
         assert "object at" not in str(captured.value)
 
@@ -1046,7 +1046,7 @@ def _assert_invalid_descriptor_is_rejected(
                 source_sha=SOURCE_SHA,
                 base_sha=BASE_SHA,
                 generation_id="generation:fixture",
-                **invalid_kwargs,  # type: ignore[arg-type]
+                **invalid_kwargs,
             )
 
 
@@ -1167,7 +1167,7 @@ def test_malformed_exact_decision_records_are_privacy_safe() -> None:
         object.__setattr__(invalid_reference, "digest", "e" * 64)
         with pytest.raises(ReleasePlanError):
             ReleaseDecisionContext(
-                **{field_name: invalid_reference},  # type: ignore[arg-type]
+                **{field_name: invalid_reference},
             )
 
     digest = "d" * 64
@@ -1279,7 +1279,7 @@ def test_selection_nested_scalars_are_rejected_before_cp2_normalization() -> Non
 
     def clone(value: object) -> object:
         forged = object.__new__(type(value))
-        for field_name in value.__dataclass_fields__:  # type: ignore[attr-defined]
+        for field_name in value.__dataclass_fields__:
             object.__setattr__(forged, field_name, getattr(value, field_name))
         return forged
 
@@ -1287,19 +1287,19 @@ def test_selection_nested_scalars_are_rejected_before_cp2_normalization() -> Non
     for field_name in ("known_project_ids", "selected_project_ids"):
         forged = clone(selection)
         object.__setattr__(forged, field_name, (hostile,))
-        forged_cases.append(forged)  # type: ignore[arg-type]
+        forged_cases.append(forged)
 
     forged_policy = clone(selection.policy)
     object.__setattr__(forged_policy, "changed_projects", (hostile,))
     forged_selection = clone(selection)
     object.__setattr__(forged_selection, "policy", forged_policy)
-    forged_cases.append(forged_selection)  # type: ignore[arg-type]
+    forged_cases.append(forged_selection)
 
     forged_policy = clone(selection.policy)
     object.__setattr__(forged_policy, "selected_projects", (hostile,))
     forged_selection = clone(selection)
     object.__setattr__(forged_selection, "policy", forged_policy)
-    forged_cases.append(forged_selection)  # type: ignore[arg-type]
+    forged_cases.append(forged_selection)
 
     for forged in forged_cases:
         with pytest.raises(ReleasePlanError) as captured:

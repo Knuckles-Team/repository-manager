@@ -17,7 +17,7 @@ from repository_manager import lane_doctor
 
 
 def _git(args: list[str], cwd: Path) -> str:
-    proc = subprocess.run(  # noqa: S603
+    proc = subprocess.run(
         ["git", *args], cwd=str(cwd), capture_output=True, text=True, check=True
     )
     return proc.stdout.strip()

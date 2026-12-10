@@ -246,7 +246,7 @@ def test_fake_typed_input_conflict_and_tamper_fail_closed() -> None:
 
     tampered = _payload()
     tampered["feature_set"] = "tampered"
-    port.execution_inputs[submitted.job.job_id] = tampered  # type: ignore[assignment]
+    port.execution_inputs[submitted.job.job_id] = tampered
     with pytest.raises(RepositoryJobServiceError) as exc_info:
         service.get_exact_execution_input(submitted.job.job_id, auth=_auth())
     assert exc_info.value.code == RepositoryJobServiceCode.INPUT_CONFLICT.value

@@ -97,7 +97,7 @@ async def _handle_enumerate(
     ingested = None
     try:
         ingested = await ingest_repositories(refs)
-    except Exception as exc:  # noqa: BLE001 - ingestion is best-effort
+    except Exception as exc:  # ingestion is best-effort
         logger.debug("KG ingest skipped: %s", exc)
     return {
         "status": "ok",

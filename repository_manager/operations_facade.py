@@ -32,7 +32,7 @@ def _stub(name: str, method: Any) -> Any:
 
     stub.__name__ = name
     stub.__doc__ = method.__doc__
-    stub.__signature__ = signature.replace(  # type: ignore[attr-defined]
+    stub.__signature__ = signature.replace(
         parameters=parameters,
         return_annotation=hints.get("return", signature.return_annotation),
     )

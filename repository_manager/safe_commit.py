@@ -29,7 +29,7 @@ CONCEPT:RM-SAFE-COMMIT (C-12)
 from __future__ import annotations
 
 import os
-import subprocess  # nosec B404 - fixed-argv git/gate execution is this module's job
+import subprocess  # fixed-argv git/gate execution is this module's job
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -47,7 +47,7 @@ def _lane_name(path: Path) -> str:
         from repository_manager.governance.lanes import lane_name
 
         return str(lane_name(path))
-    except Exception:  # pragma: no cover - optional dependency/fake trees
+    except Exception:  # optional dependency/fake trees
         return path.name or "local"
 
 
@@ -176,7 +176,7 @@ def _run_gate(
     if callable(gate):
         try:
             outcome = gate(path)
-        except Exception as exc:  # pragma: no cover - caller-provided gate
+        except Exception as exc:  # caller-provided gate
             return False, f"gate raised {type(exc).__name__}: {exc}"
         if isinstance(outcome, bool):
             return outcome, ""
@@ -535,7 +535,7 @@ def _record_baseline(
             tree,
             gate_identity=_gate_identity(gate_stage, gate_invoked, configured_gate),
         )
-    except Exception as exc:  # pragma: no cover - defensive persistence seam
+    except Exception as exc:  # defensive persistence seam
         baseline = {
             "ok": False,
             "finding": "unavailable",

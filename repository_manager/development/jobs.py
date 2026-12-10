@@ -84,7 +84,7 @@ def _as_tuple(value: object, field_name: str) -> tuple[object, ...]:
     if isinstance(value, (str, bytes, bytearray)):
         raise ValueError(f"{field_name} must be a sequence")
     try:
-        return tuple(value)  # type: ignore[arg-type]
+        return tuple(value)
     except TypeError as exc:
         raise ValueError(f"{field_name} must be a sequence") from exc
 
@@ -933,7 +933,7 @@ class GraphRepositoryJobPort:
             resolved = profile.merge_request(
                 ResourceRequest.model_validate(public_input)
             )
-        except Exception as exc:  # noqa: BLE001 - fail closed at authority boundary
+        except Exception as exc:  # fail closed at authority boundary
             raise RepositoryJobServiceError(
                 RepositoryJobServiceCode.INVALID_REQUEST,
                 "repository resource profile could not be resolved",
@@ -976,7 +976,7 @@ class GraphRepositoryJobPort:
                 max_attempts=max_attempts,
                 resolved_profile_projection=True,
             )
-        except Exception as exc:  # noqa: BLE001 - translate authority contract errors
+        except Exception as exc:  # translate authority contract errors
             raise _translate_authority_error(authority, exc) from exc
 
         raw = handle.model_dump(mode="json", exclude_none=False)
@@ -1058,7 +1058,7 @@ class GraphRepositoryJobPort:
             return None if view is None else self._view(view)
         except RepositoryJobServiceError:
             raise
-        except Exception as exc:  # noqa: BLE001 - translate authority contract errors
+        except Exception as exc:  # translate authority contract errors
             raise _translate_authority_error(authority, exc) from exc
 
     def list_page(
@@ -1078,14 +1078,14 @@ class GraphRepositoryJobPort:
 
         authority = self._authority_module()
         try:
-            rows = authority._repository_rows(  # noqa: SLF001 - adapter boundary
+            rows = authority._repository_rows(  # adapter boundary
                 self.engine,
                 tenant=tenant_id,
                 limit=filters.limit,
                 kinds=(
                     [authority.repository_work_item_kind(filters.operation).value]
                     if filters.operation is not None
-                    else authority._REPOSITORY_KINDS  # noqa: SLF001
+                    else authority._REPOSITORY_KINDS
                 ),
                 statuses=tuple(
                     "dead_letter" if state.value == "dead-letter" else state.value
@@ -1093,12 +1093,12 @@ class GraphRepositoryJobPort:
                 ),
                 cursor=cursor,
             )
-        except Exception as exc:  # noqa: BLE001 - translate authority contract errors
+        except Exception as exc:  # translate authority contract errors
             raise _translate_authority_error(authority, exc) from exc
         try:
             views: list[DurableJobView] = []
             for row in rows:
-                authority_view = authority._view_from_row(row)  # noqa: SLF001
+                authority_view = authority._view_from_row(row)
                 raw_view = authority_view.model_dump(mode="json", exclude_none=False)
                 raw_view["created_at"] = row.get("created_at")
                 raw_view["updated_at"] = row.get("updated_at")
@@ -1107,13 +1107,13 @@ class GraphRepositoryJobPort:
                 if _matches_filters(view, filters):
                     views.append(view)
             next_cursor = (
-                encode_cursor(tenant_id, authority._row_cursor(rows[-1]))  # noqa: SLF001
+                encode_cursor(tenant_id, authority._row_cursor(rows[-1]))
                 if len(rows) == filters.limit
                 else None
             )
         except RepositoryJobServiceError:
             raise
-        except Exception as exc:  # noqa: BLE001 - normalize malformed authority rows
+        except Exception as exc:  # normalize malformed authority rows
             raise _translate_authority_error(authority, exc) from exc
         return JobPage(
             items=tuple(views),
@@ -1151,7 +1151,7 @@ class GraphRepositoryJobPort:
                 reason=reason,
                 now=None if now is None else now.timestamp(),
             )
-        except Exception as exc:  # noqa: BLE001 - translate authority contract errors
+        except Exception as exc:  # translate authority contract errors
             raise _translate_authority_error(authority, exc) from exc
         view = self.get(job_id, tenant_id=tenant_id, owner_id=owner_id)
         if view is None:
@@ -1442,7 +1442,7 @@ class RepositoryJobService:
         try:
             raw = self._authorize_request(request, auth)
             result = self._port.submit(raw, max_attempts=max_attempts, now=now)
-        except Exception as exc:  # noqa: BLE001 - normalize port boundary errors
+        except Exception as exc:  # normalize port boundary errors
             raise _safe_port_error(exc) from exc
         self._assert_scope(result.job, auth)
         return result
@@ -1453,7 +1453,7 @@ class RepositoryJobService:
             view = self._port.get(
                 job_id, tenant_id=auth.tenant_id, owner_id=auth.owner_id
             )
-        except Exception as exc:  # noqa: BLE001 - normalize port boundary errors
+        except Exception as exc:  # normalize port boundary errors
             raise _safe_port_error(exc, job_id=job_id) from exc
         if view is None:
             raise RepositoryJobServiceError(
@@ -1514,7 +1514,7 @@ class RepositoryJobService:
                 tenant_id=auth.tenant_id,
                 owner_id=auth.owner_id,
             )
-        except Exception as exc:  # noqa: BLE001 - exact input is privacy-sensitive
+        except Exception as exc:  # exact input is privacy-sensitive
             raise _safe_exact_input_error(exc, job_id=job_id) from exc
         if payload is None:
             return self._missing_execution_input_result(view, job_id)
@@ -1623,7 +1623,7 @@ class RepositoryJobService:
                 filters=scoped,
                 cursor=cursor,
             )
-        except Exception as exc:  # noqa: BLE001 - normalize port boundary errors
+        except Exception as exc:  # normalize port boundary errors
             raise _safe_port_error(exc) from exc
         for view in page.items:
             if view.tenant_id != auth.tenant_id or view.owner_id != auth.owner_id:
@@ -1663,7 +1663,7 @@ class RepositoryJobService:
                 reason=_nonblank(reason, "reason"),
                 now=now,
             )
-        except Exception as exc:  # noqa: BLE001 - normalize port boundary errors
+        except Exception as exc:  # normalize port boundary errors
             raise _safe_port_error(
                 exc,
                 job_id=job_id,
@@ -1699,7 +1699,7 @@ class RepositoryJobService:
                 owner_id=auth.owner_id,
                 now=now,
             )
-        except Exception as exc:  # noqa: BLE001 - normalize port boundary errors
+        except Exception as exc:  # normalize port boundary errors
             raise _safe_port_error(
                 exc,
                 job_id=job_id,
@@ -1758,7 +1758,7 @@ class RepositoryJobService:
                         session_id=auth.session_id,
                         now=now,
                     )
-                except Exception as exc:  # noqa: BLE001 - normalize port errors
+                except Exception as exc:  # normalize port errors
                     raise _safe_port_error(
                         exc,
                         job_id=view.job_id,

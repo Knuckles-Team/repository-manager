@@ -416,7 +416,7 @@ class LocalExecutor:
     def execute(self, command: ExecutionCommand, **kwargs: object) -> ExecutionResult:
         """Alias for adapters that use an imperative ``execute`` verb."""
 
-        return self.run(command, **kwargs)  # type: ignore[arg-type]
+        return self.run(command, **kwargs)
 
     @staticmethod
     def _identity_is_well_formed(identity: _RunIdentity) -> bool:
@@ -668,7 +668,7 @@ class LocalExecutor:
                 sink.abort()
             else:
                 sink.close()
-        except Exception:  # pragma: no cover - defensive sink boundary
+        except Exception:  # defensive sink boundary
             return _RunState(
                 ExecutionOutcome.FAILED, FailureClass.WORKER_ENVIRONMENT_FAILURE, False
             )
@@ -699,7 +699,7 @@ class LocalExecutor:
         )
         try:
             decision = publisher.publish(publication_result, fence=identity.fence)
-        except Exception:  # pragma: no cover - defensive publication boundary
+        except Exception:  # defensive publication boundary
             return _RunState(
                 ExecutionOutcome.FAILED, FailureClass.WORKER_ENVIRONMENT_FAILURE, False
             )
@@ -708,7 +708,7 @@ class LocalExecutor:
             cleanup_ok = state.cleanup_ok
             try:
                 sink.abort()
-            except Exception:  # pragma: no cover - defensive sink boundary
+            except Exception:  # defensive sink boundary
                 cleanup_ok = False
             return _RunState(
                 ExecutionOutcome.REFUSED,
@@ -841,7 +841,7 @@ class LocalExecutor:
             ) -> None:
                 try:
                     while True:
-                        chunk = stream.read(4096)  # type: ignore[attr-defined]
+                        chunk = stream.read(4096)
                         if not chunk:
                             break
                         if isinstance(chunk, str):

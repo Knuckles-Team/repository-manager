@@ -5,7 +5,7 @@ import threading
 from unittest.mock import patch
 
 import pytest
-import yaml  # type: ignore[import-untyped]
+import yaml
 
 import repository_manager.repository_manager as repository_manager_module
 from repository_manager.models import (

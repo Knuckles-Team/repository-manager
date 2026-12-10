@@ -95,7 +95,7 @@ def _manager_with_project(root: Path) -> Any:
     project = root / "repo"
     project.mkdir()
     manager.project_map = {"https://github.com/example/repo.git": str(project)}
-    manager.git_action = MagicMock(side_effect=_success_action)  # type: ignore[method-assign]
+    manager.git_action = MagicMock(side_effect=_success_action)
     return manager
 
 
@@ -449,8 +449,8 @@ def test_push_gate_exception_fails_closed_before_remote_mutation(tmp_path, monke
     manager = _manager_with_project(tmp_path)
     project = next(iter(manager.project_map.values()))
     (Path(project) / ".pre-commit-config.yaml").write_text("repos: []\n")
-    manager._has_unpushed_commits = MagicMock(return_value=True)  # type: ignore[method-assign]
-    manager._unpushed_changed_files = MagicMock(return_value=[])  # type: ignore[method-assign]
+    manager._has_unpushed_commits = MagicMock(return_value=True)
+    manager._unpushed_changed_files = MagicMock(return_value=[])
     monkeypatch.setattr(
         "repository_manager.repository_manager.run_gate_stage",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("gate crashed")),
@@ -549,8 +549,8 @@ def test_pre_push_gate_uses_the_pinned_checkout_path(tmp_path, monkeypatch):
     checkout.mkdir()
     (checkout / ".pre-commit-config.yaml").write_text("repos: []\n")
     manager = Git(path=str(workspace))
-    manager._has_unpushed_commits = MagicMock(return_value=True)  # type: ignore[method-assign]
-    manager._unpushed_changed_files = MagicMock(return_value=[])  # type: ignore[method-assign]
+    manager._has_unpushed_commits = MagicMock(return_value=True)
+    manager._unpushed_changed_files = MagicMock(return_value=[])
     observed: list[str] = []
 
     def fake_gate(repo_path: str, _stage: str, **_kwargs: object) -> MagicMock:

@@ -65,7 +65,7 @@ def _git_grep_tree(repo_path: Path, tree_ish: str) -> str:
     when nothing matches); any other nonzero exit is a real refusal.
     """
 
-    result = subprocess.run(  # nosec B603 B607
+    result = subprocess.run(
         ["git", "grep", "-I", "-n", "-e", "CONCEPT:", tree_ish, "--"],
         cwd=str(repo_path),
         capture_output=True,

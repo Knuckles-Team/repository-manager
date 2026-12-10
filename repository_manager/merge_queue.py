@@ -90,7 +90,7 @@ import logging
 import os
 import re
 import shutil
-import subprocess  # nosec B404 - fixed argv, never shell=True
+import subprocess  # fixed argv, never shell=True
 import tempfile
 import time
 from collections.abc import Iterable, Iterator
@@ -230,7 +230,7 @@ def _run_git(
     # Deep build trees (cargo target dirs) exceed MAX_PATH on Windows; without
     # long-path support git cannot delete a disposable worktree.
     long_paths = ["-c", "core.longpaths=true"] if pfs.is_windows() else []
-    proc = subprocess.run(  # noqa: S603 - fixed argv, no shell
+    proc = subprocess.run(  # fixed argv, no shell
         [git_executable, *long_paths, *args],
         cwd=str(cwd),
         capture_output=True,
@@ -1840,7 +1840,7 @@ def _timed_run(argv: list[str], cwd: Path, *, timeout: int, env: dict) -> tuple:
     argv = ensure_no_fail_fast(argv)
     start = time.monotonic()
     try:
-        proc = subprocess.run(  # noqa: S603 - argv from repo-declared config, no shell
+        proc = subprocess.run(  # argv from repo-declared config, no shell
             pfs.launchable_argv(argv, cwd),
             cwd=str(cwd),
             capture_output=True,
@@ -1930,7 +1930,7 @@ def _environment_signature(tree: Path, config: QueueConfig) -> str:
     """
     if config.environment_signature:
         try:
-            proc = subprocess.run(  # noqa: S603 - argv from repo-declared config
+            proc = subprocess.run(  # argv from repo-declared config
                 pfs.launchable_argv(config.environment_signature, tree),
                 cwd=str(tree),
                 capture_output=True,
@@ -2681,7 +2681,7 @@ def _regenerate_generated_files(
     with materialized(repo, throwaway, scope=scope) as work_tree:
         for command in config.regenerate:
             try:
-                proc = subprocess.run(  # noqa: S603 - argv from repo-declared config
+                proc = subprocess.run(  # argv from repo-declared config
                     pfs.launchable_argv(command, work_tree),
                     cwd=str(work_tree),
                     capture_output=True,
@@ -2791,7 +2791,7 @@ def _push_landed_base_now(
         }
     try:
         push_result = git.push_project(path=str(canonical))
-    except Exception as exc:  # pragma: no cover - defensive: push must never raise
+    except Exception as exc:  # defensive: push must never raise
         return {
             "pushed": False,
             "push_error": f"push_project raised {type(exc).__name__}: {exc}",

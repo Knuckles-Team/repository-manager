@@ -954,13 +954,13 @@ def _normalize_decision_context(
         raise _fail(ReleasePlanCode.CONFLICT, "decision context aliases conflict")
     if context is not None:
         carried = {name: getattr(context, name) for name in overrides}
-        return ReleaseDecisionContext(**carried)  # type: ignore[arg-type]
+        return ReleaseDecisionContext(**carried)
     defaults = ReleaseDecisionContext()
     values = {
         name: getattr(defaults, name) if value is None else value
         for name, value in overrides.items()
     }
-    return ReleaseDecisionContext(**values)  # type: ignore[arg-type]
+    return ReleaseDecisionContext(**values)
 
 
 def _strict_profile_name(value: object) -> str:
@@ -1773,7 +1773,7 @@ def _emit_stage_group(
                 depends_on=_stage_dependency_ids(
                     kind, project_id, stage_by_key, project_dependencies
                 ),
-                **stage_fields,  # type: ignore[arg-type]
+                **stage_fields,
             )
 
 
@@ -4513,23 +4513,23 @@ def _freeze_build_plan(
 def build_frozen_release_plan(*args: object, **kwargs: object) -> FrozenReleasePlan:
     """Compatibility factory alias for :func:`freeze_release_plan`."""
 
-    return freeze_release_plan(*args, **kwargs)  # type: ignore[arg-type]
+    return freeze_release_plan(*args, **kwargs)
 
 
 def freeze_workspace_release_plan(*args: object, **kwargs: object) -> FrozenReleasePlan:
-    return freeze_release_plan(*args, **kwargs)  # type: ignore[arg-type]
+    return freeze_release_plan(*args, **kwargs)
 
 
 def translate_stage_dag(*args: object, **kwargs: object) -> FrozenReleasePlan:
     """Build the frozen plan and return its declarative stage-DAG preview."""
 
-    return freeze_release_plan(*args, **kwargs)  # type: ignore[arg-type]
+    return freeze_release_plan(*args, **kwargs)
 
 
 def build_stage_dag_preview(
     *args: object, **kwargs: object
 ) -> tuple[StagePreview, ...]:
-    return freeze_release_plan(*args, **kwargs).stages  # type: ignore[arg-type]
+    return freeze_release_plan(*args, **kwargs).stages
 
 
 def validate_frozen_release_plan(

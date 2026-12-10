@@ -94,7 +94,7 @@ def _chain_graph() -> DependencyGraph:
 
 
 def _codes(report: object) -> set[ShadowDiagnosticCode]:
-    return {diagnostic.code for diagnostic in report.diagnostics}  # type: ignore[attr-defined]
+    return {diagnostic.code for diagnostic in report.diagnostics}
 
 
 def test_transitive_upstream_and_downstream_closure_explains_every_project() -> None:
@@ -218,7 +218,7 @@ def test_policy_is_frozen_strict_and_unknown_or_contradictory_roots_refuse() -> 
     with pytest.raises(SelectionError):
         SelectionPolicy(
             changed_projects=("packages/changed",),
-            upstream_mode="transitive",  # type: ignore[arg-type]
+            upstream_mode="transitive",
         )
 
     with pytest.raises(GraphValidationError) as captured:
@@ -807,7 +807,7 @@ def test_phase_parser_rejects_malformed_keys_without_repr_or_value_leaks(
     mapping: dict[object, object],
 ) -> None:
     with pytest.raises(WorkspaceReleaseError) as captured:
-        phase_manifest_from_mapping(mapping)  # type: ignore[arg-type]
+        phase_manifest_from_mapping(mapping)
 
     message = str(captured.value)
     assert "PRIVATE" not in message
@@ -819,7 +819,7 @@ def test_legacy_phase_rejects_failing_generator_without_exception_leaks() -> Non
         LegacyPhase(
             name="phase",
             phase=1,
-            project_references=_failing_sequence("leaf"),  # type: ignore[arg-type]
+            project_references=_failing_sequence("leaf"),
         )
 
     assert str(captured.value) == "phase project references items could not be read"
@@ -833,7 +833,7 @@ def test_legacy_phase_manifest_rejects_failing_generator_without_exception_leaks
     phase = LegacyPhase(name="phase", phase=1, project_references=("leaf",))
     with pytest.raises(WorkspaceReleaseError) as captured:
         LegacyPhaseManifest(
-            phases=_failing_sequence(phase),  # type: ignore[arg-type]
+            phases=_failing_sequence(phase),
         )
 
     assert str(captured.value) == "phase manifest phases items could not be read"
@@ -844,7 +844,7 @@ def test_legacy_phase_manifest_rejects_failing_generator_without_exception_leaks
 def test_dependency_graph_rejects_failing_generator_without_exception_leaks() -> None:
     project = _project("packages/failing", _package("packages/failing", "failing"))
     with pytest.raises(WorkspaceReleaseError) as captured:
-        build_dependency_graph(_failing_sequence(project))  # type: ignore[arg-type]
+        build_dependency_graph(_failing_sequence(project))
 
     assert str(captured.value) == "workspace projects items could not be read"
     assert captured.value.__cause__ is None
@@ -893,7 +893,7 @@ def test_phase_parser_rejects_malicious_list_subclasses_without_len_or_iteration
     mapping: object, message: str
 ) -> None:
     with pytest.raises(WorkspaceReleaseError) as captured:
-        phase_manifest_from_mapping(mapping)  # type: ignore[arg-type]
+        phase_manifest_from_mapping(mapping)
 
     assert str(captured.value) == message
     assert captured.value.__cause__ is None
@@ -905,15 +905,13 @@ def test_frozen_legacy_models_copy_lists_and_consume_generators_once() -> None:
     phase = LegacyPhase(
         name="leaf",
         phase=1,
-        project_references=(item for item in references),  # type: ignore[arg-type]
+        project_references=(item for item in references),
     )
     references.append("changed")
     assert phase.project_references == ("leaf",)
 
     phases = [phase]
-    manifest = LegacyPhaseManifest(
-        phases=(item for item in phases)  # type: ignore[arg-type]
-    )
+    manifest = LegacyPhaseManifest(phases=(item for item in phases))
     phases.clear()
     assert manifest.phases == (phase,)
     assert manifest.phases == (phase,)
@@ -927,11 +925,11 @@ def test_dependency_graph_copies_nested_generators_and_repeats_without_drift() -
     project_edges = [list(pair) for pair in graph.project_edges]
     parallel_groups = [list(group) for group in graph.parallel_groups]
     frozen = DependencyGraph(
-        projects=(item for item in projects),  # type: ignore[arg-type]
-        packages=(item for item in packages),  # type: ignore[arg-type]
-        edges=(item for item in edges),  # type: ignore[arg-type]
-        project_edges=(pair for pair in project_edges),  # type: ignore[arg-type]
-        parallel_groups=(group for group in parallel_groups),  # type: ignore[arg-type]
+        projects=(item for item in projects),
+        packages=(item for item in packages),
+        edges=(item for item in edges),
+        project_edges=(pair for pair in project_edges),
+        parallel_groups=(group for group in parallel_groups),
         digest=graph.digest,
     )
 

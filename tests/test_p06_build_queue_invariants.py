@@ -100,7 +100,7 @@ def test_run_build_command_injects_no_fail_fast(
 ) -> None:
     captured: dict[str, object] = {}
 
-    def _fake_run(argv, **kwargs):  # noqa: ANN001 - test double signature
+    def _fake_run(argv, **kwargs):  # test double signature
         captured["argv"] = list(argv)
         return SimpleNamespace(returncode=0, stdout="", stderr="")
 

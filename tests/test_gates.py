@@ -103,7 +103,7 @@ def test_no_config_is_a_clean_skip(tmp_path):
 def test_unknown_stage_rejected(tmp_path):
     (tmp_path / ".pre-commit-config.yaml").write_text("repos: []\n")
     try:
-        gates.run_gate_stage(str(tmp_path), "medium")  # type: ignore[arg-type]
+        gates.run_gate_stage(str(tmp_path), "medium")
         raise AssertionError("expected ValueError")
     except ValueError as e:
         assert "fast" in str(e) and "heavy" in str(e)
@@ -302,13 +302,13 @@ def test_profile_gate_result_sorts_slowest_first(tmp_path):
 
 def _init_repo_with_tiered_hooks(tmp_path):
     env = isolated_git_subprocess_env()
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, env=env)  # nosec B603 B607
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, env=env)
     subprocess.run(
         ["git", "config", "user.email", "a@b.c"], cwd=tmp_path, check=True, env=env
-    )  # nosec B603 B607
+    )
     subprocess.run(
         ["git", "config", "user.name", "test"], cwd=tmp_path, check=True, env=env
-    )  # nosec B603 B607
+    )
     (tmp_path / ".pre-commit-config.yaml").write_text(
         "default_stages: [pre-commit]\n"
         "repos:\n"
@@ -329,10 +329,10 @@ def _init_repo_with_tiered_hooks(tmp_path):
         "    stages: [pre-push, manual]\n"
     )
     (tmp_path / "file.txt").write_text("hello\n")
-    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True, env=env)  # nosec B603 B607
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True, env=env)
     subprocess.run(
         ["git", "commit", "-q", "-m", "init"], cwd=tmp_path, check=True, env=env
-    )  # nosec B603 B607
+    )
 
 
 def test_stage_fast_does_not_fire_the_pre_push_only_hook(tmp_path):
@@ -376,13 +376,13 @@ def test_manual_stage_runs_only_explicit_release_hook(tmp_path):
 
 def _init_repo_with_two_heavy_hooks(tmp_path):
     env = isolated_git_subprocess_env()
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, env=env)  # nosec B603 B607
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, env=env)
     subprocess.run(
         ["git", "config", "user.email", "a@b.c"], cwd=tmp_path, check=True, env=env
-    )  # nosec B603 B607
+    )
     subprocess.run(
         ["git", "config", "user.name", "test"], cwd=tmp_path, check=True, env=env
-    )  # nosec B603 B607
+    )
     (tmp_path / ".pre-commit-config.yaml").write_text(
         "default_stages: [pre-commit]\n"
         "repos:\n"
@@ -404,10 +404,10 @@ def _init_repo_with_two_heavy_hooks(tmp_path):
         "    stages: [pre-push, manual]\n"
     )
     (tmp_path / "file.txt").write_text("hello\n")
-    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True, env=env)  # nosec B603 B607
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True, env=env)
     subprocess.run(
         ["git", "commit", "-q", "-m", "init"], cwd=tmp_path, check=True, env=env
-    )  # nosec B603 B607
+    )
 
 
 def test_hook_ids_scopes_to_just_that_hook(tmp_path):

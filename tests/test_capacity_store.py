@@ -18,7 +18,7 @@ def _host(host_id: str = "r820", version: int = 1, **overrides: object) -> HostC
         target_kind="inventory_alias",
         version=version,
     )
-    return replace(host, **overrides) if overrides else host  # type: ignore[arg-type]
+    return replace(host, **overrides) if overrides else host
 
 
 def test_save_and_load_round_trips_a_host(tmp_path: Path) -> None:

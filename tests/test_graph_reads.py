@@ -21,11 +21,11 @@ from typing import Any
 import pytest
 from fastmcp import Client, FastMCP
 from medulla.generated.source_ingestion import SourceIngestionRequest
+from scion_sdk.ingest import KnowledgeIngest
 
 from repository_manager.kg_ingest import ingest_repositories
 from repository_manager.mcp_tools.code_reads import register_code_read_tools
 from repository_manager.mcp_tools.context import McpToolContext
-from scion_sdk.ingest import KnowledgeIngest
 
 pytestmark = pytest.mark.spec("CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R004")
 
@@ -123,7 +123,9 @@ def test_tree_and_blame_read_from_the_engine() -> None:
     engine = _RecordedEngine({"tree": _tree_answer(), "blame": _blame_answer()})
     server = _server(engine, clone=None)
 
-    tree = _call(server, "repository_tree", {"repository": "demo", "ref": "main", "path": "pkg"})
+    tree = _call(
+        server, "repository_tree", {"repository": "demo", "ref": "main", "path": "pkg"}
+    )
     assert tree["status"] == "ok"
     assert tree["source"] == "engine"
     assert tree["entries"] == [
@@ -131,7 +133,9 @@ def test_tree_and_blame_read_from_the_engine() -> None:
     ]
 
     blame = _call(
-        server, "repository_blame", {"repository": "demo", "ref": "main", "path": "pkg/a.py"}
+        server,
+        "repository_blame",
+        {"repository": "demo", "ref": "main", "path": "pkg/a.py"},
     )
     assert blame["status"] == "ok"
     assert blame["source"] == "engine"
@@ -179,7 +183,9 @@ def test_absent_repository_falls_back_to_the_clone(tmp_path: Path) -> None:
     assert blame["source"] == "clone"
     assert blame["lines"][0]["line"] == 1
 
-    search = _call(server, "repository_search", {"repository": "clone", "query": "a.txt"})
+    search = _call(
+        server, "repository_search", {"repository": "clone", "query": "a.txt"}
+    )
     assert search["status"] == "ok"
     assert search["source"] == "clone"
     assert search["matches"] == ["a.txt"]

@@ -189,7 +189,7 @@ def _safe_next(iterator: object, field_name: str) -> tuple[object, bool]:
     """Read one item with privacy-safe failures; returns ``(item, exhausted)``."""
 
     try:
-        return next(iterator), False  # type: ignore[call-overload]
+        return next(iterator), False
     except StopIteration:
         return None, True
     except Exception:
@@ -203,7 +203,7 @@ def _bounded_sequence(
 
     _reject_unbounded_sequence_type(value, field_name)
     try:
-        iterator = iter(value)  # type: ignore[call-overload]
+        iterator = iter(value)
     except Exception:
         raise WorkspaceReleaseError(f"{field_name} items could not be read") from None
 
@@ -353,7 +353,7 @@ class Version:
 
         match = _VERSION.fullmatch(self.value)
         assert match is not None
-        return tuple(int(match.group(part)) for part in ("major", "minor", "patch"))  # type: ignore[return-value]
+        return tuple(int(match.group(part)) for part in ("major", "minor", "patch"))
 
     def __str__(self) -> str:
         return self.value

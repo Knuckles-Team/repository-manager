@@ -67,7 +67,7 @@ def _wrapper(tool: Any, action: str) -> Callable[..., Any]:
     async def call(**kwargs: Any) -> Any:
         return await fn(action=action, **kwargs)
 
-    call.__signature__ = signature.replace(  # type: ignore[attr-defined]
+    call.__signature__ = signature.replace(
         parameters=parameters,
         return_annotation=hints.get("return", signature.return_annotation),
     )

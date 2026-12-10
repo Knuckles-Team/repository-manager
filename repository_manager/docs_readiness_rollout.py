@@ -28,7 +28,7 @@ _YAML_IMPORT_ERROR: ImportError | None
 
 try:
     import yaml
-except ImportError as exc:  # pragma: no cover - dependency is declared by RM
+except ImportError as exc:  # dependency is declared by RM
     yaml = None
     _YAML_IMPORT_ERROR = exc
 else:
@@ -770,7 +770,7 @@ def _validate_output_name(raw: object) -> str:
     effect, order, or condition changed."""
 
     _validate_output_shape(raw)
-    return _validate_output_path_safety(raw)  # type: ignore[arg-type]
+    return _validate_output_path_safety(raw)
 
 
 def _safe_output_names(value: object) -> tuple[str, ...]:
@@ -1156,7 +1156,7 @@ def preview_project(
         )
     except RolloutError:
         raise
-    except Exception as exc:  # noqa: BLE001 - adapter boundary is fail-closed
+    except Exception as exc:  # adapter boundary is fail-closed
         raise RolloutError("generator-failed") from exc
     return {
         "ok": True,
@@ -1279,7 +1279,7 @@ def _apply_rollback(
                 repository_root, state.project, {"operation_key": state.key}
             ),
         )
-    except Exception:  # noqa: BLE001 - preserve durable failure state
+    except Exception:  # preserve durable failure state
         state.journal.append(
             _base_record(
                 operation_key=state.key,
@@ -1380,7 +1380,7 @@ def apply_project(
         return _apply_success(adapter, repository_root, state)
     except RolloutError as exc:
         error_code = str(exc) if _SAFE_ERROR.fullmatch(str(exc)) else "generator-failed"
-    except Exception:  # noqa: BLE001 - adapter boundary is fail-closed
+    except Exception:  # adapter boundary is fail-closed
         error_code = "generator-failed"
     return _apply_rollback(adapter, repository_root, state, error_code)
 
@@ -1437,7 +1437,7 @@ def _rollback_execute(
         result = _normalize_adapter_result(
             adapter, adapter.rollback(repository_root, project, latest)
         )
-    except Exception as exc:  # noqa: BLE001 - persist the failed terminal attempt
+    except Exception as exc:  # persist the failed terminal attempt
         failed = dict(latest)
         failed.update(
             {

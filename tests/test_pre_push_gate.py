@@ -35,7 +35,7 @@ def _git(tmp_path, ahead="1"):
             return GitResult(status="success", data="", error=None, metadata=None)
         return GitResult(status="success", data="Pushed", error=None, metadata=None)
 
-    m.git_action = MagicMock(side_effect=side_effect)  # type: ignore[method-assign]
+    m.git_action = MagicMock(side_effect=side_effect)
     return m
 
 
@@ -228,7 +228,7 @@ def test_gate_skipped_without_precommit_config(tmp_path):
 
 def test_push_refuses_dirty_repository_without_implicit_commit(tmp_path):
     manager = Git(path=str(tmp_path))
-    manager.git_action = MagicMock(  # type: ignore[method-assign]
+    manager.git_action = MagicMock(
         return_value=GitResult(status="success", data=" M changed.py", error=None)
     )
 

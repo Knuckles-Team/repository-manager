@@ -41,7 +41,7 @@ __all__ = [
 import concurrent.futures
 import shutil
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 from scion_sdk.library_state import get_library_file_path
 from scion_sdk.utilities import to_boolean
 
@@ -451,7 +451,7 @@ def get_packaged_file_path(package: str, file: str) -> str:
         path = files(package).joinpath(file)
         if path.is_file():
             return str(path)
-    except Exception:  # nosec B110
+    except Exception:
         pass
 
     local_path = os.path.join(os.path.dirname(__file__), file)
@@ -526,7 +526,7 @@ def _run_post_hydration_mount_checks(workspace_root: str) -> None:
                 timeout=_MOUNT_CHECK_TIMEOUT_S,
                 check=False,
             )
-        except Exception as exc:  # noqa: BLE001 - a check must never break the pull
+        except Exception as exc:  # a check must never break the pull
             logger.warning(f"{label} could not run after hydration: {exc}")
             continue
         if result.returncode == 0:
@@ -982,7 +982,7 @@ class Git:
                     return None
         except OperationBoundaryError:
             raise
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.debug("Operation failed: error_type=%s", type(exc).__name__)
         return None
 
@@ -1202,7 +1202,7 @@ class Git:
                 document = tomllib.load(handle)
         except (OSError, tomllib.TOMLDecodeError) as exc:
             raise ValueError(f"cannot parse uv source manifest {manifest}") from exc
-        if not isinstance(document, dict):  # pragma: no cover - tomllib guarantee
+        if not isinstance(document, dict):  # tomllib guarantee
             raise ValueError(f"uv source manifest {manifest} must be a table")
         return document
 
@@ -1460,7 +1460,7 @@ class Git:
         names: list[str] = []
         normalized_names: set[str] = set()
         for source_name, configured in sources.items():
-            if not isinstance(source_name, str):  # pragma: no cover - TOML keys are str
+            if not isinstance(source_name, str):  # TOML keys are str
                 raise ValueError("uv source names must be strings")
             for entry in Git._uv_source_entries(source_name, configured):
                 if not isinstance(entry, dict):
@@ -3368,7 +3368,7 @@ class Git:
             result = self._run_push_gate(gate_path, changed, pinned)
         except OperationBoundaryError as exc:
             return self._path_validation_result("push_project", target_path, exc)
-        except Exception as exc:  # pragma: no cover - tooling/env failure
+        except Exception as exc:  # tooling/env failure
             logger.error(
                 "Pre-push gate did not complete: error_type=%s", type(exc).__name__
             )
@@ -4263,7 +4263,7 @@ class Git:
             # GitResult instead.
             try:
                 return self.commit_code_project(message, run_precommit, d)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 logger.error("commit_code failed: error_type=%s", type(exc).__name__)
                 return GitResult(
                     status="error",
@@ -6117,7 +6117,7 @@ class Git:
                     template_content = (
                         files("repository_manager") / "workspace.yml"
                     ).read_text()
-                except Exception:  # nosec B110
+                except Exception:
                     template_content = "name: My Workspace\npath: .\ndescription: New workspace\nsubdirectories: {}\n"
             else:
                 template_content = "name: My Workspace\npath: .\ndescription: New workspace\nsubdirectories:\n  agents:\n    description: Agent repositories\n    repositories: []\n"

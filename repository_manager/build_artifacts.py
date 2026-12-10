@@ -772,7 +772,7 @@ def _require_finalize_terminal_state(terminal_check: Callable[[], bool]) -> None
     """Verify the durable terminal WorkItem state authorizes commit."""
     try:
         terminal = terminal_check()
-    except Exception as exc:  # pragma: no cover - defensive authority boundary
+    except Exception as exc:  # defensive authority boundary
         raise ArtifactFenceLost(
             "durable terminal WorkItem state could not be verified"
         ) from exc
@@ -2002,7 +2002,7 @@ class BuildArtifactStore:
         if check is not None:
             try:
                 current = check()
-            except Exception as exc:  # pragma: no cover - defensive authority boundary
+            except Exception as exc:  # defensive authority boundary
                 raise ArtifactFenceLost("WorkItem fence could not be verified") from exc
             if not current:
                 raise ArtifactFenceLost("WorkItem fence is no longer current")

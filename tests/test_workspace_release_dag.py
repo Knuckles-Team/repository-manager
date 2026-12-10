@@ -263,7 +263,7 @@ def test_frozen_c11_plan_has_stable_digest_and_no_push_without_consent() -> None
     assert plan.plan_digest == plan_digest(plan)
     assert plan.canonical_payload()["allow_push"] is False
     with pytest.raises(AttributeError):
-        plan.workspace_id = "workspace:changed"  # type: ignore[misc]
+        plan.workspace_id = "workspace:changed"
     with pytest.raises(ValueError, match="push stages require"):
         PlanStage(
             stage_id="push:repo:packages/demo",

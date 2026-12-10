@@ -86,7 +86,7 @@ class FakeForge:
                 return part
         raise AssertionError(cwd)
 
-    def __call__(self, argv, *, cwd=None, timeout=None):  # noqa: C901
+    def __call__(self, argv, *, cwd=None, timeout=None):
         argv = list(argv)
         pp = Path(cwd) / "pyproject.toml" if cwd else None
         text = pp.read_text() if pp and pp.is_file() else ""

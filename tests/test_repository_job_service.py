@@ -319,7 +319,7 @@ def test_public_invalid_inputs_keep_stable_service_codes() -> None:
     service, _ = _service()
 
     with pytest.raises(RepositoryJobServiceError) as submit_error:
-        service.submit(object(), auth=_auth(), now=NOW)  # type: ignore[arg-type]
+        service.submit(object(), auth=_auth(), now=NOW)
     assert submit_error.value.code == RepositoryJobServiceCode.INVALID_REQUEST.value
 
     with pytest.raises(RepositoryJobServiceError) as get_error:

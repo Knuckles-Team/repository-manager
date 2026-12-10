@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import SplitResult, urlsplit
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 
 from repository_manager import portable_fs as pfs
 

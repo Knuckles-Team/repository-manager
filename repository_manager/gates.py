@@ -60,7 +60,7 @@ import logging
 import os
 import re
 import socket
-import subprocess  # nosec B404 - fixed argv only, never shell=True
+import subprocess  # fixed argv only, never shell=True
 import time
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
@@ -390,7 +390,7 @@ def _gate_ledger_metadata(repo_path: str) -> dict[str, Any]:
     repo_id = ""
     try:
         repo_id = build_queue.stable_repository_id(repo_path)
-    except Exception:  # noqa: BLE001 - metadata gathering must never break a gate verdict
+    except Exception:  # metadata gathering must never break a gate verdict
         logger.warning(
             "gate-ledger metadata: could not resolve a stable repo id for %r; "
             "recording the row without one rather than failing the gate",
@@ -400,7 +400,7 @@ def _gate_ledger_metadata(repo_path: str) -> dict[str, Any]:
 
     git_sha = ""
     try:
-        sha_proc = subprocess.run(  # nosec B603 B607
+        sha_proc = subprocess.run(
             ["git", "-C", repo_path, "rev-parse", "HEAD"],
             capture_output=True,
             text=True,
@@ -409,7 +409,7 @@ def _gate_ledger_metadata(repo_path: str) -> dict[str, Any]:
         )
         if sha_proc.returncode == 0:
             git_sha = sha_proc.stdout.strip()
-    except Exception:  # noqa: BLE001 - metadata gathering must never break a gate verdict
+    except Exception:  # metadata gathering must never break a gate verdict
         logger.warning(
             "gate-ledger metadata: could not resolve git HEAD for %r; "
             "recording the row without a git_sha rather than failing the gate",
@@ -419,7 +419,7 @@ def _gate_ledger_metadata(repo_path: str) -> dict[str, Any]:
 
     tree_dirty = False
     try:
-        status_proc = subprocess.run(  # nosec B603 B607
+        status_proc = subprocess.run(
             ["git", "-C", repo_path, "status", "--porcelain"],
             capture_output=True,
             text=True,
@@ -428,7 +428,7 @@ def _gate_ledger_metadata(repo_path: str) -> dict[str, Any]:
         )
         if status_proc.returncode == 0:
             tree_dirty = bool(status_proc.stdout.strip())
-    except Exception:  # noqa: BLE001 - metadata gathering must never break a gate verdict
+    except Exception:  # metadata gathering must never break a gate verdict
         logger.warning(
             "gate-ledger metadata: could not resolve git tree-dirty status for "
             "%r; recording the row with tree_dirty=False rather than failing "
@@ -443,7 +443,7 @@ def _gate_ledger_metadata(repo_path: str) -> dict[str, Any]:
         toolchain_fingerprint = merge_queue._environment_signature(
             Path(repo_path), config
         )
-    except Exception:  # noqa: BLE001 - no .mergequeue.yaml degrades, never raises
+    except Exception:  # no .mergequeue.yaml degrades, never raises
         logger.warning(
             "gate-ledger metadata: could not compute a toolchain fingerprint "
             "for %r (no .mergequeue.yaml or similar); recording the row "
@@ -550,7 +550,7 @@ def _record_gate_run(
         )
     except ValueError:
         raise
-    except Exception:  # noqa: BLE001 - a ledger outage is not a gate verdict
+    except Exception:  # a ledger outage is not a gate verdict
         return ""
 
 

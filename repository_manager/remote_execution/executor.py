@@ -67,12 +67,12 @@ try:
     from tunnel_manager.remote_execution import FailureClass as _TmFailureClass
 
     _TUNNEL_MANAGER_IMPORT_ERROR: ImportError | None = None
-except ImportError as _tunnel_manager_import_error:  # pragma: no cover - exercised
+except ImportError as _tunnel_manager_import_error:  # exercised
     # by test_optional_dependency.py without the extra installed.
-    AuthorizedTarget = RemoteCommandRequest = None  # type: ignore[assignment,misc]
-    RemoteExecutionContext = RemoteExecutionResult = None  # type: ignore[assignment,misc]
-    _TmExecutionOutcome = _TmFailureClass = None  # type: ignore[assignment]
-    max_output_bytes = max_transfer_bytes = None  # type: ignore[assignment]
+    AuthorizedTarget = RemoteCommandRequest = None
+    RemoteExecutionContext = RemoteExecutionResult = None
+    _TmExecutionOutcome = _TmFailureClass = None
+    max_output_bytes = max_transfer_bytes = None
     _TUNNEL_MANAGER_IMPORT_ERROR = _tunnel_manager_import_error
 
 logger = logging.getLogger(__name__)
@@ -399,7 +399,7 @@ class RemoteWorkerExecutor:
                 outcome_box.append(
                     self.port.execute(self.target, request, self.actor, context=context)
                 )
-            except BaseException as exc:  # noqa: BLE001 - reported, never swallowed
+            except BaseException as exc:  # reported, never swallowed
                 error_box.append(exc)
 
         thread = threading.Thread(
@@ -489,7 +489,7 @@ class RemoteWorkerExecutor:
             return result
         try:
             decision = publisher.publish(result, fence=fence)
-        except Exception:  # noqa: BLE001 - defensive publication boundary
+        except Exception:  # defensive publication boundary
             return result.model_copy(
                 update={
                     "outcome": RmExecutionOutcome.FAILED,
@@ -532,7 +532,7 @@ class RemoteWorkerExecutor:
             self.port.execute(
                 self.target, marker_request, self.actor, context=marker_context
             )
-        except Exception:  # noqa: BLE001 - best-effort; primary result is authoritative
+        except Exception:  # best-effort; primary result is authoritative
             logger.debug(
                 "best-effort cancellation marker dispatch failed for %s",
                 context.command_id,
@@ -542,7 +542,7 @@ class RemoteWorkerExecutor:
     @staticmethod
     def _checker_ok(checker: object) -> bool:
         try:
-            return bool(checker())  # type: ignore[operator]
+            return bool(checker())
         except Exception:
             return False
 
@@ -551,7 +551,7 @@ class RemoteWorkerExecutor:
         if heartbeat is None:
             return True
         try:
-            return heartbeat() is not False  # type: ignore[operator]
+            return heartbeat() is not False
         except Exception:
             return False
 
@@ -574,7 +574,7 @@ class RemoteWorkerExecutor:
                 log_sink.abort()
             else:
                 log_sink.close()
-        except Exception:  # noqa: BLE001 - sink failures must not mask the result
+        except Exception:  # sink failures must not mask the result
             logger.debug("log sink emission failed", exc_info=True)
 
     def _refused(
