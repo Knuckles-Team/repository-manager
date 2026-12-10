@@ -250,6 +250,84 @@ subdirectories:
           description: 'Blender connector: proxies the mcp-for-blender upstream under
             the blender namespace and serves the packaged Blender skill, prompts and
             ontology.'
+        - url: https://github.com/Knuckles-Team/seismic-events-mcp.git
+          description: 'Seismic events connector: the USGS earthquake feed mapped
+            onto the medulla geospatial-v1 EarthquakeEvent class through its
+            ontology_class hint, served as MCP tools, skills, prompts and
+            contracts.'
+        - url: https://github.com/Knuckles-Team/flight-sources-mcp.git
+          description: 'Flight sources connector: OpenSky and adsb.lol states mapped
+            onto the medulla geospatial-v1 Fix and Aircraft classes with
+            cross-source entity resolution, served as MCP tools, skills, prompts
+            and contracts.'
+        - url: https://github.com/Knuckles-Team/orbital-catalog-mcp.git
+          description: 'Orbital catalog connector: CelesTrak GP element sets and
+            SATCAT records mapped onto the medulla geospatial-v1 SpaceObject
+            class, served as MCP tools, skills, prompts and contracts.'
+        - url: https://github.com/Knuckles-Team/public-cameras-mcp.git
+          description: 'Public cameras connector: WSDOT, DelDOT and Statens
+            vegvesen camera catalogs mapped onto the medulla geospatial-v1
+            Camera class, served as MCP tools, skills, prompts and contracts.'
+        - url: https://github.com/Knuckles-Team/earth-observation-mcp.git
+          description: 'Earth observation connector: STAC Sentinel-2 scene search
+            mapped onto the medulla geospatial-v1 CoverageVolume class, served as
+            MCP tools, skills, prompts and contracts.'
+        - url: https://github.com/Knuckles-Team/maritime-ais-mcp.git
+          description: 'Maritime AIS connector: AISStream position and voyage
+            reports mapped onto the medulla geospatial-v1 Fix and Vessel classes
+            with deterministic fix identity, served as MCP tools, skills, prompts
+            and contracts.'
+        - url: https://github.com/Knuckles-Team/launches-mcp.git
+          description: 'Launches connector: Launch Library 2 launch events mapped
+            onto the medulla geospatial-v1 SpaceLaunchEvent class, served as MCP
+            tools, skills, prompts and contracts.'
+        - url: https://github.com/Knuckles-Team/weather-observations-mcp.git
+          description: 'Weather observations connector: NHC cyclone advisories and
+            forecast positions mapped onto the medulla geospatial-v1
+            CycloneAdvisoryEvent and Prediction classes, served as MCP tools,
+            skills, prompts and contracts.'
+        - url: https://github.com/Knuckles-Team/wildfire-firms-mcp.git
+          description: 'Wildfire connector: NASA FIRMS hotspot detections and NIFC
+            incident perimeters mapped onto the medulla geospatial-v1
+            WildfireEvent class, served as MCP tools, skills, prompts and
+            contracts.'
+        - url: https://github.com/Knuckles-Team/transit-mobility-mcp.git
+          description: 'Transit mobility connector: GBFS station-information and
+            station-status feeds from three live systems served as MCP tools
+            with the rollup seam named — GBFS station status has no class in the
+            geospatial vocabulary.'
+        - url: https://github.com/Knuckles-Team/static-infra-content.git
+          description: 'Static infra content connector: bundled datacenter, dam and
+            submarine-cable catalogs mapped onto the medulla geospatial-v1
+            Datacenter, Dam and SubmarineCable classes, served as MCP tools,
+            skills, prompts and contracts.'
+        - url: https://github.com/Knuckles-Team/air-quality-mcp.git
+          description: 'Air quality connector: OpenAQ station observations served
+            as MCP tools with the EEA bands and EPA AQI breakpoints as reference
+            facts — the rollup seam named, air-quality observations stay in
+            environment-v1.'
+        - url: https://github.com/Knuckles-Team/geo-news-mcp.git
+          description: 'Geo news connector: GDELT coded events served as MCP tools
+            with places, categories and severity — actor codes only, never
+            expanded to natural persons.'
+        - url: https://github.com/Knuckles-Team/agfields-mcp.git
+          description: 'Agricultural field-intelligence connector: NWS weather, NEXRAD
+            radar archive, USGS 3DEP terrain, NRCS soils and NASS QuickStats behind
+            one MCP server.'
+        - url: https://github.com/Knuckles-Team/grafana-mcp.git
+          description: 'Grafana connector: proxies the first-party mcp-grafana upstream
+            under the grafana namespace and serves the packaged Grafana skill, prompts
+            and ontology.'
+        - url: https://github.com/Knuckles-Team/frigate-mcp.git
+          description: 'Frigate NVR connector: governed MCP tools generated from the
+            pinned Frigate OpenAPI catalog, with server-side credentials and confirmed
+            writes.'
+        - url: https://github.com/Knuckles-Team/trino-mcp.git
+          description: 'Trino connector: governed MCP surface over the Trino statement
+            API with catalog browse, bounded read-only queries and confirm-gated writes.'
+        - url: https://github.com/Knuckles-Team/global-law-connector.git
+          description: 'Global law connector: proxies a self-hosted global-law legal
+            corpora server as MCP tools.'
   images:
     description: Container images for the homelab
     repositories:
@@ -664,6 +742,24 @@ selectors:
     - arbora/connectors/immich-api
     - arbora/connectors/adguard-home-agent
     - arbora/connectors/blender-connector
+    - arbora/connectors/seismic-events-mcp
+    - arbora/connectors/flight-sources-mcp
+    - arbora/connectors/orbital-catalog-mcp
+    - arbora/connectors/public-cameras-mcp
+    - arbora/connectors/earth-observation-mcp
+    - arbora/connectors/maritime-ais-mcp
+    - arbora/connectors/launches-mcp
+    - arbora/connectors/weather-observations-mcp
+    - arbora/connectors/wildfire-firms-mcp
+    - arbora/connectors/transit-mobility-mcp
+    - arbora/connectors/static-infra-content
+    - arbora/connectors/air-quality-mcp
+    - arbora/connectors/geo-news-mcp
+    - arbora/connectors/agfields-mcp
+    - arbora/connectors/grafana-mcp
+    - arbora/connectors/frigate-mcp
+    - arbora/connectors/trino-mcp
+    - arbora/connectors/global-law-connector
   service-codebases:
     include:
     - services/gramps
