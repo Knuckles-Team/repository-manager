@@ -1,0 +1,57 @@
+name: Toolchain
+
+# Tests that need cargo, filefrag and a reflink-capable filesystem. The job
+# provisions all three and the tests fail when any is absent; nothing skips.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toolchain-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  toolchain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: '0.11.7'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Provision cargo
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo --version
+      - name: Provision a reflink filesystem
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends btrfs-progs e2fsprogs
+          image="$RUNNER_TEMP/reflink.img"
+          truncate -s 1G "$image"
+          mkfs.btrfs -q "$image"
+          mount_dir="$RUNNER_TEMP/reflink"
+          mkdir -p "$mount_dir"
+          sudo mount -o loop "$image" "$mount_dir"
+          sudo chown "$(id -u):$(id -g)" "$mount_dir"
+          command -v filefrag
+          echo "RM_REFLINK_TEST_DIR=$mount_dir" >> "$GITHUB_ENV"
+      - name: Sync test environment
+        run: uv sync --extra test
+      - name: Toolchain tests
+        run: uv run pytest tests -q --tb=short -m toolchain

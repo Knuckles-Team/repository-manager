@@ -1893,11 +1893,7 @@ def test_write_cargo_partition_config_refuses_to_clobber_existing_config(
     assert 'target-dir = "target-isolated"' in content  # appended
 
 
-@pytest.mark.skipif(
-    subprocess.run(["which", "cargo"], capture_output=True, check=False).returncode
-    != 0,
-    reason="cargo not installed",
-)
+@pytest.mark.toolchain
 def test_write_cargo_partition_config_binds_a_real_cargo_invocation(
     tmp_path: Path,
 ) -> None:

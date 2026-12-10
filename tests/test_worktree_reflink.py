@@ -455,10 +455,7 @@ def _extents(path):
 
 
 @pytest.mark.spec("RM-GOVERNANCE-R035")
-@pytest.mark.skipif(
-    not os.environ.get(REAL_DIR_ENV) or shutil.which("filefrag") is None,
-    reason=f"set {REAL_DIR_ENV} to a directory on a reflink filesystem",
-)
+@pytest.mark.toolchain
 def test_real_reflinks_are_byte_identical_and_share_extents(tmp_path, monkeypatch):
     import tempfile
 
