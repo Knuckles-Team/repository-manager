@@ -1,6 +1,7 @@
 # RM-MATERIALIZE — Governed proposal to Git materialization
 
 Component: Materialization
+Part: conn.infra.repository-manager — repository-manager
 
 **Owner:** repository-manager, sole owner of the Git effects. See [requirements.md](requirements.md) for the definition of every requirement ID. A graph service that stores approval and receipts and an orchestration service that requests execution are consumers; their public contracts are supplementary to the complete contract here.
 

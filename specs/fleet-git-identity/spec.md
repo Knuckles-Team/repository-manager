@@ -1,6 +1,7 @@
 # RM-IDENTITY — Fleet Git identity and history reconciliation
 
 Component: History identity
+Part: conn.infra.repository-manager — repository-manager
 
 **Owner:** repository-manager, the sole history materializer. See [requirements.md](requirements.md) for the definition of every requirement ID.
 
