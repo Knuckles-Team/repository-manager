@@ -7,7 +7,7 @@ commit evidence. This test exercises that real condition, not a mock.
 
 from __future__ import annotations
 
-import importlib.util
+import sys
 
 import pytest
 
@@ -29,23 +29,17 @@ def test_default_authority_refuses_and_names_what_it_could_not_reach() -> None:
     assert "mint" not in message.lower()
 
 
-def test_authority_unreachable_never_swallows_the_import_error_cause() -> None:
+def test_authority_unreachable_never_swallows_the_import_error_cause(
+    monkeypatch,
+) -> None:
     """H-12: a refusal never discards its exception cause.
 
-    ``AUTHORITY_MODULE`` names a module shipped by this very package
-    (RM-GOVERNANCE-R030), so it is always importable here; the ``ImportError``
-    cause-preservation branch in ``resolve_default_authority`` is reachable
-    only when the named module is genuinely absent, which this checkout
-    cannot exercise against its own authority module. Skip honestly rather
-    than assert a cause that this environment can never produce.
+    The authority module is made unimportable for this test, so the
+    ``ImportError`` branch of ``resolve_default_authority`` is exercised on any
+    checkout.
     """
 
-    if importlib.util.find_spec(AUTHORITY_MODULE):
-        pytest.skip(
-            f"{AUTHORITY_MODULE} is importable in this environment; the "
-            "cause-preservation path this test targets (a genuine ImportError) "
-            "cannot be exercised against this package's own authority module."
-        )
+    monkeypatch.setitem(sys.modules, AUTHORITY_MODULE, None)
     with pytest.raises(ConceptAuthorityUnavailable) as excinfo:
         resolve_default_authority()
     assert isinstance(excinfo.value.__cause__, ImportError)
