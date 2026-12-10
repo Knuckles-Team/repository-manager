@@ -618,6 +618,89 @@ def queue_store(path: Path | str | None = None) -> FragmentStore:
     return FragmentStore(root=scope.arbitration_dir / QUEUE_DIRNAME, key="id")
 
 
+CONTROL_DIRNAME = "merge-queue-control"
+
+
+def _control_store(path: Path | str | None = None) -> FragmentStore:
+    """The record set holding this repository's queue pause state.
+
+    A sibling of the candidate store (:data:`CONTROL_DIRNAME` beside
+    :data:`QUEUE_DIRNAME` in the same per-repository arbitration dir). The
+    separation is deliberate: the candidate fold maps EVERY record it reads to
+    a :class:`Candidate`, so a pause record mixed into the candidate store
+    would masquerade as a branch offered for landing.
+    """
+    scope = lane_scope(path)
+    return FragmentStore(root=scope.arbitration_dir / CONTROL_DIRNAME, key="id")
+
+
+def queue_state(path: Path | str | None = None) -> dict[str, Any]:
+    """The pause state of this repository's merge queue.
+
+    The queue runs unless the latest control record says paused; the record
+    carries when and why, so a caller refused by a paused queue can see the
+    reason without asking.
+    """
+    records = _control_store(path).fold()
+    latest = max(records, key=lambda record: str(record.get("at", "")), default=None)
+    if latest is None or latest.get("state") != "paused":
+        return {"paused": False}
+    return {
+        "paused": True,
+        "at": str(latest.get("at", "")),
+        "reason": str(latest.get("reason", "")),
+    }
+
+
+def _set_queue_state(
+    state: str, reason: str, path: Path | str | None
+) -> dict[str, Any]:
+    """Append one control record and return the resulting queue state."""
+    now = _now()
+    record = {
+        "kind": "queue_control",
+        "id": f"queue-control:{now}",
+        "record_id": f"queue-control:{now}",
+        "state": state,
+        "at": now,
+        "reason": reason,
+    }
+    _control_store(path).append(record, lane="control")
+    return {"ok": True, **queue_state(path)}
+
+
+def pause_queue(reason: str = "", *, path: Path | str | None = None) -> dict[str, Any]:
+    """Pause the queue (RM-IDENTITY-R009).
+
+    While paused, :func:`enqueue` and :func:`run_queue` refuse to admit or land
+    candidates based on the pre-rewrite history: a rewrite that republishes
+    history invalidates every queued candidate's base. Resuming is explicit
+    (:func:`resume_queue`) and belongs to the caller that verified the new
+    history against the remotes and CI. Notifying contributors, refreshing open
+    pull-request branches and resynchronizing release baselines are owner
+    decisions with no helper in this repository today, so the queue itself only
+    holds the gate.
+    """
+    return _set_queue_state("paused", reason, path)
+
+
+def resume_queue(*, path: Path | str | None = None) -> dict[str, Any]:
+    """Return the queue to running (RM-IDENTITY-R009)."""
+    return _set_queue_state("running", "", path)
+
+
+def _require_queue_running(path: Path | str | None, operation: str) -> None:
+    """Refuse a queue operation while the queue is paused (RM-IDENTITY-R009)."""
+    state = queue_state(path)
+    if state["paused"]:
+        detail = state.get("reason") or "no reason recorded"
+        raise MergeQueueError(
+            f"merge queue is paused ({detail} since {state.get('at', 'unknown time')}); "
+            f"refusing to {operation} against pre-rewrite history. Resume "
+            "explicitly once the rewritten history is verified."
+        )
+
+
 def _queue_raw_records(path: Path | str | None = None) -> tuple[dict[str, Any], ...]:
     """Read every queue fragment without replacing the store's legacy view.
 
@@ -820,6 +903,7 @@ def enqueue(
     :func:`_require_authorized_checkout`).
     """
     scope = lane_scope(path)
+    _require_queue_running(scope.tree, "enqueue a candidate")
     _require_authorized_checkout(scope, lane_registry)
     branch = branch or _require_git(["rev-parse", "--abbrev-ref", "HEAD"], scope.tree)
     base = base or _repo_config(scope).base
@@ -957,6 +1041,7 @@ def queue_report(path: Path | str | None = None) -> dict[str, Any]:
             -20:
         ],
         "lease": MERGE_LEASE,
+        "paused": queue_state(scope.tree),
         "config": (
             {
                 "source": config.source,
@@ -3601,6 +3686,7 @@ def run_queue(
     is reported with acquired/deadline/released receipts in the result.
     """
     scope = lane_scope(path)
+    _require_queue_running(scope.tree, "drain the queue")
     repo = scope.main_tree
     git = _resolve_git_client(git, repo)
     started = time.monotonic()
@@ -3647,6 +3733,10 @@ def dispatch(action: str, **kwargs: Any) -> dict[str, Any]:
             push=bool(kwargs.get("push", True)),
         ),
         "config": lambda: _config_report(kwargs.get("path")),
+        "pause": lambda: pause_queue(
+            kwargs.get("reason", "") or "", path=kwargs.get("path")
+        ),
+        "resume": lambda: resume_queue(path=kwargs.get("path")),
     }
     handler = handlers.get(action)
     if handler is None:
@@ -3693,7 +3783,7 @@ def _config_report(path: Path | str | None = None) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """``python -m repository_manager.merge_queue [run|status|enqueue|withdraw|config]``
+    """``python -m repository_manager.merge_queue [run|status|enqueue|withdraw|pause|resume|config]``
 
     A minimal, dependency-light driver suitable as a systemd/CronJob
     ``ExecStart``, so a scheduler can drive the queue without importing the full
@@ -3710,7 +3800,7 @@ def main(argv: list[str] | None = None) -> int:
         "action",
         nargs="?",
         default="run",
-        choices=["run", "status", "enqueue", "withdraw", "config"],
+        choices=["run", "status", "enqueue", "withdraw", "pause", "resume", "config"],
     )
     p.add_argument(
         "--path", default=None, help="a working tree of the target repository"

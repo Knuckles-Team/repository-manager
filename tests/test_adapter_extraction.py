@@ -16,6 +16,10 @@ EXPECTED_REGISTRY = (
     ("workspace_management", "WORKSPACE_MANAGEMENTTOOL"),
     ("development_surfaces", "DEVELOPMENT_SURFACESTOOL"),
     ("source_changesets", "SOURCE_CHANGESETSTOOL"),
+    ("repository_index", "REPOSITORY_INDEXTOOL"),
+    ("repository_hydrate", "REPOSITORY_HYDRATETOOL"),
+    ("code_reads", "CODEREADSTOOL"),
+    ("materialization", "MATERIALIZATIONTOOL"),
 )
 EXPECTED_TOOL_NAMES = (
     "repository_manager_add_project",
@@ -88,6 +92,8 @@ EXPECTED_TOOL_NAMES = (
     "rm_merge_queue_withdraw",
     "rm_merge_queue_run",
     "rm_merge_queue_config",
+    "rm_merge_queue_pause",
+    "rm_merge_queue_resume",
     "rm_build_request",
     "rm_build_status",
     "rm_build_artifacts",
@@ -148,6 +154,13 @@ EXPECTED_TOOL_NAMES = (
     "rm_source_revert",
     "rm_source_import",
     "rm_source_wave_step",
+    "index_repository",
+    "rm_repository_hydrate",
+    "repository_file",
+    "repository_tree",
+    "repository_blame",
+    "repository_search",
+    "rm_materialize",
 )
 
 # SHA-256 of the ordered, normalized FastMCP catalog.  This covers names,
@@ -202,8 +215,13 @@ EXPECTED_TOOL_NAMES = (
 # Recomputed for CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005: destructive actions take confirm and carry the declared hint.
 # Recomputed for the merge of the meristem rename with the connector content tools.
 # Recomputed for RM-SCM-R003.1: the eight rm_source_* tools, rm_source_import and rm_source_wave_step.
+# Recomputed for CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R002/R003/R004,
+# RM-IDENTITY-R009 and RM-MATERIALIZE-R001: index_repository,
+# rm_repository_hydrate, the four code-read tools (repository_file,
+# repository_tree, repository_blame, repository_search), rm_merge_queue's
+# pause/resume actions, and rm_materialize join the served catalog.
 BASELINE_CATALOG_SHA256 = (
-    "87f1de2669fcdee953e3464d3c07c1b2aff2bf5c2c3791f8f1d4d3149f349c42"
+    "9007474e46549d5ec4062a6e55dddeaaa5199e09670b8477a54601934aea48d9"
 )
 
 

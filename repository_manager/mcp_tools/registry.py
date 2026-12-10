@@ -100,6 +100,38 @@ def register_source_changeset_tools(mcp: Any) -> None:
     register_source_tools(mcp, context=from_server())
 
 
+def register_repository_index_surface(mcp: Any) -> None:
+    from repository_manager.mcp_tools.repository_index import (
+        register_repository_index_tools as register,
+    )
+
+    register(mcp, context=from_server())
+
+
+def register_repository_hydrate_surface(mcp: Any) -> None:
+    from repository_manager.mcp_tools.repository_hydrate import (
+        register_repository_hydrate_tools as register,
+    )
+
+    register(mcp, context=from_server())
+
+
+def register_code_reads_surface(mcp: Any) -> None:
+    from repository_manager.mcp_tools.code_reads import (
+        register_code_read_tools as register,
+    )
+
+    register(mcp, context=from_server())
+
+
+def register_materialization_surface(mcp: Any) -> None:
+    from repository_manager.mcp_tools.materialization import (
+        register_materialization_tools as register,
+    )
+
+    register(mcp, context=from_server())
+
+
 def register_workspace_management_tools(mcp: Any) -> None:
     from repository_manager.mcp_tools.workspace import (
         register_workspace_management_tools as register,
@@ -123,6 +155,14 @@ MCP_TOOL_REGISTRY: tuple[tuple[str, str, Any], ...] = (
         register_development_surfaces_tools,
     ),
     ("source_changesets", "SOURCE_CHANGESETSTOOL", register_source_changeset_tools),
+    ("repository_index", "REPOSITORY_INDEXTOOL", register_repository_index_surface),
+    (
+        "repository_hydrate",
+        "REPOSITORY_HYDRATETOOL",
+        register_repository_hydrate_surface,
+    ),
+    ("code_reads", "CODEREADSTOOL", register_code_reads_surface),
+    ("materialization", "MATERIALIZATIONTOOL", register_materialization_surface),
 )
 
 
