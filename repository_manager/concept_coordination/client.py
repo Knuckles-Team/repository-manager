@@ -25,7 +25,7 @@ authority (``ConceptReservationService``, ``NativeConceptReservationAuthority``,
 ``FixtureConceptReservationAuthority``, states
 reserved/materialized/landed/released/expired/tombstoned, fenced transitions,
 ``reconcile_projection``) was never an ancestor of scion-sdk ``main`` as
-``scion_sdk/governance/concept_reservation.py`` — it has since moved, by
+``concept_reservation.py`` in the former SDK checkout — it has since moved, by
 operator ruling, into this repository itself as
 :mod:`repository_manager.governance.concept_reservation` (repository-manager
 is the development-governance tool; see that package's ``__init__`` for the

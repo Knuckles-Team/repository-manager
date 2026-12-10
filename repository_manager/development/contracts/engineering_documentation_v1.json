@@ -5,9 +5,9 @@
   "contract_version": "1",
   "owner": "repository-manager",
   "concept_authority": {
-    "owner": "scion-sdk",
+    "owner": "repository-manager",
     "rule_id": "RMDD-16",
-    "module": "scion_sdk.governance.concept_reservation",
+    "module": "repository_manager.governance.concept_reservation",
     "mode": "reference-only",
     "allocates_ids": false
   },
