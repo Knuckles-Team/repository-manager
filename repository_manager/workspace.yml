@@ -23,6 +23,9 @@ subdirectories:
       description: Standard terminal UI component library for agents.
     - url: https://github.com/Knuckles-Team/axil.git
       description: Desktop Cockpit for AI agents.
+    - url: https://github.com/Knuckles-Team/understory.git
+      description: 'Understory: the Arbora mobile app for Android and iOS. Every read
+        and effect goes through arbora''s served operations.'
     - url: https://github.com/Knuckles-Team/medulla.git
       description: Local Knowledge Graph for AI agents.
     - url: https://github.com/Knuckles-Team/scion-sdk.git
