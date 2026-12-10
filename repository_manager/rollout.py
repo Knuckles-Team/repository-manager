@@ -84,7 +84,7 @@ def subprocess_runner(
 ) -> Completed:
     """Real runner: no shell, captured text output."""
     try:
-        proc = subprocess.run(  # noqa: S603 - argv list, no shell
+        proc = subprocess.run(  # argv list, no shell
             list(argv),
             cwd=str(cwd) if cwd else None,
             text=True,
@@ -109,7 +109,10 @@ def next_minor(floor: str) -> str:
 
 def patch_bump(version: str) -> str:
     parts = version.split(".")
-    parts[-1] = str(int(re.match(r"\d+", parts[-1]).group(0)) + 1)  # type: ignore[union-attr]
+    leading = re.match(r"\d+", parts[-1])
+    if leading is None:
+        raise ValueError("version has no numeric patch component")
+    parts[-1] = str(int(leading.group(0)) + 1)
     return ".".join(parts)
 
 
@@ -559,7 +562,7 @@ class Rollout:
         def one(repo: FleetRepo) -> dict[str, Any] | None:
             try:
                 return self.plan_one(repo, prior.get(repo.name))
-            except Exception as exc:  # noqa: BLE001 - becomes a failed row
+            except Exception as exc:  # becomes a failed row
                 return self._row(repo, state="failed", error=f"plan: {exc}"[:500])
 
         with cf.ThreadPoolExecutor(max_workers=max(1, self.cfg.jobs)) as ex:
@@ -590,7 +593,7 @@ class Rollout:
     def _apply_safe(self, row: dict[str, Any]) -> dict[str, Any]:
         try:
             return self.apply_one(row)
-        except Exception as exc:  # noqa: BLE001 - one repo never stops the fleet
+        except Exception as exc:  # one repo never stops the fleet
             return {
                 **row,
                 "state": "failed",

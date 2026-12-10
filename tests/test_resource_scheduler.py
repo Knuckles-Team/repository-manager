@@ -368,7 +368,7 @@ def test_native_policy_refusal_is_not_misreported_as_fence_conflict():
         def __init__(self):
             super().__init__(clock=lambda: NOW)
 
-        def atomic_reserve(self, **kwargs):  # type: ignore[no-untyped-def]
+        def atomic_reserve(self, **kwargs):
             return FenceDecision.ANTI_AFFINITY
 
     port = PolicyRefusingPort()
@@ -471,12 +471,12 @@ def test_all_native_fence_decisions_preserve_scheduler_reason_vocabulary(
             super().__init__(clock=lambda: NOW)
             self.authoritative_record = None
 
-        def query_reservation(self, **kwargs):  # type: ignore[no-untyped-def]
+        def query_reservation(self, **kwargs):
             if kwargs.get("expected") is not None:
                 return self.authoritative_record or FenceDecision.NOT_FOUND
             return FenceDecision.NOT_FOUND
 
-        def atomic_reserve(self, **kwargs):  # type: ignore[no-untyped-def]
+        def atomic_reserve(self, **kwargs):
             self.authoritative_record = kwargs["reservation"]
             return native_result
 
@@ -852,7 +852,7 @@ def test_native_idempotency_deduplicates_across_missing_projection_and_preserves
 
 def test_local_active_projection_never_authorizes_when_native_query_is_missing():
     class NativeQueryMissingPort(InMemoryWorkItemReservationPort):
-        def query_reservation(self, **kwargs):  # type: ignore[no-untyped-def]
+        def query_reservation(self, **kwargs):
             return FenceDecision.NOT_FOUND
 
     port = NativeQueryMissingPort(clock=lambda: NOW)
@@ -876,7 +876,7 @@ def test_release_tombstone_and_local_projection_retry_are_idempotent():
             super().__init__()
             self.fail = True
 
-        def update(self, record):  # type: ignore[no-untyped-def]
+        def update(self, record):
             if self.fail:
                 self.fail = False
                 raise OSError("simulated release projection outage")
@@ -968,7 +968,7 @@ def test_reclaim_tombstone_and_local_projection_retry_are_idempotent():
             super().__init__()
             self.fail = True
 
-        def update(self, record):  # type: ignore[no-untyped-def]
+        def update(self, record):
             if self.fail:
                 self.fail = False
                 raise OSError("simulated reclaim projection outage")
@@ -1041,7 +1041,7 @@ def test_projection_write_failure_leaves_native_hold_for_retry_without_double_de
             super().__init__()
             self.fail = True
 
-        def put(self, record):  # type: ignore[no-untyped-def]
+        def put(self, record):
             if self.fail:
                 self.fail = False
                 raise OSError("simulated projection outage")

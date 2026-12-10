@@ -107,7 +107,7 @@ def _read_dirty_config(scope: Any) -> tuple[bytes, str]:
 
 def _read_committed_config(scope: Any, base_sha: str) -> tuple[bytes, str]:
     process = subprocess.Popen(
-        [bq._TRUSTED_GIT, "show", f"{base_sha}:{bq.CONFIG_FILENAME}"],  # noqa: SLF001
+        [bq._TRUSTED_GIT, "show", f"{base_sha}:{bq.CONFIG_FILENAME}"],
         cwd=str(scope.main_tree),
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
@@ -434,7 +434,7 @@ def _key_from_components(components: Mapping[str, Any]) -> bq.CacheKey:
         raise BuildWorkerError("durable build descriptor has incomplete key components")
     if components["key_version"] != "v2":
         raise BuildWorkerError("durable build descriptor does not carry a v2 key")
-    expected_generation = bq._generation_digest(components["generation_id"])  # noqa: SLF001
+    expected_generation = bq._generation_digest(components["generation_id"])
     if components["generation_digest"] != expected_generation:
         raise BuildWorkerError(
             "durable build descriptor generation digest does not match its ID"
@@ -460,12 +460,8 @@ def _paths_tree_sha_at(tree: Path, head_sha: str, paths: tuple[str, ...]) -> str
     """Hash the declared cache-key paths from the exact submitted HEAD."""
 
     if not paths:
-        return bq._require_git(  # noqa: SLF001
-            ["rev-parse", f"{head_sha}^{{tree}}"], tree
-        )
-    listing = bq._require_git(  # noqa: SLF001
-        ["ls-tree", "-r", head_sha, "--", *paths], tree
-    )
+        return bq._require_git(["rev-parse", f"{head_sha}^{{tree}}"], tree)
+    listing = bq._require_git(["ls-tree", "-r", head_sha, "--", *paths], tree)
     return hashlib.sha256(listing.encode()).hexdigest()[:32]
 
 
@@ -504,7 +500,7 @@ def _verify_fingerprint_digest(
 
 def _probe_toolchain_fingerprint(build_tree: Path, spec: bq.BuildSpec) -> str | None:
     try:
-        return bq._toolchain_fingerprint(build_tree, spec)  # noqa: SLF001
+        return bq._toolchain_fingerprint(build_tree, spec)
     except (OSError, subprocess.SubprocessError):
         return None
 
@@ -593,7 +589,7 @@ class GraphBuildAuthority:
             return None
         from repository_manager.development.jobs import GraphRepositoryJobPort
 
-        return GraphRepositoryJobPort._view(view)  # noqa: SLF001 - adapter boundary
+        return GraphRepositoryJobPort._view(view)  # adapter boundary
 
     def execution_input_authority_available(self) -> bool:
         """Medulla-native atomic exact-input authority is not installed yet."""
@@ -1351,7 +1347,7 @@ class BuildWorker:
             if early is not None:
                 return early
             return self._commit_and_finalize(state, _require_result_ref(result_ref))
-        except Exception as exc:  # noqa: BLE001 - terminalize unexpected worker failures
+        except Exception as exc:  # terminalize unexpected worker failures
             return self._handle_run_job_failure(state, exc)
         finally:
             self._release_reservation(state)
@@ -1737,7 +1733,7 @@ class BuildWorker:
             raise BuildWorkerError(
                 "submitted build config does not contain the persisted spec"
             ) from exc
-        if payload.spec_digest != bq._spec_digest(snapshot_spec):  # noqa: SLF001
+        if payload.spec_digest != bq._spec_digest(snapshot_spec):
             raise BuildWorkerError(
                 "build payload spec digest does not match the submitted snapshot"
             )
@@ -1758,7 +1754,7 @@ class BuildWorker:
             != tuple(sorted(dict.fromkeys(snapshot_spec.artifacts)))
             or payload.timeout_seconds != snapshot_spec.timeout
             or payload.feature_set != " ".join(snapshot_spec.command)
-            or payload.target_triple != bq._target_triple(snapshot_spec)  # noqa: SLF001
+            or payload.target_triple != bq._target_triple(snapshot_spec)
             or payload.artifact_contract_digest
             != _artifact_contract_digest(snapshot_spec)
             or payload.profile_ref
@@ -1782,7 +1778,7 @@ class BuildWorker:
             "spec": snapshot_spec.name,
             "tree_sha": payload.tree_sha,
             "feature_set": " ".join(snapshot_spec.command),
-            "target_triple": bq._target_triple(snapshot_spec),  # noqa: SLF001
+            "target_triple": bq._target_triple(snapshot_spec),
         }
         for component, expected in expected_components.items():
             if getattr(key, component) != expected:
@@ -1850,7 +1846,7 @@ class BuildWorker:
         condition changed."""
 
         try:
-            submitted_tree_sha = bq._require_git(  # noqa: SLF001
+            submitted_tree_sha = bq._require_git(
                 ["rev-parse", f"{payload.base_sha}^{{tree}}"], scope.main_tree
             )
         except (bq.BuildQueueError, OSError) as exc:
@@ -1997,7 +1993,7 @@ class BuildWorker:
                 max_age_seconds=self.stale_stage_age_seconds,
                 authority_probe=self._staging_authority_probe,
             )
-        except Exception as exc:  # pragma: no cover - defensive authority boundary
+        except Exception as exc:  # defensive authority boundary
             return {"removed": [], "kept": [], "errors": [str(exc)]}
 
     def _recover_non_terminal(

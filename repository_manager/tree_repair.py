@@ -21,7 +21,7 @@ import datetime as dt
 import hashlib
 import json
 import os
-import subprocess  # nosec B404 - fixed argv git repair commands
+import subprocess  # fixed argv git repair commands
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path

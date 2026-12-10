@@ -162,7 +162,7 @@ def _prune_package_cache() -> dict[str, Any]:
     if uv is None:
         return {"ran": False, "reason": "uv-not-installed"}
     try:
-        done = subprocess.run(  # noqa: S603
+        done = subprocess.run(
             [uv, "cache", "prune"], capture_output=True, text=True, timeout=300
         )
     except (OSError, subprocess.TimeoutExpired) as exc:

@@ -387,7 +387,7 @@ def _run_bounded_command(command: list[str], sink: Any) -> int:
     )
     output = process.stdout
     try:
-        if output is None:  # pragma: no cover - Popen(PIPE) always supplies it
+        if output is None:  # Popen(PIPE) always supplies it
             if process.poll() is None:
                 process.kill()
             process.wait()
@@ -606,5 +606,5 @@ def main(argv: list[str] | None = None) -> int:
     return int(out.get("exit_code", 0))
 
 
-if __name__ == "__main__":  # pragma: no cover
+if __name__ == "__main__":
     sys.exit(main())

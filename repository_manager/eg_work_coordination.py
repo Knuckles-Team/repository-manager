@@ -82,7 +82,7 @@ class EgDevelopmentLaneTransport:
             raise EgWorkCoordinationUnavailable(method)
         try:
             advertised = supports(method)
-        except Exception as exc:  # noqa: BLE001 - malformed/old Health fails closed
+        except Exception as exc:  # malformed/old Health fails closed
             raise EgWorkCoordinationUnavailable(method) from exc
         if advertised is not True:
             raise EgWorkCoordinationUnavailable(method)

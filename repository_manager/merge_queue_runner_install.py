@@ -6,7 +6,7 @@ import argparse
 import hashlib
 import os
 import shlex
-import subprocess  # nosec B404 - systemctl argv is fixed
+import subprocess  # systemctl argv is fixed
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -682,5 +682,5 @@ def main(argv: list[str] | None = None) -> int:
     return 0 if report.verified else 1
 
 
-if __name__ == "__main__":  # pragma: no cover
+if __name__ == "__main__":
     raise SystemExit(main())

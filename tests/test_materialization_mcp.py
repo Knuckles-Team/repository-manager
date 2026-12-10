@@ -34,13 +34,9 @@ FAR_FUTURE = datetime.now(UTC) + timedelta(days=365)
 
 
 def _documents(repo: Path, tmp_path: Path) -> tuple[str, str]:
-    patch = _make_patch(
-        repo, tmp_path, {"allowed.txt": "changed\n"}, label="mcp"
-    )
+    patch = _make_patch(repo, tmp_path, {"allowed.txt": "changed\n"}, label="mcp")
     proposal = _proposal(repo, patch_text=patch, expires_at=FAR_FUTURE)
-    approval = _approval(
-        proposal, issued_at=datetime.now(UTC), expires_at=FAR_FUTURE
-    )
+    approval = _approval(proposal, issued_at=datetime.now(UTC), expires_at=FAR_FUTURE)
     return proposal.model_dump_json(), approval.model_dump_json()
 
 
@@ -86,9 +82,7 @@ def test_materialize_tool_refuses_an_invalid_request(
     repo = _repo(tmp_path, monkeypatch)
     service, _ = _service(repo, gate=lambda path: True)
 
-    payload = _call(
-        _server(service), {"proposal": "{}", "approval": "{}"}
-    )
+    payload = _call(_server(service), {"proposal": "{}", "approval": "{}"})
 
     assert payload["ok"] is False
     assert "invalid" in payload["refused"]

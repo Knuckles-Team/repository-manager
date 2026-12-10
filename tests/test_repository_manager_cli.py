@@ -21,8 +21,6 @@ def mock_sys_argv():
     return _mock_argv
 
 
-
-
 def test_cli_clone(mock_git, mock_sys_argv):
     with mock_sys_argv(["--clone"]):
         main()

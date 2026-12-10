@@ -72,9 +72,7 @@ class _RecordedEngine:
         graph = self
 
         class _Graph:
-            async def index_repository(
-                self, files: list[tuple[str, bytes]]
-            ) -> _Result:
+            async def index_repository(self, files: list[tuple[str, bytes]]) -> _Result:
                 graph.batches.append(files)
                 return _Result(
                     [

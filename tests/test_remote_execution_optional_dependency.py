@@ -18,11 +18,8 @@ frames deep inside ``executor.py`` -- reproduced verbatim in the lane handoff.
 
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
-
-import pytest
 
 from tests.subprocess_env import base_install_env
 
@@ -64,8 +61,9 @@ def test_base_import_succeeds_without_tunnel_manager() -> None:
         [
             sys.executable,
             "-c",
+            "import sys; sys.modules['tunnel_manager'] = None; "
             "import repository_manager.remote_execution as m; "
-            "assert 'tunnel_manager.remote_execution' not in __import__('sys').modules; "
+            "assert 'tunnel_manager.remote_execution' not in sys.modules; "
             "print('OK', sorted(m.__all__))",
         ],
         capture_output=True,
@@ -94,20 +92,26 @@ def test_registry_module_imports_without_tunnel_manager() -> None:
 
 
 def test_constructing_remote_worker_executor_without_tunnel_manager_refuses() -> None:
-    from repository_manager.remote_execution.executor import (
-        RemoteExecutionUnavailableError,
-        RemoteWorkerExecutor,
+    """Run in a fresh process with ``tunnel_manager`` made unimportable, so no
+    sibling test that imported it can change the outcome."""
+
+    script = (
+        "import sys; sys.modules['tunnel_manager'] = None\n"
+        "from repository_manager.remote_execution.executor import (\n"
+        "    RemoteExecutionUnavailableError, RemoteWorkerExecutor)\n"
+        "try:\n"
+        "    RemoteWorkerExecutor(target=object(), actor=None, port=object())\n"
+        "except RemoteExecutionUnavailableError as exc:\n"
+        "    assert 'tunnel-manager' in str(exc)\n"
+        "    assert isinstance(exc.__cause__, ImportError)\n"
+        "    print('REFUSED')\n"
     )
-
-    if "tunnel_manager" in sys.modules:
-        pytest.skip(
-            "tunnel_manager already imported by another test in this process; "
-            "the unavailable-dependency path is proven by the subprocess tests above"
-        )
-
-    with pytest.raises(RemoteExecutionUnavailableError) as excinfo:
-        RemoteWorkerExecutor(target=object(), actor=None, port=object())  # type: ignore[arg-type]
-    assert "tunnel-manager" in str(excinfo.value)
-    # The refusal must name its cause (H-12), not swallow it.
-    assert excinfo.value.__cause__ is not None
-    assert isinstance(excinfo.value.__cause__, ImportError)
+    completed = subprocess.run(
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=_clean_env(),
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "REFUSED" in completed.stdout

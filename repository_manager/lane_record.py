@@ -12,11 +12,11 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -110,7 +110,7 @@ def _tuple_strings(value: object, field_name: str) -> tuple[str, ...]:
     if isinstance(value, (str, bytes, bytearray)):
         raise ValueError(f"{field_name} must be a sequence")
     try:
-        values: tuple[object, ...] = tuple(value)  # type: ignore[arg-type]
+        values: tuple[object, ...] = tuple(cast("Iterable[object]", value))
     except TypeError as exc:
         raise ValueError(f"{field_name} must be a sequence") from exc
     result: list[str] = []

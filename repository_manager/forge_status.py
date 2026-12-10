@@ -69,8 +69,8 @@ __all__ = [
 
 try:
     from github_agent.api.api_client_workflows import Api as _GitHubWorkflowsApi
-except ImportError as exc:  # pragma: no cover - exercised via the degrade path
-    _GitHubWorkflowsApi = None  # type: ignore[assignment,misc]
+except ImportError as exc:  # exercised via the degrade path
+    _GitHubWorkflowsApi = None
     _GITHUB_AGENT_UNAVAILABLE = str(exc)
 else:
     _GITHUB_AGENT_UNAVAILABLE = ""
@@ -79,8 +79,8 @@ try:
     from gitlab_api.api.api_client_pipelines import (
         GitLabApiPipelines as _GitLabPipelinesApi,
     )
-except ImportError as exc:  # pragma: no cover - exercised via the degrade path
-    _GitLabPipelinesApi = None  # type: ignore[assignment,misc]
+except ImportError as exc:  # exercised via the degrade path
+    _GitLabPipelinesApi = None
     _GITLAB_API_UNAVAILABLE = str(exc)
 else:
     _GITLAB_API_UNAVAILABLE = ""
@@ -184,7 +184,7 @@ def _resolve_client(backend: Any) -> Any:
         return client
     try:
         backend._client = backend._client_factory()
-    except Exception as exc:  # noqa: BLE001 - a forge outage must never raise
+    except Exception as exc:  # a forge outage must never raise
         logger.warning(
             "FORGE_STATUS_UNAVAILABLE: could not construct the forge client "
             "(%s: %s) -- degrading to state='unknown'",
@@ -246,7 +246,7 @@ class GitHubActionsBackend:
         try:
             response = client.get_workflow_runs(owner=owner, repo=repo, branch=ref)
             runs = response.data or []
-        except Exception as exc:  # noqa: BLE001 - a forge outage must never raise
+        except Exception as exc:  # a forge outage must never raise
             logger.warning(
                 "FORGE_STATUS_UNAVAILABLE: could not list workflow runs for "
                 "%s/%s@%s: %s: %s -- degrading to state='unknown'",
@@ -356,7 +356,7 @@ class GitLabPipelineBackend:
         try:
             response = client.get_pipelines(project_id=project_id, ref=ref)
             pipelines = response.data or []
-        except Exception as exc:  # noqa: BLE001 - a forge outage must never raise
+        except Exception as exc:  # a forge outage must never raise
             logger.warning(
                 "FORGE_STATUS_UNAVAILABLE: could not list pipelines for "
                 "%s/%s@%s: %s: %s -- degrading to state='unknown'",

@@ -227,7 +227,7 @@ class ArtifactStagingReceiver:
             raise ArtifactTransferError(
                 exc.outcome, str(exc), quarantine_path=str(quarantine)
             ) from exc
-        except Exception as exc:  # noqa: BLE001 - reported, never swallowed
+        except Exception as exc:  # reported, never swallowed
             quarantine = self._quarantine(temp_path)
             raise ArtifactTransferError(
                 ArtifactTransferOutcome.QUARANTINED_PARTIAL,

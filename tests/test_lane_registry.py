@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -89,7 +90,7 @@ class CleanupAuthority:
         self.submissions += 1
         return {"job_id": self.job_id, "fence": self.job_fence}
 
-    def is_current(self, job_id: str, **kwargs: object) -> bool:
+    def is_current(self, job_id: str, **kwargs: Any) -> bool:
         return bool(
             job_id == self.job_id
             and kwargs.get("job_fence") == self.job_fence

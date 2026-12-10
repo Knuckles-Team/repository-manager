@@ -107,7 +107,7 @@ from pathlib import Path
 
 try:
     import yaml
-except ImportError:  # pragma: no cover - repository-manager always ships pyyaml
+except ImportError:  # repository-manager always ships pyyaml
     print("ERROR: PyYAML is required (pip install pyyaml).", file=sys.stderr)
     sys.exit(2)
 

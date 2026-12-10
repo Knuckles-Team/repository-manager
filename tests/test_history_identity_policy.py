@@ -69,7 +69,9 @@ def test_load_canonical_identities_rejects_malformed_allowlist(tmp_path, payload
 def test_load_canonical_identities_rejects_oversized_allowlist(tmp_path):
     payload = {
         "version": "1",
-        "identities": [{"name": f"user{i}", "email": f"user{i}@example.test"} for i in range(300)],
+        "identities": [
+            {"name": f"user{i}", "email": f"user{i}@example.test"} for i in range(300)
+        ],
     }
     path = _write_allowlist(tmp_path, payload)
 
@@ -94,7 +96,9 @@ def test_configured_allowlist_path_falls_back_to_env(tmp_path, monkeypatch):
 def test_configured_allowlist_path_raises_when_unconfigured(monkeypatch):
     monkeypatch.delenv("COMMIT_IDENTITY_ALLOWLIST", raising=False)
 
-    with pytest.raises(IdentityPolicyError, match="no fleet commit-identity allowlist configured"):
+    with pytest.raises(
+        IdentityPolicyError, match="no fleet commit-identity allowlist configured"
+    ):
         configured_allowlist_path()
 
 
@@ -162,6 +166,8 @@ def test_identity_policy_digest_changes_with_content(tmp_path):
     with_alias = IdentityPolicy(
         version="1", aliases=((old, claude),), canonical_identities=canonical_identities
     )
-    without_alias = IdentityPolicy(version="1", aliases=(), canonical_identities=canonical_identities)
+    without_alias = IdentityPolicy(
+        version="1", aliases=(), canonical_identities=canonical_identities
+    )
 
     assert with_alias.digest() != without_alias.digest()

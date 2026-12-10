@@ -1284,14 +1284,14 @@ def test_the_queue_gives_any_precommit_gate_its_own_store(shell_repo: Path) -> N
         seen.update(env)
         return real(argv, cwd, timeout=timeout, env=env)
 
-    mq._timed_run = _capture  # type: ignore[assignment]
+    mq._timed_run = _capture
     try:
         _branch_with(shell_repo, "feat/x", {"x.txt": "x\n"}, "x")
         git = FakeGit(str(shell_repo.parent), {"x": str(shell_repo)})
         mq.enqueue("feat/x", path=shell_repo)
         mq.run_queue(path=shell_repo, prune=False, git=git)
     finally:
-        mq._timed_run = real  # type: ignore[assignment]
+        mq._timed_run = real
 
     scope = lane_scope(shell_repo)
     assert "PRE_COMMIT_HOME" in seen

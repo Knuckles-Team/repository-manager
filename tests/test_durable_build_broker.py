@@ -101,15 +101,15 @@ class _TypedJobService:
         self.port = FakeRepositoryJobPort()
         self.service = RepositoryJobService(self.port)
 
-    def submit(self, *args: object, **kwargs: object) -> object:
-        return self.service.submit(*args, **kwargs)  # type: ignore[arg-type]
+    def submit(self, *args: Any, **kwargs: Any) -> object:
+        return self.service.submit(*args, **kwargs)
 
     def get(self, job_id: str, *, auth: object) -> object:
         del auth
         return self.port.rows.get(job_id)
 
     def cancel(self, job_id: str, *, auth: object, reason: str) -> object:
-        return self.service.cancel(job_id, auth=auth, reason=reason)  # type: ignore[arg-type]
+        return self.service.cancel(job_id, auth=cast("Any", auth), reason=reason)
 
     def exact(self, job_id: str, *, owner_id: str = "repository-manager") -> object:
         return self.service.get_exact_execution_input(
@@ -303,7 +303,7 @@ def test_worker_recomputes_enabled_toolchain_fingerprint_on_materialized_sha(
     repo, authority, scheduler = _worker_fixture(
         tmp_path, store, toolchain="print('stable-toolchain')"
     )
-    original = bq._toolchain_fingerprint  # noqa: SLF001
+    original = bq._toolchain_fingerprint
     calls: list[tuple[Path, tuple[str, ...]]] = []
 
     def observe(tree: Path, spec: bq.BuildSpec) -> str | None:
@@ -336,7 +336,7 @@ def test_worker_refuses_changed_cacheable_toolchain_before_executor(
     )
 
     class NeverExecutor:
-        def run(self, *args: object, **kwargs: object) -> object:
+        def run(self, *args: Any, **kwargs: Any) -> object:
             del args, kwargs
             raise AssertionError("toolchain refusal must precede the compiler")
 
@@ -344,7 +344,7 @@ def test_worker_refuses_changed_cacheable_toolchain_before_executor(
         authority,
         scheduler,
         artifact_store=store,
-        executor=NeverExecutor(),  # type: ignore[arg-type]
+        executor=cast("Any", NeverExecutor()),
     ).run_job(authority.row.job_id, repo_path=repo, spec_name="test-build")
     assert result["state"] == JobState.FAILED.value
     assert result["refusal_code"] == "worker_environment_failure"
@@ -422,7 +422,7 @@ def test_two_services_share_one_job_and_fresh_worker_reads_frozen_descriptor(
         def get_exact_execution_input(self, job_id: str) -> object:
             return typed.exact(job_id, owner_id=view.owner_id)
 
-        def claim(self, job_id: str, *, token: str) -> dict[str, object]:
+        def claim(self, job_id: str, *, token: str) -> dict[str, Any]:
             del token
             return {
                 "job_id": job_id,
@@ -448,7 +448,7 @@ def test_two_services_share_one_job_and_fresh_worker_reads_frozen_descriptor(
     )
     authority = worker.authority
     claim = authority.claim(view.job_id, token="test")
-    _scope, spec, key, payload = worker._execution_plan(  # noqa: SLF001
+    _scope, spec, key, payload = worker._execution_plan(
         view, repo_path=repo, spec_name="test-build", claim=claim
     )
     assert spec.command == (PY, "build_script.py")
@@ -501,10 +501,10 @@ def test_submission_rechecks_head_after_key_before_typed_submit(
     repo = _repo(tmp_path)
     typed = _TypedJobService()
     service = BuildService(typed)
-    original_mapping = service._request_mapping  # noqa: SLF001
+    original_mapping = service._request_mapping
 
-    def mutate_after_descriptor(**kwargs: object) -> dict[str, object]:
-        request = original_mapping(**kwargs)  # type: ignore[arg-type]
+    def mutate_after_descriptor(**kwargs: Any) -> dict[str, Any]:
+        request = original_mapping(**kwargs)
         (repo / "between-key-and-submit.txt").write_text("changed", encoding="utf-8")
         subprocess.run(
             ["git", "add", "between-key-and-submit.txt"], cwd=repo, check=True
@@ -516,7 +516,7 @@ def test_submission_rechecks_head_after_key_before_typed_submit(
         )
         return request
 
-    service._request_mapping = mutate_after_descriptor  # type: ignore[method-assign]
+    cast("Any", service)._request_mapping = mutate_after_descriptor
     with pytest.raises(BuildServiceError, match="HEAD changed|key inputs changed"):
         service.submit(repo_path=repo, spec_name="test-build")
     assert typed.port.rows == {}
@@ -712,7 +712,7 @@ def test_validate_manifest_caps_sparse_bytes_and_fsync_refuses_symlinks(
     link = artifact_dir / "link.bin"
     os.symlink(artifact, link)
     with pytest.raises(ArtifactStoreError, match="could not fsync|non-regular"):
-        artifact_module._fsync_file(link)  # noqa: SLF001
+        artifact_module._fsync_file(link)
 
 
 def test_publish_fence_loss_after_rename_consumes_stage_for_reconciliation(
@@ -883,12 +883,12 @@ def test_live_published_manifest_is_not_deleted_by_second_service(
     assert duplicate["job_id"] == submitted["job_id"]
     assert duplicate["deduplicated"] is True
     assert store.read_manifest(submitted["key"]) is not None
-    assert bq._manifest_path(submitted["key"], repo).exists()  # noqa: SLF001
+    assert bq._manifest_path(submitted["key"], repo).exists()
     with pytest.raises(bq.BuildQueueError, match="committed cached build"):
         bq.artifact_paths(repo_path=repo, key=submitted["key"])
     gc_result = bq.gc(repo_path=repo, keep_recent=0, max_age_days=0)
     assert submitted["key"] in gc_result["kept"]
-    assert bq._manifest_path(submitted["key"], repo).exists()  # noqa: SLF001
+    assert bq._manifest_path(submitted["key"], repo).exists()
 
 
 def test_dirty_snapshot_changes_when_untracked_build_input_changes(
@@ -933,7 +933,7 @@ def _worker_fixture(
         def __init__(self) -> None:
             self.row = row
             self.typed = typed
-            self.commits: list[dict[str, object]] = []
+            self.commits: list[dict[str, Any]] = []
             self.execution_input_current = True
             self.exact_reads = 0
             self.body_reads = 0
@@ -959,7 +959,7 @@ def _worker_fixture(
             self.body_reads += 1
             return typed.exact(job_id, owner_id=self.row.owner_id)
 
-        def claim(self, job_id: str, *, token: str) -> dict[str, object]:
+        def claim(self, job_id: str, *, token: str) -> dict[str, Any]:
             self.claim_calls += 1
             del token
             self.row = self.row.model_copy(
@@ -1000,7 +1000,7 @@ def _worker_fixture(
                 and claim["fence"] == "f1"
             )
 
-        def commit(self, job_id: str, claim: object, **kwargs: object) -> str:
+        def commit(self, job_id: str, claim: object, **kwargs: Any) -> str:
             del claim
             self.commits.append(dict(kwargs))
             if kwargs.get("outcome") == "succeeded":
@@ -1027,7 +1027,7 @@ def _worker_fixture(
             del request
             return SimpleNamespace(admitted=True, reservation_id="reservation:test")
 
-        def release(self, reservation_id: str, **kwargs: object) -> bool:
+        def release(self, reservation_id: str, **kwargs: Any) -> bool:
             del kwargs
             self.releases.append(reservation_id)
             if self.release_behavior == "raise":
@@ -1060,7 +1060,7 @@ def test_legacy_payloadless_build_refuses_before_admission_with_stable_code(
 
     result = BuildWorker(
         authority,
-        NeverScheduler(),  # type: ignore[arg-type]
+        cast("Any", NeverScheduler()),
         artifact_store=store,
     ).run_job(legacy.job_id, repo_path=repo, spec_name="test-build")
     assert result["state"] == JobState.FAILED.value
@@ -1080,7 +1080,7 @@ def test_stale_claim_fence_never_reads_exact_payload(
         reads.append(job_id)
         return original_exact(job_id)
 
-    authority.get_exact_execution_input = observe_exact  # type: ignore[method-assign]
+    authority.get_exact_execution_input = observe_exact
     authority.execution_input_current = False
 
     result = BuildWorker(authority, None, artifact_store=store).run_job(
@@ -1108,7 +1108,7 @@ def test_claim_fence_is_rechecked_after_exact_read_before_admission(
         del job_id, claim
         return False
 
-    authority.is_current = stale_after_read  # type: ignore[method-assign]
+    authority.is_current = stale_after_read
 
     class NeverScheduler:
         def admit(self, request: object) -> object:
@@ -1117,7 +1117,7 @@ def test_claim_fence_is_rechecked_after_exact_read_before_admission(
 
     result = BuildWorker(
         authority,
-        NeverScheduler(),  # type: ignore[arg-type]
+        cast("Any", NeverScheduler()),
         artifact_store=store,
     ).run_job(authority.row.job_id, repo_path=repo, spec_name="test-build")
     assert checks == 1
@@ -1307,12 +1307,12 @@ def test_degraded_success_commit_response_must_be_accepted(
     )
     original_commit = authority.commit
 
-    def unacknowledged_commit(job_id: str, claim: object, **kwargs: object) -> str:
+    def unacknowledged_commit(job_id: str, claim: object, **kwargs: Any) -> str:
         if kwargs.get("outcome") == "succeeded":
             return "not-committed"
         return original_commit(job_id, claim, **kwargs)
 
-    authority.commit = unacknowledged_commit  # type: ignore[method-assign]
+    authority.commit = unacknowledged_commit
     result = BuildWorker(authority, scheduler, artifact_store=store).run_job(
         authority.row.job_id, repo_path=repo, spec_name="test-build"
     )
@@ -1329,12 +1329,12 @@ def test_fenced_success_commit_maps_to_authority_unavailable(
     repo, authority, scheduler = _worker_fixture(tmp_path, store)
     original_commit = authority.commit
 
-    def fenced_success_commit(job_id: str, claim: object, **kwargs: object) -> str:
+    def fenced_success_commit(job_id: str, claim: object, **kwargs: Any) -> str:
         if kwargs.get("outcome") == "succeeded":
             return "fenced"
         return original_commit(job_id, claim, **kwargs)
 
-    authority.commit = fenced_success_commit  # type: ignore[method-assign]
+    authority.commit = fenced_success_commit
     result = BuildWorker(authority, scheduler, artifact_store=store).run_job(
         authority.row.job_id, repo_path=repo, spec_name="test-build"
     )
@@ -1353,13 +1353,13 @@ def test_degraded_success_commit_ack_loss_reports_reconciliation(
     )
     original_commit = authority.commit
 
-    def commit_then_lose_response(job_id: str, claim: object, **kwargs: object) -> str:
+    def commit_then_lose_response(job_id: str, claim: object, **kwargs: Any) -> str:
         result = original_commit(job_id, claim, **kwargs)
         if kwargs.get("outcome") == "succeeded":
             raise RuntimeError("degraded success response lost after durable commit")
         return result
 
-    authority.commit = commit_then_lose_response  # type: ignore[method-assign]
+    authority.commit = commit_then_lose_response
     result = BuildWorker(authority, scheduler, artifact_store=store).run_job(
         authority.row.job_id, repo_path=repo, spec_name="test-build"
     )
@@ -1419,7 +1419,7 @@ def test_worker_rejects_forged_cache_key_identity_before_admission(
     assert isinstance(payload, BuildExecutionDescriptor)
     components = {item.name: item.value for item in payload.cache_key_components}
     components[component] = f"forged-{component}"
-    updates: dict[str, object] = {
+    updates: dict[str, Any] = {
         "cache_key_components": components,
         "cache_key_digest": cache_key_digest_from_components(components),
     }
@@ -1432,9 +1432,7 @@ def test_worker_rejects_forged_cache_key_identity_before_admission(
     elif component == "target_triple":
         updates["target_triple"] = components[component]
     forged_payload = payload.model_copy(update=updates)
-    authority.get_exact_execution_input = (  # type: ignore[method-assign]
-        lambda _job_id: forged_payload
-    )
+    authority.get_exact_execution_input = lambda _job_id: forged_payload
 
     class NeverScheduler:
         def admit(self, request: object) -> object:
@@ -1443,7 +1441,7 @@ def test_worker_rejects_forged_cache_key_identity_before_admission(
 
     result = BuildWorker(
         authority,
-        NeverScheduler(),  # type: ignore[arg-type]
+        cast("Any", NeverScheduler()),
         artifact_store=store,
     ).run_job(authority.row.job_id, repo_path=repo, spec_name="test-build")
     assert result["state"] == JobState.FAILED.value
@@ -1493,14 +1491,14 @@ def test_worker_without_native_authority_refuses_before_exact_or_admission(
     repo, authority, _scheduler = _worker_fixture(tmp_path, store)
     exact_reads = 0
 
-    def forbidden_exact(*args: object, **kwargs: object) -> object:
+    def forbidden_exact(*args: Any, **kwargs: Any) -> object:
         nonlocal exact_reads
         del args, kwargs
         exact_reads += 1
         raise AssertionError("authority-unavailable path must not read exact input")
 
-    authority.execution_input_authority_available = lambda: False  # type: ignore[method-assign]
-    authority.get_exact_execution_input = forbidden_exact  # type: ignore[method-assign]
+    authority.execution_input_authority_available = lambda: False
+    authority.get_exact_execution_input = forbidden_exact
 
     class NeverScheduler:
         def admit(self, request: object) -> object:
@@ -1509,7 +1507,7 @@ def test_worker_without_native_authority_refuses_before_exact_or_admission(
 
     result = BuildWorker(
         authority,
-        NeverScheduler(),  # type: ignore[arg-type]
+        cast("Any", NeverScheduler()),
         artifact_store=store,
     ).run_job(authority.row.job_id, repo_path=repo, spec_name="test-build")
     assert result["refusal_code"] == ("typed_execution_payload_authority_unavailable")
@@ -1531,8 +1529,8 @@ def test_worker_unavailable_refuses_before_claim_next_or_recovery_lookup(
         claim_next_calls += 1
         raise AssertionError("unavailable worker must not claim next")
 
-    authority.execution_input_authority_available = lambda: False  # type: ignore[method-assign]
-    authority.claim_next = forbidden_claim_next  # type: ignore[attr-defined,method-assign]
+    authority.execution_input_authority_available = lambda: False
+    authority.claim_next = forbidden_claim_next
     worker = BuildWorker(authority, None, artifact_store=store)
     queued = worker.run_next(repo_path=repo, spec_name="test-build")
     recovered = worker.recover(authority.row.job_id, repo_path=repo)
@@ -1557,7 +1555,7 @@ def test_worker_atomic_authority_exception_is_stable_and_private(
         del job_id
         raise RuntimeError("input_conflict secret=private-command")
 
-    authority.get_exact_execution_input = exploding_exact  # type: ignore[method-assign]
+    authority.get_exact_execution_input = exploding_exact
     result = BuildWorker(authority, None, artifact_store=store).run_job(
         authority.row.job_id, repo_path=repo, spec_name="test-build"
     )
@@ -1575,12 +1573,12 @@ def test_terminal_refusal_commit_failure_is_private_and_stable(
         del job_id
         raise RuntimeError("input_conflict argv=private-command path=/secret")
 
-    def exploding_commit(*args: object, **kwargs: object) -> object:
+    def exploding_commit(*args: Any, **kwargs: Any) -> object:
         del args, kwargs
         raise RuntimeError("commit failed command=private-command path=/secret")
 
-    authority.get_exact_execution_input = exploding_exact  # type: ignore[method-assign]
-    authority.commit = exploding_commit  # type: ignore[method-assign]
+    authority.get_exact_execution_input = exploding_exact
+    authority.commit = exploding_commit
     result = BuildWorker(authority, None, artifact_store=store).run_job(
         authority.row.job_id, repo_path=repo, spec_name="test-build"
     )
@@ -1601,7 +1599,7 @@ def test_worker_marker_exception_refuses_before_authority_state_access(
     def exploding_marker() -> bool:
         raise RuntimeError("copied public claim is not authority")
 
-    authority.execution_input_authority_available = exploding_marker  # type: ignore[method-assign]
+    authority.execution_input_authority_available = exploding_marker
     result = BuildWorker(authority, None, artifact_store=store).run_job(
         authority.row.job_id, repo_path=repo, spec_name="test-build"
     )
@@ -1617,13 +1615,13 @@ def test_worker_does_not_fail_after_success_commit_response_is_lost(
     repo, authority, scheduler = _worker_fixture(tmp_path, store)
     original_commit = authority.commit
 
-    def commit_then_lose_response(job_id: str, claim: object, **kwargs: object) -> str:
+    def commit_then_lose_response(job_id: str, claim: object, **kwargs: Any) -> str:
         result = original_commit(job_id, claim, **kwargs)
         if kwargs.get("outcome") == "succeeded":
             raise RuntimeError("success response lost after durable commit")
         return result
 
-    authority.commit = commit_then_lose_response  # type: ignore[method-assign]
+    authority.commit = commit_then_lose_response
     result = BuildWorker(authority, scheduler, artifact_store=store).run_job(
         authority.row.job_id, repo_path=repo, spec_name="test-build"
     )
@@ -1650,20 +1648,20 @@ def test_deferred_admission_stays_retryable_without_terminalizing_work_item(
                 reason="capacity is temporarily unavailable",
             )
 
-        def release(self, reservation_id: str, **kwargs: object) -> bool:
+        def release(self, reservation_id: str, **kwargs: Any) -> bool:
             del reservation_id, kwargs
             raise AssertionError("deferred admission must not release a reservation")
 
     class NeverExecutor:
-        def run(self, *args: object, **kwargs: object) -> object:
+        def run(self, *args: Any, **kwargs: Any) -> object:
             del args, kwargs
             raise AssertionError("deferred admission must precede execution")
 
     result = BuildWorker(
         authority,
-        DeferredScheduler(),  # type: ignore[arg-type]
+        cast("Any", DeferredScheduler()),
         artifact_store=store,
-        executor=NeverExecutor(),  # type: ignore[arg-type]
+        executor=cast("Any", NeverExecutor()),
     ).run_job(authority.row.job_id, repo_path=repo, spec_name="test-build")
     assert result["deferred"] is True
     assert result["retryable"] is True
@@ -1689,13 +1687,13 @@ def test_stale_fence_admission_is_not_retryable_on_the_same_claim(
                 reason="claim fence is no longer current",
             )
 
-        def release(self, reservation_id: str, **kwargs: object) -> bool:
+        def release(self, reservation_id: str, **kwargs: Any) -> bool:
             del reservation_id, kwargs
             raise AssertionError("stale-fence admission must not release a reservation")
 
     result = BuildWorker(
         authority,
-        StaleFenceScheduler(),  # type: ignore[arg-type]
+        cast("Any", StaleFenceScheduler()),
         artifact_store=store,
     ).run_job(authority.row.job_id, repo_path=repo, spec_name="test-build")
     assert result["refusal_code"] == "typed_execution_payload_authority_unavailable"
@@ -1712,12 +1710,12 @@ def test_worker_rejects_claim_for_another_job_or_work_item(
     repo, authority, _scheduler = _worker_fixture(tmp_path, store)
     original_claim = authority.claim
 
-    def wrong_claim(job_id: str, *, token: str) -> dict[str, object]:
+    def wrong_claim(job_id: str, *, token: str) -> dict[str, Any]:
         claimed = original_claim(job_id, token=token)
         claimed["job_id"] = "job-not-authorized"
         return claimed
 
-    authority.claim = wrong_claim  # type: ignore[method-assign]
+    authority.claim = wrong_claim
     with pytest.raises(BuildWorkerError, match="claim job identity"):
         BuildWorker(authority, None, artifact_store=store).run_job(
             authority.row.job_id, repo_path=repo, spec_name="test-build"
@@ -1782,20 +1780,20 @@ def test_disk_admission_refusal_happens_before_executor_process(
                 reason_code=SimpleNamespace(value="disk_pressure"),
             )
 
-        def release(self, reservation_id: str, **kwargs: object) -> bool:
+        def release(self, reservation_id: str, **kwargs: Any) -> bool:
             del reservation_id, kwargs
             raise AssertionError("a refused admission must not reserve or release")
 
     class NeverExecutor:
-        def run(self, *args: object, **kwargs: object) -> object:
+        def run(self, *args: Any, **kwargs: Any) -> object:
             del args, kwargs
             raise AssertionError("executor must not run after disk refusal")
 
     result = BuildWorker(
         authority,
-        RefusingScheduler(),  # type: ignore[arg-type]
+        cast("Any", RefusingScheduler()),
         artifact_store=store,
-        executor=NeverExecutor(),  # type: ignore[arg-type]
+        executor=cast("Any", NeverExecutor()),
     ).run_job(authority.row.job_id, repo_path=repo, spec_name="test-build")
     assert result["state"] == "failed"
     assert authority.commits[-1]["outcome"] == "failed"
@@ -1820,7 +1818,7 @@ def test_gc_protects_live_pinned_waited_and_running_keys(tmp_path: Path) -> None
         result = store.garbage_collect(
             keep_recent=0,
             max_age_days=0,
-            authority_probe=lambda _key, _manifest: True,  # type: ignore[arg-type, return-value]
+            authority_probe=cast("Any", lambda _key, _manifest: True),
             **extra_kwargs,
         )
         assert key in result["kept"]
@@ -1847,7 +1845,7 @@ def test_gc_requires_exact_authority_proof_before_reclaiming(tmp_path: Path) -> 
     wrong = store.garbage_collect(
         keep_recent=0,
         max_age_days=0,
-        authority_probe=lambda _key, _manifest: True,  # type: ignore[arg-type, return-value]
+        authority_probe=cast("Any", lambda _key, _manifest: True),
     )
     assert "v2:gc-exact" in wrong["kept"]
     exact = store.garbage_collect(
@@ -1915,9 +1913,9 @@ def test_legacy_compatibility_artifacts_reject_symlinks_and_bound_gc(
         name="legacy", command=("true",), workdir="out", artifacts=("*.txt",)
     )
     with pytest.raises(bq.BuildQueueError, match="symlink"):
-        bq._publish_artifacts(tree, spec, "v1:legacy", tree)  # noqa: SLF001
+        bq._publish_artifacts(tree, spec, "v1:legacy", tree)
 
-    root = bq._artifact_root(tree)  # noqa: SLF001
+    root = bq._artifact_root(tree)
     (root / pfs.cache_entry_name("v1:one")).mkdir(parents=True, exist_ok=True)
     (root / pfs.cache_entry_name("v1:two")).mkdir(parents=True, exist_ok=True)
     monkeypatch.setattr(bq, "_MAX_LEGACY_SCAN_ENTRIES", 1)

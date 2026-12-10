@@ -267,9 +267,7 @@ def test_safe_commit_stages_only_the_reviewed_paths(tmp_path: Path) -> None:
 
     assert result["status"] == "success"
     assert result["staged_paths"] == ["tracked.txt"]
-    committed = _git(
-        ["show", "--format=", "--name-only", "HEAD"], repo
-    ).stdout.split()
+    committed = _git(["show", "--format=", "--name-only", "HEAD"], repo).stdout.split()
     assert committed == ["tracked.txt"]
     status = _git(["status", "--porcelain"], repo).stdout
     assert "?? unreviewed.txt" in status

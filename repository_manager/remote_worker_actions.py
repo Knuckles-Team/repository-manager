@@ -39,6 +39,7 @@ optional ``tunnel-manager`` dependency is absent -- see
 from __future__ import annotations
 
 import base64
+import importlib
 import posixpath
 from collections.abc import Callable
 from pathlib import Path
@@ -125,7 +126,7 @@ class _UnavailableInventoryResolver:
     def resolve(self, alias: str, actor: object) -> Any:
         del alias, actor
         try:
-            import tunnel_manager  # noqa: F401
+            importlib.import_module("tunnel_manager")
         except ImportError as exc:
             raise RemoteExecutionUnavailableError(
                 "remote worker entitlement recheck requires the optional "

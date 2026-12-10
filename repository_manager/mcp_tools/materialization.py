@@ -24,8 +24,12 @@ from scion_sdk.mcp.concurrency import run_blocking
 
 from repository_manager.mcp_tools.context import McpToolContext
 
-_WRITE = ToolAnnotations(
-    read_only_hint=False, destructive_hint=False, idempotent_hint=True
+_WRITE = ToolAnnotations.model_validate(
+    {
+        "readOnlyHint": False,
+        "destructiveHint": False,
+        "idempotentHint": True,
+    }
 )
 
 #: An injected factory returning the caller's pre-composed service.

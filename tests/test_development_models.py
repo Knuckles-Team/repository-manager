@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from tests.portable_paths import native_abs
-
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -56,6 +54,7 @@ from repository_manager.development import (
     require_legal_transition,
     serialize_contract,
 )
+from tests.portable_paths import native_abs
 
 SHA0 = "0" * 40
 SHA1 = "1" * 40

@@ -20,7 +20,9 @@ import pytest
 from fastmcp import Client, FastMCP
 from scion_sdk.repository import accept_index_page
 
-from repository_manager.mcp_tools.repository_index import register_repository_index_tools
+from repository_manager.mcp_tools.repository_index import (
+    register_repository_index_tools,
+)
 
 pytestmark = pytest.mark.spec("CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R002")
 

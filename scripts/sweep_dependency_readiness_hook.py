@@ -11,11 +11,11 @@ from __future__ import annotations
 
 import argparse
 import difflib
-import re
 import os
-import tempfile
+import re
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,7 +24,7 @@ import yaml
 HOOK_ID = "dependency-readiness"
 PIPELINES = "https://github.com/Knuckles-Team/pipelines"
 LEGACY_ENTRY = "bash -c 'uv run --with repository-manager python -m repository_manager.dependency_readiness .'"
-LOCATOR_ENTRY = '''bash -c 'P=""; d="$PWD"; while [ "$d" != "/" ]; do [ -d "$d/agent-packages/agents/repository-manager" ] && { P="$d/agent-packages/agents/repository-manager"; break; }; d=$(dirname "$d"); done; [ -n "$P" ] || P=repository-manager; uv run --no-project --python 3.12 --prerelease=allow --with "$P" python -m repository_manager.dependency_readiness .' '''.rstrip()
+LOCATOR_ENTRY = """bash -c 'P=""; d="$PWD"; while [ "$d" != "/" ]; do [ -d "$d/agent-packages/agents/repository-manager" ] && { P="$d/agent-packages/agents/repository-manager"; break; }; d=$(dirname "$d"); done; [ -n "$P" ] || P=repository-manager; uv run --no-project --python 3.12 --prerelease=allow --with "$P" python -m repository_manager.dependency_readiness .' """.rstrip()
 LEGACY_NAMES = {
     "Dependency readiness — every declared intra-fleet constraint is installable",
     "RELEASE dependency readiness — every declared intra-fleet constraint is installable",
@@ -59,7 +59,9 @@ def _validate_nodes(node: yaml.Node) -> None:
 
 
 def _parse(content: str) -> tuple[dict, yaml.SequenceNode]:
-    if any(isinstance(t, (yaml.AliasToken, yaml.AnchorToken)) for t in yaml.scan(content)):
+    if any(
+        isinstance(t, (yaml.AliasToken, yaml.AnchorToken)) for t in yaml.scan(content)
+    ):
         raise ValueError("aliases/anchors need manual review")
     node = yaml.compose(content)
     _validate_nodes(node)
@@ -90,7 +92,15 @@ def _last_line(node: yaml.Node) -> int:
 
 
 def _legacy(hook: dict) -> bool:
-    expected = {"id", "name", "entry", "language", "pass_filenames", "always_run", "stages"}
+    expected = {
+        "id",
+        "name",
+        "entry",
+        "language",
+        "pass_filenames",
+        "always_run",
+        "stages",
+    }
     return (
         set(hook) == expected
         and hook["name"] in LEGACY_NAMES
@@ -98,12 +108,14 @@ def _legacy(hook: dict) -> bool:
         and hook["language"] == "system"
         and hook["pass_filenames"] is False
         and hook["always_run"] is True
-        and hook["stages"] in (["manual"], ["pre-push"], ["manual", "pre-push"], ["pre-push", "manual"])
+        and hook["stages"]
+        in (["manual"], ["pre-push"], ["manual", "pre-push"], ["pre-push", "manual"])
     )
 
 
-def _legacy_span(repo: dict, repo_node: yaml.MappingNode, j: int,
-                 lines: list[str]) -> tuple[int, int]:
+def _legacy_span(
+    repo: dict, repo_node: yaml.MappingNode, j: int, lines: list[str]
+) -> tuple[int, int]:
     hooks = _fields(repo_node)["hooks"]
     if not isinstance(hooks, yaml.SequenceNode):
         raise ValueError("hooks must be a sequence")
@@ -120,31 +132,41 @@ def _legacy_span(repo: dict, repo_node: yaml.MappingNode, j: int,
     return span
 
 
-def _select_removal(data: dict, repos: yaml.SequenceNode, matches: list,
-                    lines: list[str], ref: str) -> tuple[str, tuple[int, int]]:
+def _select_removal(
+    data: dict, repos: yaml.SequenceNode, matches: list, lines: list[str], ref: str
+) -> tuple[str, tuple[int, int]]:
     end = _last_line(repos)
     if not matches:
         return "added-central", (end, end)
     i, j = matches[0]
     repo = data["repos"][i]
     hook = repo["hooks"][j]
-    if repo.get("repo") == PIPELINES and repo.get("rev") == ref and hook == {"id": HOOK_ID}:
+    if (
+        repo.get("repo") == PIPELINES
+        and repo.get("rev") == ref
+        and hook == {"id": HOOK_ID}
+    ):
         return "already-central", (end, end)
     if repo.get("repo") != "local" or not _legacy(hook):
         return "review-required-custom", (end, end)
     return "reconciled", _legacy_span(repo, repos.value[i], j, lines)
 
 
-def _render(content: str, repos: yaml.SequenceNode, ref: str,
-            remove: tuple[int, int]) -> str:
+def _render(
+    content: str, repos: yaml.SequenceNode, ref: str, remove: tuple[int, int]
+) -> str:
     lines = content.splitlines(keepends=True)
     insert = _last_line(repos)
     indent = " " * repos.start_mark.column
-    block = [f"{indent}- repo: {PIPELINES}\n", f"{indent}  rev: {ref}\n",
-             f"{indent}  hooks:\n", f"{indent}  - id: {HOOK_ID}\n"]
+    block = [
+        f"{indent}- repo: {PIPELINES}\n",
+        f"{indent}  rev: {ref}\n",
+        f"{indent}  hooks:\n",
+        f"{indent}  - id: {HOOK_ID}\n",
+    ]
     if "\r\n" in content:
         block = [line.replace("\n", "\r\n") for line in block]
-    before = lines[:remove[0]] + lines[remove[1]:insert]
+    before = lines[: remove[0]] + lines[remove[1] : insert]
     if before and not before[-1].endswith("\n"):
         before[-1] += "\n"
     updated = "".join(before + block + lines[insert:])
@@ -154,11 +176,17 @@ def _render(content: str, repos: yaml.SequenceNode, ref: str,
 
 def _replacement(content: str, pipelines_ref: str) -> tuple[str, str]:
     data, repos = _parse(content)
-    matches = [(i, j) for i, repo in enumerate(data["repos"])
-               for j, hook in enumerate(repo["hooks"]) if hook.get("id") == HOOK_ID]
+    matches = [
+        (i, j)
+        for i, repo in enumerate(data["repos"])
+        for j, hook in enumerate(repo["hooks"])
+        if hook.get("id") == HOOK_ID
+    ]
     if len(matches) > 1:
         return "review-required-duplicate", content
-    action, remove = _select_removal(data, repos, matches, content.splitlines(True), pipelines_ref)
+    action, remove = _select_removal(
+        data, repos, matches, content.splitlines(True), pipelines_ref
+    )
     if action not in {"added-central", "reconciled"}:
         return action, content
     return action, _render(content, repos, pipelines_ref, remove)
@@ -173,8 +201,13 @@ def _read_config(filepath: Path) -> str | None:
         return stream.read()
 
 
-def plan_or_apply(filepath: Path, *, apply: bool, pipelines_ref: str,
-                  publishers_reviewed: bool = False) -> SweepResult:
+def plan_or_apply(
+    filepath: Path,
+    *,
+    apply: bool,
+    pipelines_ref: str,
+    publishers_reviewed: bool = False,
+) -> SweepResult:
     """Preserve unrecognized entries; mutate only after explicit publisher audit."""
     if not re.fullmatch(r"[0-9a-f]{40}", pipelines_ref):
         raise ValueError("pipelines-ref must be a full immutable commit SHA")
@@ -185,8 +218,14 @@ def plan_or_apply(filepath: Path, *, apply: bool, pipelines_ref: str,
         action, updated = _replacement(content, pipelines_ref)
     except (ValueError, KeyError, TypeError, AttributeError, yaml.YAMLError):
         return SweepResult(str(filepath), "review-required-invalid")
-    diff = "".join(difflib.unified_diff(content.splitlines(True), updated.splitlines(True),
-                                        fromfile=str(filepath), tofile=str(filepath)))
+    diff = "".join(
+        difflib.unified_diff(
+            content.splitlines(True),
+            updated.splitlines(True),
+            fromfile=str(filepath),
+            tofile=str(filepath),
+        )
+    )
     if not diff:
         return SweepResult(str(filepath), action)
     if apply and not publishers_reviewed:
@@ -198,8 +237,9 @@ def plan_or_apply(filepath: Path, *, apply: bool, pipelines_ref: str,
 
 def _write_atomic(path: Path, expected: str, updated: str) -> None:
     """Keep mode and refuse to overwrite a configuration edited since planning."""
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="",
-                                     dir=path.parent, delete=False) as stream:
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", newline="", dir=path.parent, delete=False
+    ) as stream:
         temporary = Path(stream.name)
         stream.write(updated)
     try:
@@ -212,21 +252,35 @@ def _write_atomic(path: Path, expected: str, updated: str) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def sweep(root: Path, *, apply: bool, pipelines_ref: str,
-          publishers_reviewed: bool = False) -> list[SweepResult]:
+def sweep(
+    root: Path, *, apply: bool, pipelines_ref: str, publishers_reviewed: bool = False
+) -> list[SweepResult]:
     """Plan or apply changes to existing fleet configs, never Git internals."""
-    return [plan_or_apply(p, apply=apply, pipelines_ref=pipelines_ref,
-                          publishers_reviewed=publishers_reviewed)
-            for p in sorted(root.rglob(".pre-commit-config.yaml")) if ".git" not in p.parts]
+    return [
+        plan_or_apply(
+            p,
+            apply=apply,
+            pipelines_ref=pipelines_ref,
+            publishers_reviewed=publishers_reviewed,
+        )
+        for p in sorted(root.rglob(".pre-commit-config.yaml"))
+        if ".git" not in p.parts
+    ]
 
 
 def validate_contract(checkout: Path, ref: str) -> None:
     """Read the immutable catalogue from Git, never from a dirty working tree."""
     if not re.fullmatch(r"[0-9a-f]{40}", ref):
         raise ValueError("pipelines-ref must be a full immutable commit SHA")
-    raw = subprocess.check_output(["git", "-C", str(checkout), "show", f"{ref}:.pre-commit-hooks.yaml"], text=True)
+    raw = subprocess.check_output(
+        ["git", "-C", str(checkout), "show", f"{ref}:.pre-commit-hooks.yaml"], text=True
+    )
     hooks = [h for h in yaml.safe_load(raw) if h["id"] == HOOK_ID]
-    if len(hooks) != 1 or hooks[0].get("stages") != ["manual"] or hooks[0].get("entry") != "pipelines-hook dependency-readiness":
+    if (
+        len(hooks) != 1
+        or hooks[0].get("stages") != ["manual"]
+        or hooks[0].get("entry") != "pipelines-hook dependency-readiness"
+    ):
         raise ValueError("pinned catalogue does not own the manual release hook")
 
 
@@ -236,19 +290,28 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--pipelines-ref", required=True)
     parser.add_argument("--pipelines-checkout", required=True, type=Path)
-    parser.add_argument("--publishers-reviewed", action="store_true",
-                        help="all publication paths audited at immutable guarded refs")
+    parser.add_argument(
+        "--publishers-reviewed",
+        action="store_true",
+        help="all publication paths audited at immutable guarded refs",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     validate_contract(args.pipelines_checkout, args.pipelines_ref)
-    results = sweep(args.root, apply=args.apply, pipelines_ref=args.pipelines_ref,
-                    publishers_reviewed=args.publishers_reviewed)
+    results = sweep(
+        args.root,
+        apply=args.apply,
+        pipelines_ref=args.pipelines_ref,
+        publishers_reviewed=args.publishers_reviewed,
+    )
     for result in results:
         print(f"[{result.action}] {result.path}")
         print(result.diff, end="")
-    return int(any(r.action.startswith(("blocked-", "review-required-")) for r in results))
+    return int(
+        any(r.action.startswith(("blocked-", "review-required-")) for r in results)
+    )
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ from __future__ import annotations
 import contextlib
 import ctypes
 import ctypes.util
+import importlib
 import os
 import shutil
 import subprocess
@@ -21,11 +22,13 @@ import sys
 import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from typing import Any
 
+fcntl: Any
 try:
-    import fcntl
+    fcntl = importlib.import_module("fcntl")
 except ImportError:  # Windows has no ioctl; the probe then answers "no".
-    fcntl = None  # type: ignore[assignment]
+    fcntl = None
 
 DEFAULT_SEED_ARTIFACTS = ("target", "node_modules")
 # Virtual environments embed the absolute path of the tree that created them

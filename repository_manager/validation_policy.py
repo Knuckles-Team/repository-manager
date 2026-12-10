@@ -20,7 +20,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from repository_manager.config_schema import (
     ConfigSchemaError,
@@ -79,7 +79,7 @@ def _tuple_strings(value: object, field_name: str) -> tuple[str, ...]:
     if isinstance(value, (str, bytes, bytearray)):
         raise ValidationPolicyError(f"{field_name} must be a sequence of strings")
     try:
-        values: tuple[object, ...] = tuple(value)  # type: ignore[arg-type]
+        values: tuple[object, ...] = tuple(cast("Iterable[object]", value))
     except TypeError as exc:
         raise ValidationPolicyError(
             f"{field_name} must be a sequence of strings"

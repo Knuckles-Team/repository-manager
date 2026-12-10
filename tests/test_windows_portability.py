@@ -13,6 +13,7 @@ import subprocess
 import sys
 import types
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -138,7 +139,7 @@ def test_emulated_open_rejects_symlink_component(tmp_path: Path) -> None:
     link = tmp_path / "link"
     try:
         link.symlink_to(real, target_is_directory=True)
-    except (OSError, NotImplementedError):  # pragma: no cover - host lacks symlinks
+    except (OSError, NotImplementedError):  # host lacks symlinks
         pytest.skip("symlinks unavailable on this host")
     with pytest.raises(OperationBoundaryError):
         open_directory(link / "child")
@@ -225,7 +226,7 @@ class _Proc:
 @pytest.mark.usefixtures("windows")
 def test_windows_graceful_stop_terminates() -> None:
     proc = _Proc()
-    pfs.terminate_process_group(proc)  # type: ignore[arg-type]
+    pfs.terminate_process_group(cast("Any", proc))
     assert proc.calls == ["terminate"]
 
 
@@ -241,7 +242,7 @@ def test_windows_forced_stop_kills_tree_with_taskkill(
 
     monkeypatch.setattr(pfs.subprocess, "run", fake_run)
     proc = _Proc()
-    pfs.terminate_process_group(proc, force=True)  # type: ignore[arg-type]
+    pfs.terminate_process_group(cast("Any", proc), force=True)
     assert seen == [["taskkill", "/T", "/F", "/PID", "4242"]]
     assert proc.calls == []
 
@@ -256,14 +257,14 @@ def test_windows_forced_stop_falls_back_to_kill_when_taskkill_fails(
         lambda argv, **_kw: subprocess.CompletedProcess(argv, 128),
     )
     proc = _Proc()
-    pfs.terminate_process_group(proc, force=True)  # type: ignore[arg-type]
+    pfs.terminate_process_group(cast("Any", proc), force=True)
     assert proc.calls == ["kill"]
 
 
 @pytest.mark.usefixtures("windows")
 def test_windows_stop_of_exited_process_is_a_noop() -> None:
     proc = _Proc(running=False)
-    pfs.terminate_process_group(proc, force=True)  # type: ignore[arg-type]
+    pfs.terminate_process_group(cast("Any", proc), force=True)
     assert proc.calls == []
 
 
@@ -277,13 +278,13 @@ def test_force_signal_without_sigkill(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_supervisor_spawn_and_signal_on_windows(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    captured: dict[str, object] = {}
+    captured: dict[str, Any] = {}
 
-    def factory(argv: tuple[str, ...], **kwargs: object) -> _Proc:
+    def factory(argv: tuple[str, ...], **kwargs: Any) -> _Proc:
         captured.update(kwargs)
         return _Proc()
 
-    supervisor = ProcessSupervisor(popen_factory=factory)  # type: ignore[arg-type]
+    supervisor = ProcessSupervisor(popen_factory=cast("Any", factory))
     supervisor.spawn([sys.executable, "-V"], cwd=tmp_path, env={})
     assert "creationflags" in captured and "start_new_session" not in captured
     # No killpg on Windows: group signals map to terminate/kill on the process.
@@ -293,8 +294,8 @@ def test_supervisor_spawn_and_signal_on_windows(
     monkeypatch.setattr(
         pfs, "terminate_process_group", lambda _p, *, force=False: trees.append(force)
     )
-    supervisor._signal_group(proc, signal.SIGTERM)  # type: ignore[arg-type]
-    supervisor._signal_group(proc, pfs.force_signal())  # type: ignore[arg-type]
+    supervisor._signal_group(cast("Any", proc), signal.SIGTERM)
+    supervisor._signal_group(cast("Any", proc), pfs.force_signal())
     # Windows has no graceful group signal: both steps kill the whole tree.
     assert trees == [True, True]
 
@@ -309,8 +310,10 @@ def test_merge_queue_runner_without_procfs_uses_portable_stop(
     )
     proc = _Proc()
     observed: set[int] = set()
-    merge_queue_runner._signal_process_tree(proc, signal.SIGTERM, observed)  # type: ignore[arg-type]
-    merge_queue_runner._signal_process_tree(proc, pfs.force_signal(), observed)  # type: ignore[arg-type]
+    merge_queue_runner._signal_process_tree(cast("Any", proc), signal.SIGTERM, observed)
+    merge_queue_runner._signal_process_tree(
+        cast("Any", proc), pfs.force_signal(), observed
+    )
     assert stops == [False, True]
 
 
@@ -345,8 +348,8 @@ def test_dir_link_falls_back_to_junction_without_privilege(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     def denied(*_a: object, **_k: object) -> None:
-        err = OSError("privilege not held")
-        err.winerror = 1314  # type: ignore[attr-defined]
+        err: Any = OSError("privilege not held")
+        err.winerror = 1314
         raise err
 
     made: list[tuple[str, str]] = []
@@ -389,7 +392,7 @@ def test_replace_link_on_windows_removes_existing_link_first(
     link = tmp_path / "link"
     try:
         link.symlink_to(tmp_path / "old", target_is_directory=True)
-    except (OSError, NotImplementedError):  # pragma: no cover
+    except (OSError, NotImplementedError):
         pytest.skip("symlinks unavailable on this host")
     staged = tmp_path / "staged"
     staged.symlink_to(tmp_path / "new", target_is_directory=True)
@@ -437,7 +440,7 @@ def test_directory_fsync_is_noop_on_windows(
 
 
 def test_directory_fsync_flushes_on_posix(tmp_path: Path) -> None:
-    if pfs.is_windows():  # pragma: no cover
+    if pfs.is_windows():
         pytest.skip("posix only")
     pfs.fsync_directory_path(tmp_path)
     with pytest.raises(FileNotFoundError):
@@ -491,7 +494,7 @@ def test_stage_command_uses_comspec_on_windows(
         "echo hi",
         unit="u",
         workdir=tmp_path,
-        profile=None,  # type: ignore[arg-type]
+        profile=cast("Any", None),
         environ={},
         use_systemd=False,
     )
@@ -506,7 +509,7 @@ def test_stage_command_uses_bash_on_posix(
         "echo hi",
         unit="u",
         workdir=tmp_path,
-        profile=None,  # type: ignore[arg-type]
+        profile=cast("Any", None),
         environ={},
         use_systemd=False,
     )

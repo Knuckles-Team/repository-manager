@@ -250,7 +250,7 @@ def _recompute_current_build_inputs(
     tree: Path, spec_name: str, generation_id: str | None
 ) -> _CurrentBuildInputs:
     try:
-        current_head = bq._require_git(["rev-parse", "HEAD"], tree)  # noqa: SLF001
+        current_head = bq._require_git(["rev-parse", "HEAD"], tree)
         current_config = bq.load_config(tree)
         current_spec = current_config.spec(spec_name)
         current_repo_id = bq.stable_repository_id(bq.lane_scope(tree).main_tree)
@@ -260,8 +260,8 @@ def _recompute_current_build_inputs(
             repo_name=current_repo_id,
             generation_id=generation_id,
         )
-        current_config_digest = bq._config_digest(tree)  # noqa: SLF001
-        current_spec_digest = bq._spec_digest(current_spec)  # noqa: SLF001
+        current_config_digest = bq._config_digest(tree)
+        current_spec_digest = bq._spec_digest(current_spec)
     except Exception as exc:
         if isinstance(exc, BuildServiceError):
             raise
@@ -321,7 +321,7 @@ def _assert_spec_contract_unchanged(payload: Any, current: _CurrentBuildInputs) 
         raise BuildServiceError(
             "build submission feature set changed before durable submission"
         )
-    if payload.target_triple != bq._target_triple(current.spec):  # noqa: SLF001
+    if payload.target_triple != bq._target_triple(current.spec):
         raise BuildServiceError(
             "build submission target changed before durable submission"
         )
@@ -402,7 +402,7 @@ def _assert_tree_identity_unchanged(
             )
         return
     try:
-        submitted_tree_sha = bq._require_git(  # noqa: SLF001
+        submitted_tree_sha = bq._require_git(
             ["rev-parse", f"{current.head}^{{tree}}"], tree
         )
     except Exception as exc:
@@ -431,11 +431,11 @@ def _revalidate_head_and_key(
     as the inline version did.
     """
     try:
-        if bq._tree_is_dirty(tree):  # noqa: SLF001
+        if bq._tree_is_dirty(tree):
             raise BuildServiceError(
                 "build submission tree changed or became dirty before durable submission"
             )
-        base_sha = bq._require_git(["rev-parse", "HEAD"], tree)  # noqa: SLF001
+        base_sha = bq._require_git(["rev-parse", "HEAD"], tree)
     except Exception as exc:
         if isinstance(exc, BuildServiceError):
             raise
@@ -511,9 +511,7 @@ def _resolve_submission_tree_sha(
     if cacheable:
         return key.tree_sha, key.toolchain_fingerprint
     try:
-        tree_sha = bq._require_git(  # noqa: SLF001
-            ["rev-parse", f"{base_sha}^{{tree}}"], tree
-        )
+        tree_sha = bq._require_git(["rev-parse", f"{base_sha}^{{tree}}"], tree)
     except Exception as exc:
         raise BuildServiceError(
             "uncacheable build payload could not resolve submitted tree"
@@ -550,7 +548,7 @@ def _build_execution_descriptor(
             toolchain_digest=_toolchain_digest(inputs.toolchain_fingerprint),
             artifact_contract_digest=_artifact_contract_digest(inputs.spec),
             feature_set=" ".join(inputs.spec.command),
-            target_triple=bq._target_triple(inputs.spec),  # noqa: SLF001
+            target_triple=bq._target_triple(inputs.spec),
             cache_key_components=tuple(
                 sorted(
                     (
@@ -999,8 +997,8 @@ class BuildService:
         resource_payload = _build_resource_payload(spec)
         scope = bq.lane_scope(tree)
         repository_id = bq.stable_repository_id(scope.main_tree)
-        config_digest = bq._config_digest(tree)  # noqa: SLF001
-        spec_digest = bq._spec_digest(spec)  # noqa: SLF001
+        config_digest = bq._config_digest(tree)
+        spec_digest = bq._spec_digest(spec)
         tree_sha, toolchain_fingerprint = _resolve_submission_tree_sha(
             tree, base_sha, key, cacheable
         )
@@ -1067,7 +1065,7 @@ class BuildService:
             raise BuildServiceError(
                 "durable build request has no valid typed operation payload"
             ) from exc
-        if bq._tree_is_dirty(tree):  # noqa: SLF001
+        if bq._tree_is_dirty(tree):
             raise BuildServiceError(
                 "build submission tree changed or became dirty before durable submission"
             )

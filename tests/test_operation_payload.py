@@ -6,7 +6,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from pydantic import TypeAdapter, ValidationError
@@ -246,7 +246,7 @@ def test_fake_typed_input_conflict_and_tamper_fail_closed() -> None:
 
     tampered = _payload()
     tampered["feature_set"] = "tampered"
-    port.execution_inputs[submitted.job.job_id] = tampered  # type: ignore[assignment]
+    port.execution_inputs[submitted.job.job_id] = cast("Any", tampered)
     with pytest.raises(RepositoryJobServiceError) as exc_info:
         service.get_exact_execution_input(submitted.job.job_id, auth=_auth())
     assert exc_info.value.code == RepositoryJobServiceCode.INPUT_CONFLICT.value
@@ -410,14 +410,14 @@ def test_production_submit_and_exact_read_accept_foreign_au_model(monkeypatch) -
 
     class Authority:
         @staticmethod
-        def submit_repository_work_item(*_args: object, **kwargs: object) -> object:
+        def submit_repository_work_item(*_args: object, **kwargs: Any) -> object:
             calls["submit"] = kwargs
             return SimpleNamespace(
                 model_dump=lambda **_: {"job_id": job_id, "deduplicated": False}
             )
 
         @staticmethod
-        def get_repository_work_item(*_args: object, **kwargs: object) -> object:
+        def get_repository_work_item(*_args: object, **kwargs: Any) -> object:
             calls["get"] = kwargs
             return SimpleNamespace(model_dump=lambda **_: view_raw)
 

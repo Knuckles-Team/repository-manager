@@ -36,7 +36,7 @@ try:  # optional at import — only needed for the live (non-injected) path
     import httpx
 
     _HTTPX = True
-except ImportError:  # pragma: no cover - exercised only without httpx
+except ImportError:  # exercised only without httpx
     _HTTPX = False
 
 
