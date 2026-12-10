@@ -1,6 +1,7 @@
 # CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT — The connector serves its packaged content
 
 Component: Connector content and served tools
+Part: conn.infra.repository-manager — repository-manager
 
 Owner: repository-manager. Cross-repo IDs: `SCION-CONNECTOR-CONTROL-R071`, `SCION-CONNECTOR-CONTROL-R073`, `SCION-SOURCE-INGEST-R004.15`, `SCION-REPOSITORY-TRANSPORT-R001`, `SCION-REPOSITORY-TRANSPORT-R002`, `MEDULLA-SDLC-R012`, `MEDULLA-SCM-R004`.
 

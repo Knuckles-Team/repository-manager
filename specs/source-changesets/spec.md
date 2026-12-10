@@ -1,6 +1,7 @@
 # RM-SCM — Git import, export and mirror sync for engine changesets
 
 Component: Source control
+Part: conn.infra.repository-manager — repository-manager
 
 Owner: repository-manager. Cross-repo IDs: `MEDULLA-SCM-R010`, `ARBORA-OPS-R848`, `ARBORA-OPS-R851`, `SCION-SCM-R001`, `MERISTEM-SCM-R001`, `PIPE-GATES-R006`.
 

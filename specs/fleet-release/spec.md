@@ -1,6 +1,7 @@
 # RM-RELEASE — Dependency aware fleet release
 
 Component: Fleet release
+Part: conn.infra.repository-manager — repository-manager
 
 **Owner:** repository-manager. See [requirements.md](requirements.md) for the definition of every requirement ID.
 

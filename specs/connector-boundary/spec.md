@@ -1,6 +1,7 @@
 # RM-CONNECTOR — Repository-manager connector boundary migration
 
 Component: Connector boundary
+Part: conn.infra.repository-manager — repository-manager
 
 **Owner:** repository-manager for its own connector and package imports. See [requirements.md](requirements.md) for the definition of every requirement ID. This is the repository-manager slice of a broader connector migration across the fleet; the local contract is complete here.
 
