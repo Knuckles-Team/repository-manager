@@ -21,6 +21,7 @@ from typing import Iterator
 import pytest
 
 from repository_manager import merge_queue as mq
+from repository_manager.governance import lanes
 from repository_manager.lane_registry import FakeDurableLaneAuthority, LaneRegistry
 from tests.portable_paths import SHELL, sh_arg
 from tests.test_merge_queue import FakeGit
@@ -62,7 +63,8 @@ def _authorized_test_lane_registry(
 ) -> Iterator[LaneRegistry]:
     """Authorize every throwaway checkout, exactly as test_merge_queue does."""
     global _REGISTRY
-    monkeypatch.setenv("AU_LANE_TEMP_ROOT", str(tmp_path / "lanes"))
+    lanes_root = (tmp_path / "lanes").resolve()
+    monkeypatch.setattr(lanes, "_configured_lane_temp_root", lambda: lanes_root)
     registry = LaneRegistry(":memory:", authority=FakeDurableLaneAuthority())
     monkeypatch.setattr(mq, "_default_lane_registry", lambda: registry)
     _REGISTRY = registry
