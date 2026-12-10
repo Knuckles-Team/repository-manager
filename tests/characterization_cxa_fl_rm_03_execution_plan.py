@@ -39,7 +39,7 @@ from __future__ import annotations
 
 import subprocess
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import pytest
 
@@ -93,7 +93,7 @@ class _TypedJobService:
         self.port = FakeRepositoryJobPort()
         self.service = RepositoryJobService(self.port)
 
-    def submit(self, *args: object, **kwargs: object) -> object:
+    def submit(self, *args: Any, **kwargs: Any) -> object:
         return self.service.submit(*args, **kwargs)
 
     def exact(self, job_id: str, *, owner_id: str = "repository-manager") -> object:

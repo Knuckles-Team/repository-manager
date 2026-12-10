@@ -17,7 +17,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Iterable, Mapping, MutableSequence
+from collections.abc import Iterable, Iterator, Mapping, MutableSequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import PurePosixPath
@@ -189,7 +189,7 @@ def _safe_next(iterator: object, field_name: str) -> tuple[object, bool]:
     """Read one item with privacy-safe failures; returns ``(item, exhausted)``."""
 
     try:
-        return next(iterator), False
+        return next(cast("Iterator[object]", iterator)), False
     except StopIteration:
         return None, True
     except Exception:
@@ -203,7 +203,7 @@ def _bounded_sequence(
 
     _reject_unbounded_sequence_type(value, field_name)
     try:
-        iterator = iter(value)
+        iterator = iter(cast("Iterable[object]", value))
     except Exception:
         raise WorkspaceReleaseError(f"{field_name} items could not be read") from None
 
@@ -353,7 +353,10 @@ class Version:
 
         match = _VERSION.fullmatch(self.value)
         assert match is not None
-        return tuple(int(match.group(part)) for part in ("major", "minor", "patch"))
+        major, minor, patch = (
+            int(match.group(part)) for part in ("major", "minor", "patch")
+        )
+        return major, minor, patch
 
     def __str__(self) -> str:
         return self.value

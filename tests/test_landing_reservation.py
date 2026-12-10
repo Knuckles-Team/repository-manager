@@ -457,7 +457,7 @@ def _production_snapshot(
         opaque_reference="opaque-backend-token-that-must-not-be-logged",
         correlation_digest=DIGEST,
     )
-    fields: dict[str, object] = {
+    fields: dict[str, Any] = {
         "reservation_id": "reservation:test",
         "request_digest": request.digest(),
         "resolved_repository_digest": resolved.digest(),
@@ -561,11 +561,11 @@ def test_no_python_backend_or_authority_injection_is_accepted() -> None:
 
     noop = NoopAuthority()
     with pytest.raises(TypeError):
-        landing.create_landing_authority(noop)
+        cast("Any", landing.create_landing_authority)(noop)
     with pytest.raises(TypeError):
-        LandingReservationController(noop)
+        cast("Any", LandingReservationController)(noop)
     with pytest.raises(TypeError):
-        landing.reserve_landing(_request(), authority=noop)
+        cast("Any", landing.reserve_landing)(_request(), authority=noop)
     assert noop.calls == 0
     assert not hasattr(landing, "_AUTHORITY_SEAL")
     assert not hasattr(landing, "_create_test_authority")
@@ -910,7 +910,7 @@ def test_production_refusal_has_no_mutation_or_provider_effect() -> None:
         def __getattribute__(self, _name: str) -> object:
             raise AssertionError("hostile request must not reach provider")
 
-    result = landing.reserve_landing(HostileRequest())
+    result = landing.reserve_landing(cast("Any", HostileRequest()))
     assert result.code is LandingReservationRefusalCode.REQUEST_INVALID
     result = landing.reserve_landing(_request())
     assert result.code is LandingReservationRefusalCode.AUTHORITY_UNAVAILABLE

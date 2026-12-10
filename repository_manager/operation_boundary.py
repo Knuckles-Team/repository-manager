@@ -54,7 +54,7 @@ def _host_autocrlf() -> str | None:
         value: str | None = None
         try:
             probe = subprocess.run(  # fixed argv, no shell
-                ["git", "config", "--get", "core.autocrlf"],
+                [shutil.which("git") or "git", "config", "--get", "core.autocrlf"],
                 capture_output=True,
                 text=True,
                 check=False,

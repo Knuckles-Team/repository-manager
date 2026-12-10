@@ -81,7 +81,13 @@ def init_repo(path: Path) -> Path:
     return path
 
 
-def commit(repo: Path, message: str, *, author: tuple[str, str] = AUTHOR_A, filename: str = "file.txt") -> str:
+def commit(
+    repo: Path,
+    message: str,
+    *,
+    author: tuple[str, str] = AUTHOR_A,
+    filename: str = "file.txt",
+) -> str:
     name, email = author
     (repo / filename).write_text(f"{message}\n")
     run_git(repo, "add", "-A")

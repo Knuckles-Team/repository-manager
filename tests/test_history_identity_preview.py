@@ -24,7 +24,9 @@ def _allowlist_path(tmp_path):
         json.dumps(
             {
                 "version": "1",
-                "identities": [{"name": "Canonical A", "email": "canonical-a@example.test"}],
+                "identities": [
+                    {"name": "Canonical A", "email": "canonical-a@example.test"}
+                ],
             }
         )
     )
@@ -35,7 +37,9 @@ def _policy_mapping_author_a(tmp_path) -> IdentityPolicy:
     old_a = Identity(name=AUTHOR_A[0], email=AUTHOR_A[1])
     canonical = Identity(name="Canonical A", email="canonical-a@example.test")
     return build_policy(
-        version="1", aliases=((old_a, canonical),), allowlist_path=_allowlist_path(tmp_path)
+        version="1",
+        aliases=((old_a, canonical),),
+        allowlist_path=_allowlist_path(tmp_path),
     )
 
 
@@ -83,7 +87,9 @@ def test_generate_preview_surfaces_collision_warning_for_unmapped_identity(tmp_p
     assert any(AUTHOR_B[1] in warning for warning in preview.collision_warnings)
 
 
-def test_generate_preview_folds_policy_digest_and_is_sensitive_to_policy_change(tmp_path):
+def test_generate_preview_folds_policy_digest_and_is_sensitive_to_policy_change(
+    tmp_path,
+):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init", author=AUTHOR_A)
     discovery = discover(repo)

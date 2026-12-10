@@ -83,10 +83,6 @@ def test_authorized_target_model_has_no_credential_or_host_fields() -> None:
     public target/result surface (C-09): only ``kind``/``alias``/labels.
     """
 
-    pytest.importorskip(
-        "tunnel_manager.remote_execution",
-        reason="optional dependency, see remote_execution/README.md",
-    )
     from tunnel_manager.remote_execution import AuthorizedTarget
 
     fields = set(AuthorizedTarget.model_fields)
@@ -117,10 +113,6 @@ def test_authorized_target_model_has_no_credential_or_host_fields() -> None:
 
 
 def test_remote_command_request_forbids_extra_caller_supplied_fields() -> None:
-    pytest.importorskip(
-        "tunnel_manager.remote_execution",
-        reason="optional dependency, see remote_execution/README.md",
-    )
     from tunnel_manager.remote_execution import RemoteCommandRequest
 
     with pytest.raises(ValidationError):
@@ -139,10 +131,6 @@ def test_execution_result_stdout_stderr_never_carry_a_raw_hostname_or_password(
     redacted, per RMDD-14) TM result tail carried.
     """
 
-    pytest.importorskip(
-        "tunnel_manager.remote_execution",
-        reason="optional dependency, see remote_execution/README.md",
-    )
     from tunnel_manager.remote_execution import AuthorizedTarget
 
     from repository_manager.development import ExecutionCommand

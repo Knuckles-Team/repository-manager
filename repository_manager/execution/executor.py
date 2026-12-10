@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from repository_manager.development import (
     ExecutionCommand,
@@ -413,7 +413,7 @@ class LocalExecutor:
             cleanup_ok=state.cleanup_ok,
         )
 
-    def execute(self, command: ExecutionCommand, **kwargs: object) -> ExecutionResult:
+    def execute(self, command: ExecutionCommand, **kwargs: Any) -> ExecutionResult:
         """Alias for adapters that use an imperative ``execute`` verb."""
 
         return self.run(command, **kwargs)
@@ -837,7 +837,7 @@ class LocalExecutor:
 
             def _drain(
                 stream_name: StreamName = stream_name,
-                stream: object = stream,
+                stream: Any = stream,
             ) -> None:
                 try:
                     while True:

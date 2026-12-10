@@ -6,7 +6,7 @@ import inspect
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
@@ -47,7 +47,7 @@ def _request(
     key: str = "job-1",
     operation: str = "build",
     created_dependencies: tuple[str, ...] = (),
-) -> dict[str, object]:
+) -> dict[str, Any]:
     return {
         "contract_version": "1",
         "request_id": f"request:{key}",
@@ -319,7 +319,7 @@ def test_public_invalid_inputs_keep_stable_service_codes() -> None:
     service, _ = _service()
 
     with pytest.raises(RepositoryJobServiceError) as submit_error:
-        service.submit(object(), auth=_auth(), now=NOW)
+        service.submit(cast("Any", object()), auth=_auth(), now=NOW)
     assert submit_error.value.code == RepositoryJobServiceCode.INVALID_REQUEST.value
 
     with pytest.raises(RepositoryJobServiceError) as get_error:
@@ -634,7 +634,7 @@ def test_production_list_consumes_one_raw_page_and_returns_scanned_cursor(
         _REPOSITORY_KINDS = ("repository.build",)
 
         @staticmethod
-        def _repository_rows(*_args: object, **kwargs: Any) -> list[dict[str, object]]:
+        def _repository_rows(*_args: object, **kwargs: Any) -> list[dict[str, Any]]:
             calls.append((int(kwargs["limit"]), kwargs["cursor"]))
             cursor = kwargs["cursor"]
             if cursor is None:
@@ -642,11 +642,11 @@ def test_production_list_consumes_one_raw_page_and_returns_scanned_cursor(
             return rows[1:]
 
         @staticmethod
-        def _view_from_row(row: dict[str, object]) -> SimpleNamespace:
+        def _view_from_row(row: dict[str, Any]) -> SimpleNamespace:
             return SimpleNamespace(model_dump=lambda **_: row)
 
         @staticmethod
-        def _row_cursor(row: dict[str, object]) -> tuple[float, str]:
+        def _row_cursor(row: dict[str, Any]) -> tuple[float, str]:
             return (float(str(row["created_at"])), str(row["work_item_id"]))
 
         @staticmethod
@@ -671,7 +671,7 @@ def test_production_list_consumes_one_raw_page_and_returns_scanned_cursor(
 def test_production_adapter_preserves_au_duplicate_conflict_code(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    submitted_kwargs: dict[str, object] = {}
+    submitted_kwargs: dict[str, Any] = {}
 
     class Authority:
         class RepositoryWorkItemConflict(ValueError):
@@ -681,7 +681,7 @@ def test_production_adapter_preserves_au_duplicate_conflict_code(
             pass
 
         @staticmethod
-        def submit_repository_work_item(*_args: object, **kwargs: object) -> None:
+        def submit_repository_work_item(*_args: object, **kwargs: Any) -> None:
             submitted_kwargs.update(kwargs)
             raise Authority.RepositoryWorkItemConflict("idempotency key conflict")
 
@@ -835,7 +835,7 @@ def test_production_get_passes_authenticated_owner_to_au(
 
     class Authority:
         @staticmethod
-        def get_repository_work_item(*_args: object, **kwargs: object) -> None:
+        def get_repository_work_item(*_args: object, **kwargs: Any) -> None:
             owner_id = kwargs.get("owner_id")
             calls.append(owner_id if isinstance(owner_id, str) else None)
             return None

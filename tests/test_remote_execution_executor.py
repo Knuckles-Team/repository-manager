@@ -16,18 +16,13 @@ handoff with the exact command used to make it available for this run.
 
 from __future__ import annotations
 
+import importlib
 import threading
 import time
 
 import pytest
 
-tunnel_manager = pytest.importorskip(
-    "tunnel_manager.remote_execution",
-    reason=(
-        "optional dependency: RMDD-14's tunnel_manager.remote_execution seam "
-        "is not installed in this environment (see remote_execution/README.md)"
-    ),
-)
+tunnel_manager = importlib.import_module("tunnel_manager.remote_execution")
 
 from tunnel_manager.remote_execution import (
     AuthorizedTarget,

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import FrozenInstanceError, replace
-from typing import cast
+from typing import Any, cast
 
 import pytest
 
@@ -314,7 +314,7 @@ def test_push_is_separate_and_requires_an_immutable_consent_reference() -> None:
 def test_frozen_plan_rejects_digest_and_nested_stage_tampering() -> None:
     plan = _plan()
     with pytest.raises(FrozenInstanceError):
-        plan.plan_digest = "0" * 64
+        cast("Any", plan).plan_digest = "0" * 64
     with pytest.raises(ReleasePlanError, match="plan digest"):
         replace(plan, plan_digest="0" * 64)
 
@@ -553,8 +553,8 @@ def test_sha_aliases_require_exact_explicit_builtin_scalars(
             graph,
             selection,
             version_plan,
-            source_sha=source_value,
-            base_sha=base_value,
+            source_sha=cast("Any", source_value),
+            base_sha=cast("Any", base_value),
             generation_id="generation:fixture",
         )
     assert captured.value.code is expected
@@ -573,7 +573,7 @@ def test_input_bundle_does_not_cross_substitute_sha_aliases() -> None:
                 selection,
                 version_plan,
                 generation_id="generation:fixture",
-                **kwargs,
+                **cast("Any", kwargs),
             )
         assert captured.value.code is expected
 
@@ -626,7 +626,7 @@ def test_consent_and_legacy_push_alias_contract(
     ],
 )
 def test_contradictory_or_unauthorized_push_inputs_refuse_before_construction(
-    kwargs: dict[str, object],
+    kwargs: dict[str, Any],
 ) -> None:
     graph, selection, version_plan = _fixture()
     with pytest.raises(ReleasePlanError):
@@ -652,7 +652,7 @@ def test_all_consent_aliases_are_evidence_not_authority() -> None:
             source_sha=SOURCE_SHA,
             base_sha=BASE_SHA,
             generation_id="generation:fixture",
-            **{alias: consent},
+            **cast("Any", {alias: consent}),
         )
         assert accepted.push_enabled
         with pytest.raises(ReleasePlanError):
@@ -664,7 +664,7 @@ def test_all_consent_aliases_are_evidence_not_authority() -> None:
                 base_sha=BASE_SHA,
                 generation_id="generation:fixture",
                 include_push=False,
-                **{alias: consent},
+                **cast("Any", {alias: consent}),
             )
 
 
@@ -907,7 +907,7 @@ def test_profile_and_decision_descriptor_matrix_rejects_without_introspection() 
     )
     for entrypoint in profile_entrypoints:
         for value in descriptor_values:
-            kwargs: dict[str, object] = {entrypoint: value}
+            kwargs: dict[str, Any] = {entrypoint: value}
             if entrypoint.endswith("profiles") and type(value) is dict:
                 kwargs[entrypoint] = {project_id: value}
             with pytest.raises(ReleasePlanError):
@@ -947,7 +947,7 @@ def test_profile_and_decision_descriptor_matrix_rejects_without_introspection() 
                     source_sha=SOURCE_SHA,
                     base_sha=BASE_SHA,
                     generation_id="generation:fixture",
-                    **{entrypoint: value},
+                    **cast("Any", {entrypoint: value}),
                 )
     assert Evil.calls == 0
 
@@ -983,7 +983,7 @@ def _assert_hostile_profile_access_is_rejected(graph, selection, version_plan) -
                 source_sha=SOURCE_SHA,
                 base_sha=BASE_SHA,
                 generation_id="generation:fixture",
-                **{trap_keyword: trap_descriptor},
+                **cast("Any", {trap_keyword: trap_descriptor}),
             )
     assert TrapBuildProfile.calls == 0
     assert TrapValidationProfile.calls == 0
@@ -1000,7 +1000,7 @@ def _assert_forged_descriptor_is_rejected_without_repr_leak(
         (forged_validation, "validation_profile"),
         (forged_binding, "build_profiles"),
     ):
-        kwargs: dict[str, object] = {forged_keyword: forged_descriptor}
+        kwargs: dict[str, Any] = {forged_keyword: forged_descriptor}
         if forged_keyword == "build_profiles":
             kwargs[forged_keyword] = {project_id: forged_descriptor}
         with pytest.raises(ReleasePlanError) as captured:
@@ -1035,7 +1035,7 @@ def _assert_invalid_descriptor_is_rejected(
         (invalid_validation, "validation_profile"),
         (invalid_binding, "build_profiles"),
     ):
-        invalid_kwargs: dict[str, object] = {invalid_keyword: invalid_descriptor}
+        invalid_kwargs: dict[str, Any] = {invalid_keyword: invalid_descriptor}
         if invalid_keyword == "build_profiles":
             invalid_kwargs[invalid_keyword] = {project_id: invalid_descriptor}
         with pytest.raises(ReleasePlanError):
@@ -1167,7 +1167,7 @@ def test_malformed_exact_decision_records_are_privacy_safe() -> None:
         object.__setattr__(invalid_reference, "digest", "e" * 64)
         with pytest.raises(ReleasePlanError):
             ReleaseDecisionContext(
-                **{field_name: invalid_reference},
+                **cast("Any", {field_name: invalid_reference}),
             )
 
     digest = "d" * 64
@@ -1256,7 +1256,7 @@ def test_target_branch_accepts_safe_components_and_normalizes_once() -> None:
 
 def test_selection_nested_scalars_are_rejected_before_cp2_normalization() -> None:
     class HostileString(str):
-        def strip(self, *args: object, **kwargs: object) -> str:
+        def strip(self, *args: Any, **kwargs: Any) -> str:
             raise RuntimeError("hostile strip executed")
 
         def __len__(self) -> int:
@@ -1271,13 +1271,13 @@ def test_selection_nested_scalars_are_rejected_before_cp2_normalization() -> Non
         def __hash__(self) -> int:
             raise RuntimeError("hostile hash executed")
 
-        def encode(self, *args: object, **kwargs: object) -> bytes:
+        def encode(self, *args: Any, **kwargs: Any) -> bytes:
             raise RuntimeError("hostile encode executed")
 
     graph, selection, version_plan = _fixture()
     hostile = HostileString("packages/a")
 
-    def clone(value: object) -> object:
+    def clone(value: Any) -> object:
         forged = object.__new__(type(value))
         for field_name in value.__dataclass_fields__:
             object.__setattr__(forged, field_name, getattr(value, field_name))
@@ -1287,19 +1287,19 @@ def test_selection_nested_scalars_are_rejected_before_cp2_normalization() -> Non
     for field_name in ("known_project_ids", "selected_project_ids"):
         forged = clone(selection)
         object.__setattr__(forged, field_name, (hostile,))
-        forged_cases.append(forged)
+        forged_cases.append(cast("Any", forged))
 
     forged_policy = clone(selection.policy)
     object.__setattr__(forged_policy, "changed_projects", (hostile,))
     forged_selection = clone(selection)
     object.__setattr__(forged_selection, "policy", forged_policy)
-    forged_cases.append(forged_selection)
+    forged_cases.append(cast("Any", forged_selection))
 
     forged_policy = clone(selection.policy)
     object.__setattr__(forged_policy, "selected_projects", (hostile,))
     forged_selection = clone(selection)
     object.__setattr__(forged_selection, "policy", forged_policy)
-    forged_cases.append(forged_selection)
+    forged_cases.append(cast("Any", forged_selection))
 
     for forged in forged_cases:
         with pytest.raises(ReleasePlanError) as captured:
@@ -1530,7 +1530,7 @@ def test_cp3_trusted_version_planner_runtime_error_propagates(
     graph, selection, version_plan = _fixture()
     import repository_manager.development.workspace_versions as versions
 
-    def explode(*args: object, **kwargs: object) -> object:
+    def explode(*args: Any, **kwargs: Any) -> object:
         raise RuntimeError("trusted version planner failure")
 
     monkeypatch.setattr(versions, "plan_version_floors", explode)

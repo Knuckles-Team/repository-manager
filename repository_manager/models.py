@@ -1740,8 +1740,10 @@ def _remove_stale_summary_files(repo_dir: str) -> None:
         if fname == "summary.md" or fname.startswith(("summaries_", "summary_")):
             try:
                 os.remove(os.path.join(repo_dir, fname))
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug(
+                    "Prior summary not removed: error_type=%s", type(exc).__name__
+                )
 
 
 def _no_scan_config_summary_md(project: str, timestamp: str) -> list[str]:

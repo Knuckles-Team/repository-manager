@@ -109,7 +109,10 @@ def next_minor(floor: str) -> str:
 
 def patch_bump(version: str) -> str:
     parts = version.split(".")
-    parts[-1] = str(int(re.match(r"\d+", parts[-1]).group(0)) + 1)
+    leading = re.match(r"\d+", parts[-1])
+    if leading is None:
+        raise ValueError("version has no numeric patch component")
+    parts[-1] = str(int(leading.group(0)) + 1)
     return ".".join(parts)
 
 

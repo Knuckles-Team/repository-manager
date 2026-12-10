@@ -21,7 +21,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 from types import ModuleType
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 yaml: ModuleType | None
 _YAML_IMPORT_ERROR: ImportError | None
@@ -770,7 +770,7 @@ def _validate_output_name(raw: object) -> str:
     effect, order, or condition changed."""
 
     _validate_output_shape(raw)
-    return _validate_output_path_safety(raw)
+    return _validate_output_path_safety(cast("str", raw))
 
 
 def _safe_output_names(value: object) -> tuple[str, ...]:

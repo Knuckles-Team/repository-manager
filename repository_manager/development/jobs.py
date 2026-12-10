@@ -18,10 +18,10 @@ import base64
 import hashlib
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, cast, runtime_checkable
 
 from pydantic import (
     BaseModel,
@@ -84,7 +84,7 @@ def _as_tuple(value: object, field_name: str) -> tuple[object, ...]:
     if isinstance(value, (str, bytes, bytearray)):
         raise ValueError(f"{field_name} must be a sequence")
     try:
-        return tuple(value)
+        return tuple(cast("Iterable[object]", value))
     except TypeError as exc:
         raise ValueError(f"{field_name} must be a sequence") from exc
 

@@ -181,8 +181,12 @@ def test_missing_report_and_sdd_generators_do_not_raise(
     # Must not raise.
     module.run_enhancer()
     assert (tmp_project / ".specify" / "results.json").is_file()
-    assert not (tmp_project / ".specify" / "reports" / "code-enhancement-report.md").exists()
-    assert not (tmp_project / ".specify" / "reports" / "code_enhancement_report.md").exists()
+    assert not (
+        tmp_project / ".specify" / "reports" / "code-enhancement-report.md"
+    ).exists()
+    assert not (
+        tmp_project / ".specify" / "reports" / "code_enhancement_report.md"
+    ).exists()
 
 
 def test_report_and_sdd_generators_are_invoked_when_present(

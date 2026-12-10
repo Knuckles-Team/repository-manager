@@ -50,15 +50,18 @@ re-added". Do not record the occupancy question as solved.
 from __future__ import annotations
 
 import contextlib
+import importlib
 import json
 import logging
 import os
 from collections.abc import Iterator
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
+lanes: Any
 try:
-    from repository_manager.governance import lanes
+    lanes = importlib.import_module("repository_manager.governance.lanes")
 except ImportError as exc:  # exercised only on a broken install
     lanes = None
     _LANES_UNAVAILABLE = (

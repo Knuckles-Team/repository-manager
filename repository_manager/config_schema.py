@@ -1403,7 +1403,11 @@ def load_yaml_mapping_text(text: str, *, source: str = "<string>") -> dict[str, 
         # carries the same guarantees as yaml.safe_load(). Bandit's B506
         # check only recognizes the loader by name, not by base class, so a
         # SafeLoader subclass trips the same warning as a genuinely unsafe one.
-        value = yaml.load(text, Loader=_UniqueKeyLoader)
+        loader = _UniqueKeyLoader(text)
+        try:
+            value = loader.get_single_data()
+        finally:
+            loader.dispose()
     except ConfigSchemaError as exc:
         raise ConfigSchemaError(f"{source}: {exc}") from exc
     except yaml.YAMLError as exc:

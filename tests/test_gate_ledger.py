@@ -96,7 +96,9 @@ def test_concurrent_writers_lose_no_rows_and_never_leak_database_is_locked(
 
     def worker(_: int) -> list[str]:
         ledger = GateLedger(path)
-        return [_record(ledger, git_sha=f"sha-{_}-{i}") for i in range(calls_per_worker)]
+        return [
+            _record(ledger, git_sha=f"sha-{_}-{i}") for i in range(calls_per_worker)
+        ]
 
     with ThreadPoolExecutor(max_workers=n_workers) as pool:
         results = list(pool.map(worker, range(n_workers)))
@@ -268,7 +270,9 @@ def test_is_shippable_false_with_no_evidence_at_all(tmp_path: Path) -> None:
 
 def test_is_shippable_false_with_only_retest_scope_rows(tmp_path: Path) -> None:
     ledger = GateLedger(tmp_path / "gl.sqlite3")
-    _record(ledger, scope="retest", success=True, hooks=[_passed_hook()], git_sha="sha-x")
+    _record(
+        ledger, scope="retest", success=True, hooks=[_passed_hook()], git_sha="sha-x"
+    )
     ok, why = ledger.is_shippable(_REPO, _STAGE, "sha-x")
     assert ok is False
     assert "full-wave" in why
@@ -292,9 +296,15 @@ def test_is_shippable_true_only_with_a_passing_full_wave_at_the_exact_sha(
     tmp_path: Path,
 ) -> None:
     ledger = GateLedger(tmp_path / "gl.sqlite3")
-    _record(ledger, scope="retest", success=True, hooks=[_passed_hook()], git_sha="sha-x")
     _record(
-        ledger, scope="full_wave", success=False, hooks=[_failed_hook()], git_sha="sha-x"
+        ledger, scope="retest", success=True, hooks=[_passed_hook()], git_sha="sha-x"
+    )
+    _record(
+        ledger,
+        scope="full_wave",
+        success=False,
+        hooks=[_failed_hook()],
+        git_sha="sha-x",
     )
     _record(
         ledger, scope="full_wave", success=True, hooks=[_passed_hook()], git_sha="sha-x"
@@ -312,7 +322,9 @@ def test_is_shippable_true_only_with_a_passing_full_wave_at_the_exact_sha(
 
 def test_is_shippable_requires_a_sha_argument(tmp_path: Path) -> None:
     ledger = GateLedger(tmp_path / "gl.sqlite3")
-    _record(ledger, scope="full_wave", success=True, hooks=[_passed_hook()], git_sha="sha-x")
+    _record(
+        ledger, scope="full_wave", success=True, hooks=[_passed_hook()], git_sha="sha-x"
+    )
     ok, why = ledger.is_shippable(_REPO, _STAGE, "")
     assert ok is False
     assert "sha" in why.lower()
@@ -327,7 +339,10 @@ def test_unknown_outcome_raises_and_writes_nothing(tmp_path: Path) -> None:
     path = tmp_path / "gl.sqlite3"
     ledger = GateLedger(path)
     with pytest.raises(ValueError):
-        _record(ledger, hooks=[{"hook_id": "pytest", "outcome": "bogus", "unrunnable": False}])
+        _record(
+            ledger,
+            hooks=[{"hook_id": "pytest", "outcome": "bogus", "unrunnable": False}],
+        )
 
     verify = sqlite3.connect(str(path))
     try:

@@ -13,6 +13,7 @@ executor.
 
 from __future__ import annotations
 
+import importlib
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -45,10 +46,7 @@ def test_base_import_succeeds_without_tunnel_manager() -> None:
     assert "OK" in completed.stdout
 
 
-tunnel_manager = pytest.importorskip(
-    "tunnel_manager.tunnel_manager",
-    reason="optional dependency: tunnel-manager (repository-manager's 'remote' extra)",
-)
+tunnel_manager = importlib.import_module("tunnel_manager.tunnel_manager")
 
 from repository_manager.remote_execution.ssh_executor import (
     TunnelSSHExecutor,

@@ -6,7 +6,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -83,7 +83,7 @@ def _source_repository(root: Path) -> Path:
     return source
 
 
-def _success_action(*args: object, **kwargs: object) -> GitResult:
+def _success_action(*args: Any, **kwargs: Any) -> GitResult:
     command = str(kwargs.get("command", args[0] if args else ""))
     if "status --porcelain" in command:
         return GitResult(status="success", data="")
@@ -95,7 +95,7 @@ def _manager_with_project(root: Path) -> Any:
     project = root / "repo"
     project.mkdir()
     manager.project_map = {"https://github.com/example/repo.git": str(project)}
-    manager.git_action = MagicMock(side_effect=_success_action)
+    cast("Any", manager).git_action = MagicMock(side_effect=_success_action)
     return manager
 
 
@@ -432,7 +432,7 @@ def test_push_status_error_fails_closed_before_remote_mutation(tmp_path):
         error=GitError(message="status unavailable", code=1),
     )
 
-    def status_only(*args: object, **kwargs: object) -> GitResult:
+    def status_only(*args: Any, **kwargs: Any) -> GitResult:
         command = str(kwargs.get("command", args[0] if args else ""))
         if command == "git status --porcelain":
             return status_error
@@ -549,8 +549,8 @@ def test_pre_push_gate_uses_the_pinned_checkout_path(tmp_path, monkeypatch):
     checkout.mkdir()
     (checkout / ".pre-commit-config.yaml").write_text("repos: []\n")
     manager = Git(path=str(workspace))
-    manager._has_unpushed_commits = MagicMock(return_value=True)
-    manager._unpushed_changed_files = MagicMock(return_value=[])
+    cast("Any", manager)._has_unpushed_commits = MagicMock(return_value=True)
+    cast("Any", manager)._unpushed_changed_files = MagicMock(return_value=[])
     observed: list[str] = []
 
     def fake_gate(repo_path: str, _stage: str, **_kwargs: object) -> MagicMock:
@@ -683,7 +683,7 @@ def test_workspace_sync_parent_swap_is_refused_before_clone(tmp_path, monkeypatc
     manager.project_map = {"https://example.invalid/repo.git": str(target)}
     original = manager.clone_repository
 
-    def swap_parent(url: str, path: str, **kwargs: object) -> GitResult:
+    def swap_parent(url: str, path: str, **kwargs: Any) -> GitResult:
         parent.mkdir()
         saved = workspace / "nested-original"
         parent.rename(saved)

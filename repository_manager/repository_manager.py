@@ -451,8 +451,8 @@ def get_packaged_file_path(package: str, file: str) -> str:
         path = files(package).joinpath(file)
         if path.is_file():
             return str(path)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Packaged file lookup failed: error_type=%s", type(exc).__name__)
 
     local_path = os.path.join(os.path.dirname(__file__), file)
     if os.path.exists(local_path):

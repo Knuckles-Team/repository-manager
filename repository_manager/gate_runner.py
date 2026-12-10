@@ -74,6 +74,7 @@ installed; ``task=True`` would silently no-op).
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess  # fixed argv only, never shell=True
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -221,7 +222,7 @@ def _current_git_sha(repo_path: str) -> str:
     """
     try:
         completed = subprocess.run(  # fixed argv, no shell
-            ["git", "rev-parse", "HEAD"],
+            [shutil.which("git") or "git", "rev-parse", "HEAD"],
             cwd=repo_path,
             capture_output=True,
             text=True,

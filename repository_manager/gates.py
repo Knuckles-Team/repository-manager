@@ -59,6 +59,7 @@ import contextlib
 import logging
 import os
 import re
+import shutil
 import socket
 import subprocess  # fixed argv only, never shell=True
 import time
@@ -401,7 +402,7 @@ def _gate_ledger_metadata(repo_path: str) -> dict[str, Any]:
     git_sha = ""
     try:
         sha_proc = subprocess.run(
-            ["git", "-C", repo_path, "rev-parse", "HEAD"],
+            [shutil.which("git") or "git", "-C", repo_path, "rev-parse", "HEAD"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -420,7 +421,7 @@ def _gate_ledger_metadata(repo_path: str) -> dict[str, Any]:
     tree_dirty = False
     try:
         status_proc = subprocess.run(
-            ["git", "-C", repo_path, "status", "--porcelain"],
+            [shutil.which("git") or "git", "-C", repo_path, "status", "--porcelain"],
             capture_output=True,
             text=True,
             timeout=30,

@@ -32,6 +32,7 @@ under-matching (H-9).
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -66,7 +67,16 @@ def _git_grep_tree(repo_path: Path, tree_ish: str) -> str:
     """
 
     result = subprocess.run(
-        ["git", "grep", "-I", "-n", "-e", "CONCEPT:", tree_ish, "--"],
+        [
+            shutil.which("git") or "git",
+            "grep",
+            "-I",
+            "-n",
+            "-e",
+            "CONCEPT:",
+            tree_ish,
+            "--",
+        ],
         cwd=str(repo_path),
         capture_output=True,
         text=True,

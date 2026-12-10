@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 from pathlib import Path
+from typing import Any, cast
 from unittest import mock
 
 import pytest
@@ -50,7 +51,7 @@ def test_host_lease_fields(inventory: Path, root: Path) -> None:
         )
         assert len(lease.fence_token) == 32
         with pytest.raises(AttributeError):
-            lease.slot = 3
+            cast("Any", lease).slot = 3
 
 
 @pytest.mark.spec("RM-GOVERNANCE-R023.2")

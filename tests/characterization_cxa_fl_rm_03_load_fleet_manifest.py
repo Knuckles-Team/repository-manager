@@ -98,7 +98,10 @@ def _mutate_excluded_wrong_shape(data: dict[str, Any]) -> dict[str, Any]:
 
 def _mutate_excluded_wrong_identity(data: dict[str, Any]) -> dict[str, Any]:
     data["excluded"] = [
-        {"identity": "agent-packages/agents/other", "reason": "test-fixture-not-publishable"}
+        {
+            "identity": "agent-packages/agents/other",
+            "reason": "test-fixture-not-publishable",
+        }
     ]
     return data
 
@@ -189,23 +192,43 @@ CASES: list[tuple[str, Callable[[dict[str, Any]], dict[str, Any]], str]] = [
     ("name-empty", _mutate_name_empty, "manifest-name-invalid"),
     ("name-not-str", _mutate_name_not_str, "manifest-name-invalid"),
     ("source-authority", _mutate_source_authority, "manifest-source-authority-invalid"),
-    ("policy-not-dict", _mutate_surface_policy_not_dict, "manifest-surface-policy-invalid"),
+    (
+        "policy-not-dict",
+        _mutate_surface_policy_not_dict,
+        "manifest-surface-policy-invalid",
+    ),
     ("policy-value", _mutate_surface_policy_value, "manifest-surface-policy-invalid"),
-    ("count-wrong-type", _mutate_expected_count_wrong_type, "manifest-cardinality-invalid"),
+    (
+        "count-wrong-type",
+        _mutate_expected_count_wrong_type,
+        "manifest-cardinality-invalid",
+    ),
     ("excluded-length", _mutate_excluded_wrong_length, "manifest-exclusions-invalid"),
     ("excluded-shape", _mutate_excluded_wrong_shape, "manifest-exclusions-invalid"),
-    ("excluded-identity", _mutate_excluded_wrong_identity, "manifest-exclusions-invalid"),
+    (
+        "excluded-identity",
+        _mutate_excluded_wrong_identity,
+        "manifest-exclusions-invalid",
+    ),
     ("waves-not-list", _mutate_waves_not_list, "manifest-waves-invalid"),
     ("wave-row-shape", _mutate_wave_row_bad_shape, "manifest-waves-invalid"),
     ("wave-row-number", _mutate_wave_row_number_invalid, "manifest-waves-invalid"),
     ("wave-row-name", _mutate_wave_row_name_pattern_invalid, "manifest-waves-invalid"),
     ("wave-order", _mutate_wave_order_invalid, "manifest-wave-order-invalid"),
     ("project-row-shape", _mutate_project_row_bad_shape, "manifest-project-invalid"),
-    ("project-wave-range", _mutate_project_wave_out_of_range, "manifest-project-invalid"),
+    (
+        "project-wave-range",
+        _mutate_project_wave_out_of_range,
+        "manifest-project-invalid",
+    ),
     ("duplicate-project", _mutate_duplicate_project, "manifest-duplicate-project"),
     ("projects-count", _mutate_projects_count_mismatch, "manifest-cardinality-invalid"),
     ("project-order", _mutate_project_order_invalid, "manifest-project-order-invalid"),
-    ("wave-cardinality", _mutate_wave_cardinality_mismatch, "manifest-wave-cardinality-invalid"),
+    (
+        "wave-cardinality",
+        _mutate_wave_cardinality_mismatch,
+        "manifest-wave-cardinality-invalid",
+    ),
     ("findings-shape", _mutate_findings_wrong_shape, "manifest-findings-invalid"),
     ("findings-count", _mutate_findings_wrong_count, "manifest-findings-invalid"),
     ("findings-duplicate", _mutate_findings_duplicate, "manifest-findings-invalid"),

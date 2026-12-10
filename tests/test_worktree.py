@@ -2,6 +2,7 @@ from tests.portable_paths import SHELL, sh_arg
 
 """Tests for WorktreeManager (CONCEPT:RM-WORKTREE) against real git repos."""
 
+import importlib
 import os
 import shutil
 import subprocess
@@ -769,7 +770,7 @@ def test_prune_skips_a_worktree_whose_lane_holds_a_lease(repo):
     """The D-FE-9 shape: the branch is merged and the tree is clean because the
     lane is blocked inside a long `pre-commit` run — which the lane protocol
     announces as a lease at the scope every lane of this repo shares."""
-    lanes = pytest.importorskip("repository_manager.governance.lanes")
+    lanes = importlib.import_module("repository_manager.governance.lanes")
     made = _merged_worktree(repo.wm)
 
     with lanes.hold_lease(
@@ -1103,7 +1104,7 @@ def test_sync_reports_a_passing_declared_gate(repo):
 def test_remove_refuses_an_occupied_worktree_even_with_force(repo):
     """The exact D-CDX-15 shape: a lane just committed (so the worktree is
     clean) and holds a live lease - `force=True` must not bypass it."""
-    lanes = pytest.importorskip("repository_manager.governance.lanes")
+    lanes = importlib.import_module("repository_manager.governance.lanes")
     made = repo.wm.add("myrepo", "rm-buildbroker-0802")
     assert made["ok"], made
     _commit_in(made["path"], "wip.txt", "fresh-wip-commit")
@@ -1132,7 +1133,7 @@ def test_remove_still_works_on_a_genuinely_abandoned_worktree(repo):
 def test_reset_branch_refuses_an_occupied_worktree_with_unmerged_commits(repo):
     """The literal acceptance criterion: an occupied worktree with unmerged
     commits is refused rather than reset."""
-    lanes = pytest.importorskip("repository_manager.governance.lanes")
+    lanes = importlib.import_module("repository_manager.governance.lanes")
     made = repo.wm.add("myrepo", "rm-buildbroker-0802")
     assert made["ok"], made
     _commit_in(made["path"], "wip.txt", "five-wip-commits")
@@ -1223,9 +1224,12 @@ def test_remove_deletes_backup_refs_and_build_scratch_of_the_branch(repo, tmp_pa
 @pytest.mark.spec("RM-GOVERNANCE-R007")
 def test_prune_also_prunes_the_package_manager_cache(repo, monkeypatch):
     calls = []
-    monkeypatch.setattr(
-        wt_mod, "_prune_package_cache", lambda: calls.append(1) or {"ran": True}
-    )
+
+    def fake_prune() -> dict[str, bool]:
+        calls.append(1)
+        return {"ran": True}
+
+    monkeypatch.setattr(wt_mod, "_prune_package_cache", fake_prune)
     out = repo.wm.prune("myrepo")
     assert out["ok"] and calls == [1]
     assert out["package_cache"] == {"ran": True}

@@ -10,6 +10,7 @@ does not.
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any, cast
 from unittest import mock
 
 import pytest
@@ -103,7 +104,7 @@ def test_no_config_is_a_clean_skip(tmp_path):
 def test_unknown_stage_rejected(tmp_path):
     (tmp_path / ".pre-commit-config.yaml").write_text("repos: []\n")
     try:
-        gates.run_gate_stage(str(tmp_path), "medium")
+        gates.run_gate_stage(str(tmp_path), cast("Any", "medium"))
         raise AssertionError("expected ValueError")
     except ValueError as e:
         assert "fast" in str(e) and "heavy" in str(e)

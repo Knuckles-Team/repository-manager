@@ -27,9 +27,10 @@ from __future__ import annotations
 
 import logging
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Protocol, runtime_checkable
+from typing import Protocol, cast, runtime_checkable
 
 from pydantic import ValidationError
 
@@ -542,7 +543,7 @@ class RemoteWorkerExecutor:
     @staticmethod
     def _checker_ok(checker: object) -> bool:
         try:
-            return bool(checker())
+            return bool(cast("Callable[[], object]", checker)())
         except Exception:
             return False
 
@@ -551,7 +552,7 @@ class RemoteWorkerExecutor:
         if heartbeat is None:
             return True
         try:
-            return heartbeat() is not False
+            return cast("Callable[[], object]", heartbeat)() is not False
         except Exception:
             return False
 

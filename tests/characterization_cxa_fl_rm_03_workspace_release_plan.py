@@ -38,6 +38,8 @@ unmodified, with an identical (116 passed) result required.
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from repository_manager.development.workspace_release import (
@@ -74,7 +76,7 @@ def _project(repository: str) -> ProjectRecord:
 
 def _plan(**overrides: object) -> WorkspaceReleasePlan:
     project = _project("packages/demo")
-    defaults: dict[str, object] = dict(
+    defaults: dict[str, Any] = dict(
         workspace_id="workspace:test",
         source_sha="c" * 40,
         selected_projects=("packages/demo",),

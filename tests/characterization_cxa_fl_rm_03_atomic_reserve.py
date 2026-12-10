@@ -89,9 +89,12 @@ def test_disk_high_watermark_blocks_at_exact_boundary_not_only_above_it() -> Non
     first = _reservation(
         "r-a", "wi-a", "fa", host_id="h1", disk_mib=300, disk_high_watermark_mib=600
     )
-    assert port.atomic_reserve(
-        work_item_id="wi-a", attempt=1, fence="fa", reservation=first
-    ) is FenceDecision.ACCEPTED
+    assert (
+        port.atomic_reserve(
+            work_item_id="wi-a", attempt=1, fence="fa", reservation=first
+        )
+        is FenceDecision.ACCEPTED
+    )
 
     # available.disk_mib is now 1000 - 300 = 700. A second reservation of
     # exactly 300 makes predicted_used = 1000 - 700 + 300 = 600, exactly at

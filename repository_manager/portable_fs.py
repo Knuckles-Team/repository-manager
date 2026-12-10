@@ -20,6 +20,7 @@ termination, so callers never branch on the platform themselves.
 
 from __future__ import annotations
 
+import importlib
 import itertools
 import os
 import shutil
@@ -314,9 +315,9 @@ def create_dir_link(
             or getattr(exc, "winerror", None) != _ERROR_PRIVILEGE_NOT_HELD
         ):
             raise
-        import _winapi  # Windows-only stdlib module
+        winapi: Any = importlib.import_module("_winapi")  # Windows-only stdlib module
 
-        _winapi.CreateJunction(os.fspath(target), os.fspath(link))
+        winapi.CreateJunction(os.fspath(target), os.fspath(link))
 
 
 def replace_link(staged: str | os.PathLike[str], link: str | os.PathLike[str]) -> None:
@@ -404,7 +405,13 @@ def terminate_process_group(process: subprocess.Popen, *, force: bool = False) -
             process.terminate()
             return
         result = subprocess.run(  # fixed argv, no shell
-            ["taskkill", "/T", "/F", "/PID", str(process.pid)],
+            [
+                shutil.which("taskkill") or "taskkill",
+                "/T",
+                "/F",
+                "/PID",
+                str(process.pid),
+            ],
             capture_output=True,
             check=False,
         )

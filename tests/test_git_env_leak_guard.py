@@ -50,7 +50,7 @@ def _init_repo(path: Path) -> Path:
 
 
 def _core_bare(path: Path) -> str:
-    """"" if unset, else git's recorded value for `core.bare`."""
+    """ "" if unset, else git's recorded value for `core.bare`."""
     result = subprocess.run(
         ["git", "config", "--get", "core.bare"],
         cwd=str(path),

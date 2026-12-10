@@ -38,6 +38,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess  # fixed argv, no shell
 import time
 import uuid
@@ -172,7 +173,15 @@ def _oom_evidence(unit: str) -> dict[str, Any]:
     """Ask the journal why a unit died. Best-effort; never raises."""
     try:
         proc = subprocess.run(  # fixed argv, no shell
-            ["journalctl", "--user", "-u", unit, "-n", "50", "--no-pager"],
+            [
+                shutil.which("journalctl") or "journalctl",
+                "--user",
+                "-u",
+                unit,
+                "-n",
+                "50",
+                "--no-pager",
+            ],
             capture_output=True,
             text=True,
             timeout=30,

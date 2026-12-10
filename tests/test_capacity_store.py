@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any, cast
 
 from repository_manager.capacity import HostCapacity, HostState, ResourceVector
 from repository_manager.capacity_store import CapacityStore
@@ -18,7 +19,7 @@ def _host(host_id: str = "r820", version: int = 1, **overrides: object) -> HostC
         target_kind="inventory_alias",
         version=version,
     )
-    return replace(host, **overrides) if overrides else host
+    return replace(host, **cast("Any", overrides)) if overrides else host
 
 
 def test_save_and_load_round_trips_a_host(tmp_path: Path) -> None:

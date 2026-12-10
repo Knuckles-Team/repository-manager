@@ -43,10 +43,17 @@ def test_owned_standard_is_versioned_and_keeps_concept_authority_external() -> N
     }
 
 
-def test_boundary_classification_distinguishes_authored_generated_and_deprecated() -> None:
+def test_boundary_classification_distinguishes_authored_generated_and_deprecated() -> (
+    None
+):
     assert classify_boundary("docs/guide.md") is DocumentationBoundary.AUTHORED
-    assert classify_boundary("docs/generated/guide.md") is DocumentationBoundary.GENERATED
-    assert classify_boundary("docs/deprecated/guide.md") is DocumentationBoundary.DEPRECATED
+    assert (
+        classify_boundary("docs/generated/guide.md") is DocumentationBoundary.GENERATED
+    )
+    assert (
+        classify_boundary("docs/deprecated/guide.md")
+        is DocumentationBoundary.DEPRECATED
+    )
 
 
 def test_only_high_materiality_requires_docs_and_agents_impact_decisions() -> None:
@@ -100,7 +107,9 @@ def test_boundary_findings_are_explicit_and_re_review_deduplicates_lifecycle() -
     assert all(finding.occurrences == 2 for finding in second.findings)
     assert all(finding.first_seen_revision == "r1" for finding in second.findings)
     assert all(finding.last_seen_revision == "r2" for finding in second.findings)
-    assert all(finding.lifecycle is FindingLifecycle.OPEN for finding in second.findings)
+    assert all(
+        finding.lifecycle is FindingLifecycle.OPEN for finding in second.findings
+    )
 
 
 def test_resolved_finding_is_retained_once_and_reopens_on_recurrence() -> None:

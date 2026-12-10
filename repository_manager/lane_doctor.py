@@ -38,6 +38,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess  # git/CLI orchestration is this module's entire job
 import sys
 from collections.abc import Callable
@@ -103,7 +104,7 @@ def _git(args: list[str], cwd: Path, *, timeout: int = 60) -> tuple[int, str]:
     """Run git and return ``(returncode, stripped stdout)``; never raises."""
     try:
         proc = subprocess.run(  # fixed argv, no shell, git from PATH
-            ["git", *args],
+            [shutil.which("git") or "git", *args],
             cwd=str(cwd),
             capture_output=True,
             text=True,
@@ -790,7 +791,13 @@ def _check_canonical_is_worktree(scope: Any) -> Check:
     canonical = Path(scope.main_tree)
     try:
         proc = subprocess.run(  # fixed argv, no shell
-            ["git", "-C", str(canonical), "rev-parse", "--is-inside-work-tree"],
+            [
+                shutil.which("git") or "git",
+                "-C",
+                str(canonical),
+                "rev-parse",
+                "--is-inside-work-tree",
+            ],
             capture_output=True,
             text=True,
             timeout=30,

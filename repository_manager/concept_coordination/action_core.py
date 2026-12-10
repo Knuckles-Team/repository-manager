@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from .client import resolve_default_authority
 from .errors import ConceptClaimConflict, ConceptClaimUnauthorized
@@ -123,7 +123,7 @@ class ConceptCoordinationActions:
             cursor=cursor,
         )
 
-    def _list_all(self, **kwargs: object) -> Sequence[ConceptClaimRecord]:
+    def _list_all(self, **kwargs: Any) -> Sequence[ConceptClaimRecord]:
         # NOTE: annotated ``Sequence``, not ``list`` — this class also defines
         # a method named ``list``, which shadows the builtin for every
         # class-body-level annotation written after it (mypy [valid-type]).
