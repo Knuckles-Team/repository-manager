@@ -253,6 +253,10 @@ subdirectories:
           description: 'Blender connector: proxies the mcp-for-blender upstream under
             the blender namespace and serves the packaged Blender skill, prompts and
             ontology.'
+        - url: https://github.com/Knuckles-Team/adb-manager.git
+          description: MCP connector for Android devices over the adb CLI.
+        - url: https://github.com/Knuckles-Team/firefly-iii-mcp.git
+          description: Firefly III personal-finance MCP server for Agentic AI.
         - url: https://github.com/Knuckles-Team/seismic-events-mcp.git
           description: 'Seismic events connector: the USGS earthquake feed mapped
             onto the medulla geospatial-v1 EarthquakeEvent class through its
@@ -745,6 +749,8 @@ selectors:
     - arbora/connectors/immich-api
     - arbora/connectors/adguard-home-agent
     - arbora/connectors/blender-connector
+    - arbora/connectors/adb-manager
+    - arbora/connectors/firefly-iii-mcp
     - arbora/connectors/seismic-events-mcp
     - arbora/connectors/flight-sources-mcp
     - arbora/connectors/orbital-catalog-mcp
