@@ -12,6 +12,7 @@ malformed evidence fails closed.
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import re
@@ -23,8 +24,9 @@ from typing import Any
 
 # ``resource`` is POSIX-only; contract validation remains importable on
 # Windows, while run-hook fails closed before attempting Unix-only limits.
+_resource: Any
 try:
-    import resource as _resource
+    _resource = importlib.import_module("resource")
 except ImportError:  # exercised by the Windows gate
     _resource = None  # optional POSIX-only module
 

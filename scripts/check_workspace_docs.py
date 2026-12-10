@@ -131,7 +131,9 @@ def _check_mkdocs_nav(repository: Path) -> list[str]:
     return errors
 
 
-def _check_unsafe_patterns(relative_document: Path, line_number: int, line: str) -> list[str]:
+def _check_unsafe_patterns(
+    relative_document: Path, line_number: int, line: str
+) -> list[str]:
     return [
         f"{relative_document}:{line_number}: {label}"
         for label, pattern in UNSAFE_PATTERNS
