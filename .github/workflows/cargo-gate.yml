@@ -1,0 +1,70 @@
+name: Cargo gate
+
+# The merge-queue cargo-gate tests need a compiler that really compiles and a
+# directory on a reflink-capable filesystem. They are marked `cargo_gate`, kept
+# out of the unit suite, and run only here. This job provisions both and fails
+# when either is missing; the tests themselves fail rather than skip.
+
+on:
+  pull_request:
+    paths:
+      - 'repository_manager/**'
+      - 'tests/test_merge_queue.py'
+      - 'pytest.ini'
+      - 'uv.lock'
+      - '.github/workflows/cargo-gate.yml'
+  push:
+    branches:
+      - 'main'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}-{1}', github.workflow, github.event.pull_request.number) || format('cargo-gate-{0}-{1}', github.event_name, github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  cargo-gate:
+    name: Cargo gate tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: '3.12'
+
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: '0.11.7'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Require cargo
+        run: cargo --version
+
+      - name: Provision a reflink-capable directory
+        run: |
+          sudo apt-get install -y --no-install-recommends xfsprogs
+          truncate -s 4G "$RUNNER_TEMP/reflink.img"
+          mkfs.xfs -m reflink=1 "$RUNNER_TEMP/reflink.img"
+          sudo mkdir -p /mnt/reflink
+          sudo mount -o loop "$RUNNER_TEMP/reflink.img" /mnt/reflink
+          sudo chown "$(id -u):$(id -g)" /mnt/reflink
+          touch /mnt/reflink/a
+          cp --reflink=always /mnt/reflink/a /mnt/reflink/b
+
+      - name: Sync test environment
+        run: uv sync --frozen --extra test --extra all
+
+      - name: Cargo-gate tests
+        run: >-
+          uv run --no-sync python -m pytest tests/test_merge_queue.py -q --tb=short
+          -m cargo_gate --basetemp /mnt/reflink/pytest --timeout=600

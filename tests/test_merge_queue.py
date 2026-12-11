@@ -31,6 +31,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from repository_manager.reflink import probe_reflink
+
 from repository_manager import merge_queue as mq
 from repository_manager.governance import lanes
 from repository_manager.lane_registry import FakeDurableLaneAuthority, LaneRegistry
@@ -264,27 +266,46 @@ def test_long_gate_lease_ttl_and_deadline_receipts_are_observable(
     assert "merge_queue_lease" in caplog.text
 
 
-def _cargo_runs() -> bool:
-    """Whether cargo is installed AND executes (a host guard may refuse it)."""
+def _cargo_compiles(directory: Path) -> bool:
+    """Whether cargo is installed AND really compiles a crate (a host guard may refuse it)."""
     if shutil.which("cargo") is None:
         return False
+    crate = directory / "probe-crate"
+    (crate / "src").mkdir(parents=True)
+    (crate / "Cargo.toml").write_text(
+        '[package]\nname = "probe_crate"\nversion = "0.1.0"\nedition = "2021"\n'
+    )
+    (crate / "src" / "lib.rs").write_text('pub fn broken() -> i32 { "text" }\n')
     try:
-        return (
-            subprocess.run(
-                ["cargo", "--version"], capture_output=True, timeout=60
-            ).returncode
-            == 0
+        failed = subprocess.run(
+            ["cargo", "check", "--offline", "--target-dir", str(crate / "target")],
+            cwd=crate,
+            capture_output=True,
+            timeout=300,
         )
     except (OSError, subprocess.SubprocessError):
         return False
+    # A working compiler rejects the type error; a refusing wrapper does not say so.
+    return failed.returncode != 0 and b"mismatched types" in failed.stderr
+
+
+@pytest.fixture(autouse=True)
+def _cargo_gate_environment(request: pytest.FixtureRequest, tmp_path: Path) -> None:
+    """The cargo-gate tests run only in the dedicated job, and that job must be complete.
+
+    A missing cargo or a directory without reflink support is a failure, never a skip.
+    """
+    if request.node.get_closest_marker("cargo_gate") is None:
+        return
+    assert _cargo_compiles(tmp_path), "cargo is missing or does not compile here"
+    support = probe_reflink(str(tmp_path))
+    assert support.supported, f"{tmp_path}: {support.reason}"
 
 
 # ---------------------------------------------------------------------------
 # THE GENERICITY PROOF — a Rust repository, gated by cargo, end to end
 # ---------------------------------------------------------------------------
-@pytest.mark.skipif(
-    not _cargo_runs(), reason="cargo is not installed or not runnable here"
-)
+@pytest.mark.cargo_gate
 def test_a_rust_repo_lands_through_the_queue_with_a_cargo_gate(tmp_path: Path) -> None:
     """A cargo repo lands through the SAME queue scion-sdk uses with pytest.
 
@@ -362,9 +383,7 @@ def test_a_rust_repo_lands_through_the_queue_with_a_cargo_gate(tmp_path: Path) -
     assert "type error" not in log
 
 
-@pytest.mark.skipif(
-    not _cargo_runs(), reason="cargo is not installed or not runnable here"
-)
+@pytest.mark.cargo_gate
 def test_the_cargo_gate_is_differential_not_absolute(tmp_path: Path) -> None:
     """A candidate touching an ALREADY-BROKEN crate still lands — behaviour 1.
 

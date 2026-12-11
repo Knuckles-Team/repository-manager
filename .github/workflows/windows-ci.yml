@@ -88,7 +88,7 @@ jobs:
       - name: Unit tests (fast subset -- not slow, not integration)
         run: >-
           uv run --no-sync python -m pytest tests -q --tb=short
-          -m "not slow and not integration and not native" --timeout=120
+          -m "not slow and not integration and not native and not cargo_gate" --timeout=120
 
       - name: Windows coverage summary
         if: always()
