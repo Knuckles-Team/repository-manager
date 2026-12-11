@@ -238,3 +238,24 @@ def _isolate_gate_log_dir(monkeypatch, tmp_path_factory):
             str(tmp_path_factory.mktemp("gate-logs")),
         )
     yield
+
+
+def _cargo_gate_selection(markexpr: str | None) -> bool:
+    """True when the active marker selection is the cargo-gate job's explicit one."""
+    return (markexpr or "").strip() == "cargo_gate"
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Hold the cargo-gate tests to their declared placement at collection time.
+
+    The ``cargo_gate`` marker promises the two merge-queue tests run only in
+    the cargo-gate CI job. ``pytest.ini``'s addopts keep them out of a plain
+    run, but the fast-tests pre-push hook passes its own ``-m`` (``not
+    browser``) and pytest lets the command-line ``-m`` replace the ini one —
+    which would run them here, where cargo cannot compile, and fail the push.
+    Collection drops them unless the selection is the dedicated job's exact
+    ``-m cargo_gate``.
+    """
+    if _cargo_gate_selection(config.getoption("markexpr")):
+        return
+    items[:] = [item for item in items if item.get_closest_marker("cargo_gate") is None]
