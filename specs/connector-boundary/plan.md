@@ -63,6 +63,16 @@ No unknowns that block planning; no `research.md`. The class names and file loca
 
 Data entities: none beyond the inventory records.
 
+Design items:
+
+- **Owner:** `repository-manager`. The connector boundary is this package's MCP server (`repository_manager/mcp_server.py`) and the tool registrars in `repository_manager/mcp_tools/`; transport and dispatch types come from the public `scion_sdk.mcp` API.
+- **Cohesion:** one boundary family — the registrars and the server — with governance kept in `repository_manager/governance/` and no local copies of SDK types or governance helpers.
+- **Dependency direction:** repository-manager reaches connector transport only through the public scion-sdk API (`scion-sdk[mcp]`, `pyproject.toml:12`); the planned import inventory classifies every orchestration-package import and a dependency-direction test rejects a cycle back through the orchestration package.
+- **Interface depth:** none — the public MCP action names and CLI verbs are the stable contract, held by the tool-catalog golden (`BASELINE_CATALOG_SHA256` in `tests/test_adapter_extraction.py`) and the tool-schema fingerprints; the boundary adds no layer of its own.
+- **Special cases:** a dynamic import with a non-literal name is an inventory failure, not a class; absent credentials are refused before any effect; startup is tested with only declared dependencies installed so a private sibling checkout cannot mask missing package metadata.
+- **State:** none owned by the boundary itself; the durable state lives in the governance lane and queue records the tools call, and the planned artifact is the machine-readable import inventory (`scripts/import_inventory.json`).
+- **Environment:** Linux, macOS and Windows; Python 3.12–3.14; fastmcp and pydantic as resolved from `uv.lock`.
+
 ## Phase 2: Task approach
 
 `tasks.md` holds one task per row in dependency order: governance, transport, the first connector row, the inventory, the contract golden and the removal scan.

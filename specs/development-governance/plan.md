@@ -70,6 +70,16 @@ No unknowns that block planning; no `research.md`. The gates this repository doe
 
 Data entities are the existing lane, lease and reservation types; `HostLease` is the one planned type.
 
+Design items:
+
+- **Owner:** `repository-manager`. The package hosts the authority: the lane registry (`repository_manager/lane_registry.py`), the worktree lifecycle (`repository_manager/worktree.py`), the merge queue (`repository_manager/merge_queue.py`), gated commits (`repository_manager/safe_commit.py`) and the concept reservation ledger (`repository_manager/governance/concept_allocator.py`). Other packages call it only through bounded APIs: the CLI verb, the MCP tools and the exported hook.
+- **Cohesion:** one module family per governance concern — lanes, worktrees, queue admission, safe commits, concept reservations — all inside this package, reached through adapters rather than duplicates: `NativeLaneAuthorityAdapter` is the one production lane adapter and `FakeDurableLaneAuthority` the one test double.
+- **Dependency direction:** the governance modules depend only on the standard library, pydantic and the public `scion-sdk[mcp]` API; no module imports the agent orchestration package, and the import scan of `tests/governance/test_no_parallel_lane_authority.py` forbids the retired lane module.
+- **Interface depth:** none — the surfaces are the existing `repository-manager-governance` CLI verb, the MCP tools and the `lane-guard` pre-commit hook entry; the removal of the dead central-concept-authority facade deleted a layer instead of adding one.
+- **Special cases:** typed refusals that change no state — reservation fence and terminal-visibility conflicts (`ConceptReservationFenceConflict`), unauthorized reuse (`ConceptReservationUnauthorized`), expired reservations, symlink escapes and credential-embedded remote URLs, and uncertain merge state kept until reconciliation proves it safe.
+- **State:** Git refs and bytes stay the authority; the durable lane, queue and lease records, the reservation ledger and the SQLite gate ledger (`repository_manager/gate_ledger.py`) record actor, repository, lease, state, commit, tree and gate receipt.
+- **Environment:** Linux, macOS and Windows for the portable subset behind `repository_manager/portable_fs.py`, Python 3.12–3.14 and the system `git` binary; the exported hook carries no runtime dependency for consumers.
+
 ## Phase 2: Task approach
 
 `tasks.md` holds one task per leaf row, producer first: the single authority, lanes, worktrees, commits, queue, cleanup, reservations, hook export, then the gate and host-lease rows. The host-lease rows run in series because they edit `repository_manager/governance/lanes.py`; the planned test files are independent.

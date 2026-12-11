@@ -29,6 +29,8 @@ from repository_manager.governance.concept_reservation import (
     reserve_next_numeric,
 )
 
+pytestmark = pytest.mark.spec("RM-GOVERNANCE-R030")
+
 
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
