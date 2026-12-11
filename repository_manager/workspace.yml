@@ -304,7 +304,7 @@ subdirectories:
             submarine-cable catalogs mapped onto the medulla geospatial-v1
             Datacenter, Dam and SubmarineCable classes, served as MCP tools,
             skills, prompts and contracts.'
-        - url: https://github.com/Knuckles-Team/air-quality-mcp.git
+        - url: https://github.com/Knuckles-Team/air-quality-connector.git
           description: 'Air quality connector: OpenAQ station observations served
             as MCP tools with the EEA bands and EPA AQI breakpoints as reference
             facts — the rollup seam named, air-quality observations stay in
@@ -325,7 +325,7 @@ subdirectories:
           description: 'Frigate NVR connector: governed MCP tools generated from the
             pinned Frigate OpenAPI catalog, with server-side credentials and confirmed
             writes.'
-        - url: https://github.com/Knuckles-Team/trino-mcp.git
+        - url: https://github.com/Knuckles-Team/trino-connector.git
           description: 'Trino connector: governed MCP surface over the Trino statement
             API with catalog browse, bounded read-only queries and confirm-gated writes.'
         - url: https://github.com/Knuckles-Team/global-law-connector.git
@@ -756,12 +756,12 @@ selectors:
     - arbora/connectors/wildfire-firms-mcp
     - arbora/connectors/transit-mobility-mcp
     - arbora/connectors/static-infra-content
-    - arbora/connectors/air-quality-mcp
+    - arbora/connectors/air-quality-connector
     - arbora/connectors/geo-news-mcp
     - arbora/connectors/agfields-mcp
     - arbora/connectors/grafana-mcp
     - arbora/connectors/frigate-mcp
-    - arbora/connectors/trino-mcp
+    - arbora/connectors/trino-connector
     - arbora/connectors/global-law-connector
   service-codebases:
     include:
