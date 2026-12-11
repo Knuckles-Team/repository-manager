@@ -3,9 +3,6 @@
 from __future__ import annotations
 
 from repository_manager.development.contracts.documentation import (
-    CONCEPT_AUTHORITY_MODULE,
-    CONCEPT_AUTHORITY_OWNER,
-    CONCEPT_AUTHORITY_RULE,
     DocumentationBoundary,
     FindingLifecycle,
     ImpactDecision,
@@ -18,19 +15,12 @@ from repository_manager.development.contracts.documentation import (
 )
 
 
-def test_owned_standard_is_versioned_and_keeps_concept_authority_external() -> None:
+def test_owned_standard_is_versioned() -> None:
     contract = documentation_standard_contract()
 
     assert contract["contract_name"] == "engineering-documentation"
     assert contract["contract_version"] == "1"
     assert contract["owner"] == "repository-manager"
-    assert contract["concept_authority"] == {
-        "owner": CONCEPT_AUTHORITY_OWNER,
-        "rule_id": CONCEPT_AUTHORITY_RULE,
-        "module": CONCEPT_AUTHORITY_MODULE,
-        "mode": "reference-only",
-        "allocates_ids": False,
-    }
     rules = contract["rules"]
     assert isinstance(rules, list)
     assert {rule["id"] for rule in rules} == {
@@ -39,7 +29,6 @@ def test_owned_standard_is_versioned_and_keeps_concept_authority_external() -> N
         "DOC-BOUND-003",
         "DOC-MAT-001",
         "DOC-LIFE-001",
-        "DOC-CONCEPT-001",
     }
 
 

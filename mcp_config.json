@@ -8,7 +8,6 @@
       ],
       "env": {
         "BUILDTOOL": "True",
-        "CONCEPTSTOOL": "True",
         "DEVELOPMENT_SURFACESTOOL": "True",
         "DOCS_READINESSTOOL": "True",
         "GATESTOOL": "True",

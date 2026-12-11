@@ -11,7 +11,7 @@ repository-manager-mcp   pyproject.toml:53
   -> mcp_server           repository_manager/mcp_server.py:1002
   -> get_mcp_instance     mcp_server.py:973
   -> create_mcp_server / register_tool_surface   scion_sdk.mcp
-  -> mcp_tools/*.py registrars -> LaneRegistry, WorktreeManager, merge_queue, concept_actions
+  -> mcp_tools/*.py registrars -> LaneRegistry, WorktreeManager, merge_queue, governance concept_allocator
 ```
 
 ## Technical Context

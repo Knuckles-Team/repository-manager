@@ -6,9 +6,6 @@ it does not access Git, Arbora, inventories, the filesystem, or a network.
 """
 
 from .contracts import (
-    CONCEPT_AUTHORITY_MODULE,
-    CONCEPT_AUTHORITY_OWNER,
-    CONCEPT_AUTHORITY_RULE,
     CONTRACT_NAME,
     CONTRACT_VERSION,
     DOCUMENTATION_CONTRACT_NAME,
@@ -138,9 +135,6 @@ __all__ = [
     "BuildExecutionDescriptor",
     "BuildResult",
     "C10_FAILURE_CODES",
-    "CONCEPT_AUTHORITY_MODULE",
-    "CONCEPT_AUTHORITY_OWNER",
-    "CONCEPT_AUTHORITY_RULE",
     "CONTRACT_NAME",
     "CONTRACT_VERSION",
     "Candidate",

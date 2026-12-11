@@ -53,7 +53,7 @@ receipts.
   repository-manager implementation used by the console script.
 - `repository_manager/mcp_server.py` builds the FastMCP server and exports the
   live action constants. Its registry loads git, project, workspace, gate,
-  lane, worktree, merge-queue, build, docs-readiness, concept, and remote
+  lane, worktree, merge-queue, build, docs-readiness, and remote
   worker surfaces through the existing registrars.
 - `repository_manager/mcp_tools/registry.py` is the deterministic registrar
   seam. Keep a new surface there instead of adding a second discovery path.

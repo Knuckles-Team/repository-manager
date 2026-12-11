@@ -4,13 +4,6 @@
   "contract_name": "engineering-documentation",
   "contract_version": "1",
   "owner": "repository-manager",
-  "concept_authority": {
-    "owner": "scion-sdk",
-    "rule_id": "RMDD-16",
-    "module": "scion_sdk.governance.concept_reservation",
-    "mode": "reference-only",
-    "allocates_ids": false
-  },
   "boundaries": [
     {
       "kind": "authored",
@@ -105,12 +98,6 @@
       "version": "1",
       "owner": "repository-manager",
       "statement": "A finding keeps one stable identity across re-review; lifecycle state and occurrence evidence are updated rather than duplicated."
-    },
-    {
-      "id": "DOC-CONCEPT-001",
-      "version": "1",
-      "owner": "repository-manager",
-      "statement": "Concept IDs are referenced for traceability only; allocation and uniqueness remain owned by scion-sdk RMDD-16."
     }
   ]
 }

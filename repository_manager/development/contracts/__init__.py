@@ -1,9 +1,6 @@
 """Versioned contracts owned by repository-manager."""
 
 from .documentation import (
-    CONCEPT_AUTHORITY_MODULE,
-    CONCEPT_AUTHORITY_OWNER,
-    CONCEPT_AUTHORITY_RULE,
     DOCUMENTATION_CONTRACT_NAME,
     DOCUMENTATION_CONTRACT_OWNER,
     DOCUMENTATION_CONTRACT_VERSION,
@@ -28,9 +25,6 @@ from .documentation import (
 from .version import CONTRACT_NAME, CONTRACT_VERSION, ContractVersion
 
 __all__ = [
-    "CONCEPT_AUTHORITY_MODULE",
-    "CONCEPT_AUTHORITY_OWNER",
-    "CONCEPT_AUTHORITY_RULE",
     "CONTRACT_NAME",
     "CONTRACT_VERSION",
     "ContractVersion",

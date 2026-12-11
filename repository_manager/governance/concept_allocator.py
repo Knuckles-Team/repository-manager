@@ -131,7 +131,7 @@ _VIEW_HEADER = [
     "# Concept-ID reservation ledger — GENERATED, do not edit by hand.",
     "# Truth is docs/concept_reservations.d/<lane>.yaml — one append-only fragment",
     "# per writing lane. Regenerated on reserve/release/reconcile; rebuild with",
-    "# `repository-manager-governance concept reconcile`. See docs/concept_coordination.md.",
+    "# `repository-manager-governance concept reconcile`.",
 ]
 
 

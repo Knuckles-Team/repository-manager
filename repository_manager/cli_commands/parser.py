@@ -18,7 +18,6 @@ if TYPE_CHECKING:
     from repository_manager.repository_manager import Git
 
 from repository_manager.cli_commands.build_queue import run_build_queue_cli
-from repository_manager.cli_commands.concepts import run_concepts_cli
 from repository_manager.cli_commands.context import CliRuntime
 from repository_manager.cli_commands.differential_selection import (
     run_differential_select_cli,
@@ -558,55 +557,6 @@ Examples:
         ),
     )
 
-    # RMDD-20 — exposing RMDD-17's concept-claim coordination. The CLI and
-    # the MCP `rm_concepts` tool call the exact same
-    # `repository_manager.concept_actions.dispatch` core (parity chokepoint).
-    group_concepts = parser.add_argument_group(
-        "Concept-Claim Coordination (RMDD-17 via RMDD-20)"
-    )
-    group_concepts.add_argument(
-        "--concepts",
-        choices=[
-            "reserve",
-            "list",
-            "get",
-            "release",
-            "materialize",
-            "verify_candidate",
-            "verify_generation",
-            "reconcile",
-        ],
-        help="Concept-id claim lifecycle action against RMDD-16's injected authority.",
-    )
-    group_concepts.add_argument(
-        "--concepts-repo-root",
-        type=str,
-        default=".",
-        help="Repository working tree root for --concepts (default: cwd).",
-    )
-    group_concepts.add_argument(
-        "--concepts-tenant-ref",
-        type=str,
-        default="",
-        help="Authenticated tenant scope for --concepts.",
-    )
-    group_concepts.add_argument(
-        "--concepts-lane-ref",
-        type=str,
-        default="",
-        help="Lane/worktree identity for --concepts fragment provenance.",
-    )
-    group_concepts.add_argument(
-        "--concepts-params-json",
-        type=str,
-        default="",
-        help=(
-            "JSON object with the action's remaining fields (concept_id, "
-            "namespace, owner_ref, reservation_id, candidate, ...) -- the "
-            "same fields the rm_concepts MCP tool accepts."
-        ),
-    )
-
     # RMDD-20 — exposing RMDD-15's remote worker registry/staging/artifact
     # transport. The CLI and the MCP `rm_remote_workers` tool call the exact
     # same `repository_manager.remote_worker_actions.dispatch` core.
@@ -817,7 +767,6 @@ _IMMEDIATE_VERBS: tuple[tuple[str, Any], ...] = (
     ("materialize", lambda args: run_materialize_cli(args)),
     ("differential_select", lambda args: run_differential_select_cli(args)),
     ("build_broker", lambda args: run_build_queue_cli(args)),
-    ("concepts", lambda args: run_concepts_cli(args)),
     ("remote_workers", lambda args: run_remote_workers_cli(args)),
     ("docs_readiness", lambda args: run_docs_readiness_cli(args)),
 )

@@ -4,7 +4,7 @@ Governing spec: [spec.md](spec.md). Rows: [requirements.md](requirements.md).
 
 ## Summary
 
-One repository-manager authority owns lane lifecycle, worktree identity, queue admission and concept reservations; other packages call it through bounded APIs. The core is built and tested: `repository_manager/lane_registry.py` and `repository_manager/native_lane_authority.py` (lanes), `repository_manager/worktree.py` (isolated checkouts), `repository_manager/safe_commit.py` (gated commits), `repository_manager/merge_queue.py` and `repository_manager/merge_queue_runner.py` (promotion), `repository_manager/concept_actions.py` and `repository_manager/governance/` (reservations and the lane guard), `repository_manager/gates.py` (gate stages). Several rows are policy rows about gates this repository does not run itself; they stay SPECIFIED with planned tests and the owner decisions listed in the pull request. The host-leased heavy gate (`RM-GOVERNANCE-R023`) extends the existing per-machine lease in `repository_manager/governance/lanes.py`.
+One repository-manager authority owns lane lifecycle, worktree identity, queue admission and concept reservations; other packages call it through bounded APIs. The core is built and tested: `repository_manager/lane_registry.py` and `repository_manager/native_lane_authority.py` (lanes), `repository_manager/worktree.py` (isolated checkouts), `repository_manager/safe_commit.py` (gated commits), `repository_manager/merge_queue.py` and `repository_manager/merge_queue_runner.py` (promotion), `repository_manager/governance/concept_allocator.py` and `repository_manager/governance/` (reservations and the lane guard), `repository_manager/gates.py` (gate stages). Several rows are policy rows about gates this repository does not run itself; they stay SPECIFIED with planned tests and the owner decisions listed in the pull request. The host-leased heavy gate (`RM-GOVERNANCE-R023`) extends the existing per-machine lease in `repository_manager/governance/lanes.py`.
 
 ```text
 repository-manager-governance / MCP tools   repository_manager/governance/cli.py, repository_manager/mcp_tools/
@@ -44,7 +44,7 @@ repository_manager/worktree.py                   existing: WorktreeManager
 repository_manager/safe_commit.py                existing: safe_commit
 repository_manager/merge_queue.py                existing: enqueue, run_queue, dispatch
 repository_manager/merge_queue_runner.py         existing: queue drain scheduling
-repository_manager/concept_actions.py            existing: concept dispatch
+repository_manager/governance/concept_allocator.py  existing: concept reservation ledger
 repository_manager/governance/lanes.py           existing: leases, lane scope; gains HostLease (planned)
 repository_manager/governance/lane_guard.py      existing: exported lane-guard hook
 repository_manager/governance/concept_reservation.py  existing: reservation types
@@ -89,7 +89,7 @@ none
 
 ## Production caller chain
 
-Entry points are the `repository-manager-governance` console script (`pyproject.toml:55`, `repository_manager/governance/cli.py`), the `repository-manager` CLI and the MCP tools in `repository_manager/mcp_tools/` (`lane.py`, `worktree.py`, `merge_queue.py`, `git.py`). They call `LaneRegistry` (`repository_manager/lane_registry.py:648`), `WorktreeManager` (`repository_manager/worktree.py:140`), `safe_commit` (`repository_manager/safe_commit.py:613`), `merge_queue.dispatch` (`repository_manager/merge_queue.py:3621`) and `concept_actions.dispatch` (`repository_manager/concept_actions.py:124`). Effects: Git worktrees and refs, durable lane records, queue records and lease files. Obsolete paths to delete: any caller of the retired lane module, which the import scan of `tests/governance/test_no_parallel_lane_authority.py` already forbids.
+Entry points are the `repository-manager-governance` console script (`pyproject.toml:55`, `repository_manager/governance/cli.py`), the `repository-manager` CLI and the MCP tools in `repository_manager/mcp_tools/` (`lane.py`, `worktree.py`, `merge_queue.py`, `git.py`). They call `LaneRegistry` (`repository_manager/lane_registry.py:648`), `WorktreeManager` (`repository_manager/worktree.py:140`), `safe_commit` (`repository_manager/safe_commit.py:613`), `merge_queue.dispatch` (`repository_manager/merge_queue.py:3621`) and the `repository-manager-governance concept` verb (`repository_manager/governance/cli.py:248` → `concept_allocator.reserve_concept_id` `repository_manager/governance/concept_allocator.py:540`). Effects: Git worktrees and refs, durable lane records, queue records and lease files. Obsolete paths to delete: any caller of the retired lane module, which the import scan of `tests/governance/test_no_parallel_lane_authority.py` already forbids.
 
 ## Cross-repo seams
 

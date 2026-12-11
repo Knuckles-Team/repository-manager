@@ -2,49 +2,43 @@
 name: repository-manager-candidate-certification
 skill_type: skill
 description: >-
-  Understand and verify a branch candidate's and a sealed generation's certification state — the Candidate/Generation lifecycle vocabulary, the validation-stage/evidence model, and the `rm_concepts_verify_candidate` / `verify_generation` marker-collision checks — before trusting a merge-queue outcome as landable.
+  Understand and verify a branch candidate's and a sealed generation's certification state — the Candidate/Generation lifecycle vocabulary and the validation-stage/evidence model — before trusting a merge-queue outcome as landable.
 license: MIT
-tags: [repository-manager, candidate, generation, certification, concepts, mcp]
+tags: [repository-manager, candidate, generation, certification, mcp]
 metadata:
   author: Knuckles-Team
-  version: '1.0.0'
+  version: '1.1.0'
 ---
 # Repository Manager — Candidate Certification
 
-Scope: Understand and verify a branch candidate's and a sealed generation's certification state — the Candidate/Generation lifecycle vocabulary, the validation-stage/evidence model, and the `rm_concepts_verify_candidate` / `verify_generation` marker-collision checks — before trusting a merge-queue outcome as landable. This is the vocabulary and marker-verification layer; the actual batching/differential-gating/bisection mechanics that decide landability live in `rm_merge_queue_<op>` and are documented in repository-manager-merge-and- reconcile, not duplicated here. Use when an agent must explain why a candidate is in a given state, verify a candidate's or generation's introduced CONCEPT: markers, or reason about a rejected/bisected generation. Do NOT use this skill to actually land a branch (repository-manager-merge-and-reconcile) or to reserve a concept id (repository-manager-concept-coordination).
+Scope: Understand and verify a branch candidate's and a sealed generation's certification state — the Candidate/Generation lifecycle vocabulary and the validation-stage/evidence model — before trusting a merge-queue outcome as landable. This is the vocabulary layer; the actual batching/differential-gating/bisection mechanics that decide landability live in `rm_merge_queue_<op>` and are documented in repository-manager-merge-and-reconcile, not duplicated here. Use when an agent must explain why a candidate is in a given state or reason about a rejected/bisected generation. Do NOT use this skill to actually land a branch (repository-manager-merge-and-reconcile) or to reserve a concept id (the `repository-manager-governance` CLI's `concept reserve`).
 
 A **candidate** is one immutable branch submission offered for generation
 formation; a **generation** is a sealed, ordered set of candidates with exact
 certification and landing evidence. Both are typed contracts
 (`repository_manager.development.models.Candidate` / `Generation`) that cross the
-MCP/CLI/WorkItem/worker boundary — this skill teaches their vocabulary and the one
-verification action pair (`rm_concepts_verify_candidate` / `verify_generation`)
-that reads them directly. **There is no separate "form/seal/certify a generation"
-MCP action** — that lifecycle runs internally inside `rm_merge_queue_run()`;
-this skill names that honestly rather than inventing a tool surface that does not
-exist.
+MCP/CLI/WorkItem/worker boundary — this skill teaches their vocabulary.
+**There is no separate "form/seal/certify a generation" MCP action** — that
+lifecycle runs internally inside `rm_merge_queue_run()`; this skill names that
+honestly rather than inventing a tool surface that does not exist.
 
 ## When to use
 - Explain what state a candidate or generation is in, and what that state requires.
-- Verify one candidate's introduced `CONCEPT:` markers against reserved claims
-  before it lands (`rm_concepts_verify_candidate`).
-- Verify every candidate in a sealed generation, including cross-candidate
-  collisions, before landing (`rm_concepts_verify_generation`).
-- Understand the evidence/refusal vocabulary a rejected or bisected generation
-  reports.
+- Understand the evidence/refusal vocabulary a rejected or bisected generation reports.
 
 ## When NOT to use
 - Actually enqueue, watch, or land a branch → `repository-manager-merge-and-reconcile`
   (`rm_merge_queue_*`) — that is where batching, differential gating, and bisection
   live and run.
-- Reserve a concept id before writing its marker →
-  `repository-manager-concept-coordination` (`rm_concepts_reserve`).
+- Reserve a concept id before writing its `CONCEPT:` marker → the
+  `repository-manager-governance` CLI (`concept reserve`), the live concept-id
+  authority. Concept ids are never allocated by the merge queue.
 - Open/check/finish the lane that produced the candidate →
   `repository-manager-lane-lifecycle`.
 
 ## The vocabulary (read from results, never called as actions)
 These are `StrEnum` wire values from `repository_manager.development.enums` that
-appear inside `rm_concepts_*`/`rm_merge_queue_*` results — not a second action surface.
+appear inside `rm_merge_queue_*` results — not a second action surface.
 
 | Enum | Values | Meaning |
 |---|---|---|
@@ -58,32 +52,21 @@ appear inside `rm_concepts_*`/`rm_merge_queue_*` results — not a second action
 ## Tools & actions
 | Tool group | Per-operation tools relevant here |
 |----------------|---------|
-| `rm_concepts_verify_candidate`, `rm_concepts_verify_generation` — see `repository-manager-concept-coordination` for the full 8-action surface and every field. |
 | `rm_merge_queue_run`, `rm_merge_queue_status`, `rm_merge_queue_config` — the actual certification/landing mechanics; see `repository-manager-merge-and-reconcile`. |
 
-### `verify_candidate` / `verify_generation` fields (recap)
-- `verify_candidate` — `candidate` (a serialized `Candidate` payload), `repo_path`
-  (the Git repository to diff for introduced markers).
-- `verify_generation` — `generation` (a serialized `Generation` payload),
-  `candidates` (the list of `Candidate` payloads it contains), `repo_path`.
-
-Both are subject to the **same fail-closed authority caveat** as every other
-`rm_concepts_*` mutating/verification action — see
-`repository-manager-concept-coordination`'s box on `ConceptAuthorityUnavailable`
-before trusting a verification result on this environment.
+A `Candidate` may carry `concept_claims` (the concept ids it introduced). Those
+claims are reserved through the `repository-manager-governance` CLI's
+`concept reserve`; the merge queue reads them as data but never allocates ids.
 
 ## Certification and bisection, in one picture
 This is the *shape* of what `rm_merge_queue_run()` does internally
-(mechanics + exact fields in `repository-manager-merge-and-reconcile`), annotated
-with where `rm_concepts_*` verification fits:
+(mechanics + exact fields in `repository-manager-merge-and-reconcile`):
 
 ```mermaid
 flowchart TD
     Q["candidates: queued"] --> Form["rm_merge_queue_run forms a generation<br/>(NOT a separate MCP action)"]
     Form --> Seal["generation: sealed<br/>candidate_versions frozen, base_sha fixed"]
-    Seal --> Verify["rm_concepts_verify_generation<br/>(marker collisions across candidates)"]
-    Verify -->|"markers collide"| Rejected["generation: rejected<br/>reason recorded"]
-    Verify -->|"clean"| Integrate["generation: integrating<br/>merged tree built, gates run"]
+    Seal --> Integrate["generation: integrating<br/>merged tree built, gates run"]
     Integrate -->|"differential gate: NEW failure"| Bisect["bisection_lineage grows —<br/>split the batch, retry each half"]
     Bisect --> Integrate
     Integrate -->|"all gates: no NEW failure vs base"| Certified["generation: certified<br/>validation_evidence_ids recorded"]
@@ -99,16 +82,10 @@ flowchart TD
 - A `rejected`/`withdrawn`/`failed` `Candidate` always carries a non-empty `reason`
   field (a Pydantic model validator enforces this) — read it rather than re-deriving
   why from the branch diff.
-- `verify_candidate`/`verify_generation` check **introduced concept markers**, not
-  test/lint gates — a candidate can pass concept verification and still be rejected
-  by the merge queue's differential gate, and vice versa. They are independent
-  checks, not a single pass/fail.
 
 ## Related
 - `repository-manager-merge-and-reconcile` — the actual batching, differential
   gating, and bisection mechanics, plus the conflict-resolution decision procedure.
-- `repository-manager-concept-coordination` — the full `rm_concepts_*` surface,
-  including the fail-closed authority caveat these two actions share.
 - `repository-manager-development-lifecycle` — the governed entrypoint; a
   candidate's certification is something the queue does after step 5 (submit), not
   a step an agent drives directly.

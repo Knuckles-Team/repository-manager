@@ -15,15 +15,15 @@ Three reference shapes are checked:
 
 1. An MCP-style call, e.g. ``rm_git(action="pull")``.
 2. A CLI flag + literal action, e.g. ``--lane doctor`` / ``--merge-queue status``.
-3. A CLI flag + brace choice-list, e.g. ``--concepts {reserve,list,...}``.
+3. A CLI flag + brace choice-list, e.g. ``--lane {doctor,start,...}``.
 4. A "Tools & actions" markdown table row, e.g. ``| `rm_worktree` | `add`, `list` |``.
    A row whose cell is composed ONLY of backtick-wrapped action names (no trailing
    prose) reads as a claim of completeness, so it is checked for an EXACT set match
    against the live action set -- this is the shape that would have caught this
    lane's own worktree-orchestration drift (a live `reset_branch` action the table
    silently omitted). A row with trailing prose (an annotated/partial list, e.g.
-   "``verify_candidate``, ``verify_generation`` -- see ... for the full surface")
-   is checked only as a subset, since it never claimed to be complete.
+   "``doctor``, ``heal`` -- see ... for the full lifecycle") is checked only as a
+   subset, since it never claimed to be complete.
 
 ``test_known_bad_*`` prove this checker actually catches bad input (H-9), by
 running the SAME `find_violations` function against deliberately wrong fixtures
@@ -38,7 +38,6 @@ from pathlib import Path
 import pytest
 from scion_sdk.mcp.action_dispatch import DISCOVERY_ACTIONS
 
-from repository_manager.concept_actions import CONCEPT_ACTIONS
 from repository_manager.lane_doctor import ACTIONS as RM_LANE_ACTIONS
 from repository_manager.mcp_server import (
     RM_BUILD_ACTIONS,
@@ -62,7 +61,6 @@ LIVE_ACTIONS: dict[str, frozenset[str]] = {
     "rm_build": frozenset(RM_BUILD_ACTIONS),
     "rm_projects": frozenset(RM_PROJECTS_ACTIONS),
     "rm_lane": frozenset(RM_LANE_ACTIONS),
-    "rm_concepts": frozenset(CONCEPT_ACTIONS),
     "rm_remote_workers": frozenset(REMOTE_WORKER_ACTIONS),
 }
 
@@ -71,7 +69,7 @@ LIVE_ACTIONS: dict[str, frozenset[str]] = {
 # imported live, not hand-copied, so this stays correct if that set ever changes.
 _DISCOVERY = frozenset(DISCOVERY_ACTIONS)
 
-# The five tools reachable through a dedicated top-level `--<flag> <action>` CLI
+# The four tools reachable through a dedicated top-level `--<flag> <action>` CLI
 # form (repository_manager/cli_commands/parser.py); `rm_git`/`rm_workspace`/
 # `rm_projects`/`rm_build`-as-packaging have no such single-flag CLI form and are
 # only checked via the MCP-call and table-row shapes.
@@ -79,16 +77,15 @@ CLI_FLAG_TOOL: dict[str, str] = {
     "lane": "rm_lane",
     "merge-queue": "rm_merge_queue",
     "build-broker": "rm_build",
-    "concepts": "rm_concepts",
     "remote-workers": "rm_remote_workers",
 }
 
 _MCP_CALL = re.compile(r"\b(rm_[a-z_]+)\(action=[\"']([a-z_]+)[\"']")
 _CLI_FLAG_ACTION = re.compile(
-    r"--(lane|merge-queue|build-broker|concepts|remote-workers)\s+([a-z_]+)\b"
+    r"--(lane|merge-queue|build-broker|remote-workers)\s+([a-z_]+)\b"
 )
 _CLI_FLAG_CHOICES = re.compile(
-    r"--(lane|merge-queue|build-broker|concepts|remote-workers)\s*\{([^}]+)\}"
+    r"--(lane|merge-queue|build-broker|remote-workers)\s*\{([^}]+)\}"
 )
 _TOOL_TABLE_ROW = re.compile(
     r"^\|\s*`(rm_[a-z_]+)`\s*\|\s*(.+?)\s*\|\s*$", re.MULTILINE
@@ -215,8 +212,8 @@ def test_known_good_fixture_produces_no_violations() -> None:
         "| `rm_build` | `request`, `status`, `artifacts`, `explain`, `gc` |\n"
         'rm_build(action="request")\n'
         'rm_build(action="list_actions")\n'
-        "CLI: `repository-manager --concepts "
-        "{reserve,list,get,release,materialize,verify_candidate,verify_generation,reconcile}`\n"
+        "CLI: `repository-manager --lane "
+        "{doctor,start,finish,env,heal}`\n"
     )
     assert find_violations(good) == []
 
@@ -242,9 +239,9 @@ def test_known_bad_cli_flag_action_is_caught() -> None:
 def test_known_bad_cli_choice_list_is_caught() -> None:
     """H-9 proof #3: a brace choice-list naming an action that does not exist."""
 
-    bad = "CLI: `repository-manager --concepts {reserve,list,teleport}`\n"
+    bad = "CLI: `repository-manager --lane {doctor,start,finish,env,heal,teleport}`\n"
     violations = find_violations(bad)
-    assert violations, "the checker did not flag an unknown --concepts choice"
+    assert violations, "the checker did not flag an unknown --lane choice"
     assert any("teleport" in v for v in violations)
 
 
@@ -269,7 +266,7 @@ def test_annotated_partial_table_row_is_not_flagged_for_undercoverage() -> None:
     cross-reference table in these skills would be an unfixable false positive."""
 
     partial = (
-        "| `rm_concepts` | `verify_candidate`, `verify_generation` — see "
-        "`repository-manager-concept-coordination` for the full 8-action surface. |\n"
+        "| `rm_lane` | `doctor`, `heal` — see "
+        "`repository-manager-lane-lifecycle` for the full lifecycle. |\n"
     )
     assert find_violations(partial) == []

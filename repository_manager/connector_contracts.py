@@ -1687,143 +1687,6 @@ CONTRACTS = (
         ),
     ),
     ToolUseContract(
-        task="reserve-and-release-concepts",
-        description="Reserve a concept name for a lane, read it, and release or reconcile the reservation.",
-        steps=(
-            ToolStep(
-                tool="rm_concepts_list",
-                params=("repo_root", "state", "concept_prefix", "limit", "cursor"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="rm_concepts_get",
-                params=("repo_root", "concept_id"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="rm_concepts_reserve",
-                params=(
-                    "repo_root",
-                    "tenant_ref",
-                    "lane_ref",
-                    "owner_ref",
-                    "concept_id",
-                    "namespace",
-                    "purpose",
-                ),
-                result=("reservation_id", "fence"),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="rm_concepts_materialize",
-                params=("repo_root", "reservation_id", "owner_ref", "expected_fence"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="rm_concepts_release",
-                params=("repo_root", "reservation_id", "owner_ref", "expected_fence"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="rm_concepts_reconcile",
-                params=("repo_root", "tenant_ref"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-        ),
-    ),
-    ToolUseContract(
-        task="certify-candidates",
-        description="Verify a candidate or a generation of concepts against its source tree.",
-        steps=(
-            ToolStep(
-                tool="rm_concepts_get",
-                params=("repo_root", "concept_id"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="rm_concepts_verify_candidate",
-                params=("repo_root", "candidate", "source_tree_ish"),
-                result=("verified",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="rm_concepts_verify_generation",
-                params=("repo_root", "generation", "candidates"),
-                result=("verified",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-        ),
-    ),
-    ToolUseContract(
         task="run-lane",
         description="Start a lane worktree, read its environment, diagnose and heal it, and finish it.",
         steps=(
@@ -2543,32 +2406,6 @@ LINKS = (
         ),
     ),
     SurfaceLink(
-        task="reserve-and-release-concepts",
-        tools=(
-            "rm_concepts_list",
-            "rm_concepts_get",
-            "rm_concepts_reserve",
-            "rm_concepts_materialize",
-            "rm_concepts_release",
-            "rm_concepts_reconcile",
-        ),
-        prompts=("repository-manager-operator", "repository-manager-concept-steward"),
-        skills=("repository-manager-concept-coordination",),
-    ),
-    SurfaceLink(
-        task="certify-candidates",
-        tools=(
-            "rm_concepts_get",
-            "rm_concepts_verify_candidate",
-            "rm_concepts_verify_generation",
-        ),
-        prompts=("repository-manager-operator", "repository-manager-concept-steward"),
-        skills=(
-            "repository-manager-candidate-certification",
-            "repository-manager-concept-coordination",
-        ),
-    ),
-    SurfaceLink(
         task="run-lane",
         tools=(
             "rm_lane_start",
@@ -2713,10 +2550,5 @@ ROLES = (
             "operate-remote-workers",
             "inspect-workspace",
         ),
-    ),
-    BusinessRole(
-        name="concept steward",
-        description="Reserve, materialize, verify and release concept names for parallel lanes without collisions.",
-        tasks=("reserve-and-release-concepts", "certify-candidates"),
     ),
 )

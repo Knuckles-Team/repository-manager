@@ -23,7 +23,7 @@ plausibly the graph/KG-backed governance layer referenced throughout this
 workspace (an approval-proof verification call and a receipt read/write call
 exposed as an MCP tool or RPC) -- and nothing in the current
 ``scion-sdk``/``scion-sdk`` surface names that call today. The
-closest in-repo analog is :mod:`repository_manager.concept_coordination`'s
+closest in-repo analog is :mod:`repository_manager.governance.concept_reservation`'s
 claim/reservation authority (fenced, idempotency-keyed, create-if-absent),
 but it governs concept-ID claims, not patch approval or receipt delivery, and
 is not a drop-in. Writing a real adapter against a guessed method name would
