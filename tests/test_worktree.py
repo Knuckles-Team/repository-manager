@@ -1223,9 +1223,12 @@ def test_remove_deletes_backup_refs_and_build_scratch_of_the_branch(repo, tmp_pa
 @pytest.mark.spec("RM-GOVERNANCE-R007")
 def test_prune_also_prunes_the_package_manager_cache(repo, monkeypatch):
     calls = []
-    monkeypatch.setattr(
-        wt_mod, "_prune_package_cache", lambda: calls.append(1) or {"ran": True}
-    )
+
+    def _record_prune():
+        calls.append(1)
+        return {"ran": True}
+
+    monkeypatch.setattr(wt_mod, "_prune_package_cache", _record_prune)
     out = repo.wm.prune("myrepo")
     assert out["ok"] and calls == [1]
     assert out["package_cache"] == {"ran": True}

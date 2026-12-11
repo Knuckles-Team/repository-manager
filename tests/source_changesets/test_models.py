@@ -26,7 +26,7 @@ def test_import_models_round_trip():
     with pytest.raises(ValidationError):
         plan.repo = "x"  # frozen
     with pytest.raises(ValidationError):
-        ImportPlan(repo="r", remote="o", extra="no")
+        ImportPlan.model_validate({"repo": "r", "remote": "o", "extra": "no"})
 
 
 @pytest.mark.spec("RM-SCM-R002.1")
