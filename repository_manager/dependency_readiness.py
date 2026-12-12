@@ -64,7 +64,7 @@ import logging
 import os
 import re
 import shutil
-import subprocess  # nosec B404 - fixed argv only, never shell=True
+import subprocess  # fixed argv only, never shell=True
 import sys
 import time
 import tomllib
@@ -78,7 +78,7 @@ from typing import Any, Literal, Protocol, cast
 from urllib.parse import urlsplit
 
 import requests  # transitively pinned by scion-sdk>=2.0.0 (requests>=2.34.2)
-import yaml  # type: ignore[import-untyped]
+import yaml
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.specifiers import SpecifierSet
 from packaging.tags import Tag, sys_tags
@@ -1260,7 +1260,7 @@ def _run_git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str] | N
     start it (not a git repository, git missing, timeout, ...) -- callers
     treat that as "could not resolve", never as a false positive/negative."""
     try:
-        return subprocess.run(  # nosec B603 - fixed argv, absolute git path
+        return subprocess.run(  # fixed argv, absolute git path
             [_TRUSTED_GIT, "-C", str(cwd), *args],
             capture_output=True,
             text=True,
@@ -2441,7 +2441,7 @@ def _release_run_state(rule: _WheelRule, package: str, version: str) -> str:
         return "unknown"
     try:
         return str(rule.release_run_state(package, version))
-    except Exception as exc:  # noqa: BLE001 - a probe failure degrades, never blocks
+    except Exception as exc:  # a probe failure degrades, never blocks
         logger.warning("release-run probe failed for %s %s: %s", package, version, exc)
         return "unknown"
 
@@ -2907,5 +2907,5 @@ def main(argv: list[str] | None = None) -> int:
     return 0 if report.ok else 1
 
 
-if __name__ == "__main__":  # pragma: no cover
+if __name__ == "__main__":
     raise SystemExit(main())

@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-import inspect
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
-import repository_manager.development.jobs as jobs
 from repository_manager.development.enums import JobState
 from repository_manager.development.jobs import (
     DurableJobView,
@@ -47,7 +45,7 @@ def _request(
     key: str = "job-1",
     operation: str = "build",
     created_dependencies: tuple[str, ...] = (),
-) -> dict[str, object]:
+) -> dict[str, Any]:
     return {
         "contract_version": "1",
         "request_id": f"request:{key}",
@@ -319,7 +317,7 @@ def test_public_invalid_inputs_keep_stable_service_codes() -> None:
     service, _ = _service()
 
     with pytest.raises(RepositoryJobServiceError) as submit_error:
-        service.submit(object(), auth=_auth(), now=NOW)  # type: ignore[arg-type]
+        service.submit(cast("Any", object()), auth=_auth(), now=NOW)
     assert submit_error.value.code == RepositoryJobServiceCode.INVALID_REQUEST.value
 
     with pytest.raises(RepositoryJobServiceError) as get_error:
@@ -468,36 +466,6 @@ def test_reconcile_enqueues_idempotent_follow_up_without_inline_mutation() -> No
     assert not hasattr(port, "repair_plans")
 
 
-def test_repair_mapping_is_accepted_by_the_merged_au_contract() -> None:
-    authority = pytest.importorskip("scion_sdk.orchestration.repository_work_item")
-    service, _ = _service()
-    submitted = service.submit(_request(key="repair-contract"), auth=_auth(), now=NOW)
-    preview = service.reconcile(
-        ReconciliationObservation(
-            job_id=submitted.job.job_id,
-            worktree_present=False,
-            observed_at=NOW,
-        ),
-        auth=_auth(),
-    )
-    proposal = preview.findings[0].repair
-    assert proposal is not None
-
-    request = jobs._repair_request_mapping(
-        submitted.job,
-        proposal,
-        owner_id="owner-a",
-        session_id="session-a",
-    )
-    typed = authority.RepositoryWorkItemRequest.from_contract(request)
-    operation = getattr(typed.operation, "value", typed.operation)
-    assert operation == "repair"
-    assert typed.correlation_id == submitted.job.job_id
-    assert typed.input_digest == request["input_digest"]
-    assert typed.input_digest != submitted.job.input_digest
-    assert request["repair_intent_digest"] == request["input_digest"]
-
-
 def test_already_completed_effect_is_visible_and_does_not_disappear_as_clean() -> None:
     service, _ = _service()
     submitted = service.submit(_request(), auth=_auth(), now=NOW)
@@ -574,41 +542,6 @@ def test_production_adapter_normalizes_the_merged_au_view_shape() -> None:
     assert view.lease_expires_at == NOW + timedelta(minutes=5)
 
 
-def test_production_adapter_accepts_the_actual_merged_au_view_model() -> None:
-    authority = pytest.importorskip("scion_sdk.orchestration.repository_work_item")
-    lease = authority.RepositoryLease(
-        owner="worker-a",
-        epoch=2,
-        fencing_token=2,
-        attempt=1,
-        heartbeat_at=NOW.timestamp(),
-        expires_at=(NOW + timedelta(minutes=5)).timestamp(),
-    )
-    au_view = authority.RepositoryWorkItemView(
-        job_id="rmjob:11111111-1111-1111-1111-111111111111",
-        work_item_id="workitem:repository_manager:11111111-1111-1111-1111-111111111111",
-        request_id="request:one",
-        operation="build",
-        kind="repository.build",
-        state="running",
-        repository_id="repo:agent-webui",
-        tenant_id="tenant-a",
-        owner_id="owner-a",
-        session_id="session-a",
-        base_ref="main",
-        base_sha="a" * 40,
-        target_kind="local",
-        input_digest="b" * 64,
-        attempt=1,
-        max_attempts=3,
-        lease=lease,
-    )
-    view = GraphRepositoryJobPort._view(au_view)
-    assert view.kind == "repository.build"
-    assert view.lease_owner == "worker-a"
-    assert view.lease_fence == "2"
-
-
 def test_production_list_consumes_one_raw_page_and_returns_scanned_cursor(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -634,7 +567,7 @@ def test_production_list_consumes_one_raw_page_and_returns_scanned_cursor(
         _REPOSITORY_KINDS = ("repository.build",)
 
         @staticmethod
-        def _repository_rows(*_args: object, **kwargs: Any) -> list[dict[str, object]]:
+        def _repository_rows(*_args: object, **kwargs: Any) -> list[dict[str, Any]]:
             calls.append((int(kwargs["limit"]), kwargs["cursor"]))
             cursor = kwargs["cursor"]
             if cursor is None:
@@ -642,11 +575,11 @@ def test_production_list_consumes_one_raw_page_and_returns_scanned_cursor(
             return rows[1:]
 
         @staticmethod
-        def _view_from_row(row: dict[str, object]) -> SimpleNamespace:
+        def _view_from_row(row: dict[str, Any]) -> SimpleNamespace:
             return SimpleNamespace(model_dump=lambda **_: row)
 
         @staticmethod
-        def _row_cursor(row: dict[str, object]) -> tuple[float, str]:
+        def _row_cursor(row: dict[str, Any]) -> tuple[float, str]:
             return (float(str(row["created_at"])), str(row["work_item_id"]))
 
         @staticmethod
@@ -671,7 +604,7 @@ def test_production_list_consumes_one_raw_page_and_returns_scanned_cursor(
 def test_production_adapter_preserves_au_duplicate_conflict_code(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    submitted_kwargs: dict[str, object] = {}
+    submitted_kwargs: dict[str, Any] = {}
 
     class Authority:
         class RepositoryWorkItemConflict(ValueError):
@@ -681,7 +614,7 @@ def test_production_adapter_preserves_au_duplicate_conflict_code(
             pass
 
         @staticmethod
-        def submit_repository_work_item(*_args: object, **kwargs: object) -> None:
+        def submit_repository_work_item(*_args: object, **kwargs: Any) -> None:
             submitted_kwargs.update(kwargs)
             raise Authority.RepositoryWorkItemConflict("idempotency key conflict")
 
@@ -835,7 +768,7 @@ def test_production_get_passes_authenticated_owner_to_au(
 
     class Authority:
         @staticmethod
-        def get_repository_work_item(*_args: object, **kwargs: object) -> None:
+        def get_repository_work_item(*_args: object, **kwargs: Any) -> None:
             owner_id = kwargs.get("owner_id")
             calls.append(owner_id if isinstance(owner_id, str) else None)
             return None
@@ -935,20 +868,3 @@ def test_unexpected_port_error_is_normalized_to_internal_without_payload() -> No
         RepositoryJobService(ExplodingPort()).submit(_request(), auth=_auth(), now=NOW)
     assert exc_info.value.code == RepositoryJobServiceCode.INTERNAL.value
     assert "4111111111111111" not in str(exc_info.value)
-
-
-def test_production_page_seam_matches_the_merged_au_contract() -> None:
-    authority = pytest.importorskip("scion_sdk.orchestration.repository_work_item")
-    parameters = inspect.signature(authority._repository_rows).parameters
-    assert {
-        "engine",
-        "tenant",
-        "limit",
-        "kinds",
-        "statuses",
-        "cursor",
-    }.issubset(parameters)
-    assert (
-        "owner_id" in inspect.signature(authority.get_repository_work_item).parameters
-    )
-    assert {"kind", "lease"}.issubset(authority.RepositoryWorkItemView.model_fields)

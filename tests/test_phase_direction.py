@@ -12,13 +12,13 @@ from __future__ import annotations
 import argparse
 import json
 import shlex
-import subprocess  # nosec B404 - fixed argv only, never shell=True
+import subprocess  # fixed argv only, never shell=True
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-import yaml  # type: ignore[import-untyped]
+import yaml
 
 from repository_manager import dependency_readiness as dr
 from repository_manager import gate_runner
@@ -98,7 +98,7 @@ def _check(root: Path, manifest: Path, *repositories: str) -> dr.PhaseDirectionR
 
 
 def _git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(  # nosec B603 - fixed argv, no shell
+    return subprocess.run(  # fixed argv, no shell
         ["git", *args],
         cwd=str(cwd),
         capture_output=True,

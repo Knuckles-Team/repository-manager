@@ -56,9 +56,9 @@ try:
     from tunnel_manager.tunnel_manager import Tunnel
 
     _TUNNEL_MANAGER_IMPORT_ERROR: ImportError | None = None
-except ImportError as _tunnel_manager_import_error:  # pragma: no cover - exercised
+except ImportError as _tunnel_manager_import_error:  # exercised
     # by test_optional_dependency-style tests without the extra installed.
-    Tunnel = None  # type: ignore[assignment,misc]
+    Tunnel = None
     _TUNNEL_MANAGER_IMPORT_ERROR = _tunnel_manager_import_error
 
 logger = logging.getLogger("RepositoryManager")
@@ -87,7 +87,7 @@ def _default_tunnel(alias: str) -> Any:
     """
 
     _require_tunnel_manager()
-    import paramiko  # type: ignore[import-untyped]
+    import paramiko
 
     config_path = os.path.expanduser("~/.ssh/config")
     resolved: dict[str, Any] = {"remote_host": alias}
@@ -204,7 +204,7 @@ class TunnelSSHExecutor:
         tunnel = self._tunnel_factory(self.alias)
         try:
             result = tunnel.run_command(shell_command, timeout=command.timeout_seconds)
-        except Exception as exc:  # noqa: BLE001 - reported, never swallowed
+        except Exception as exc:  # reported, never swallowed
             return self._finish(
                 ctx.command_id,
                 ctx.effective_worker,
@@ -322,7 +322,7 @@ class TunnelSSHExecutor:
             return exec_result
         try:
             decision = publisher.publish(exec_result, fence=fence)
-        except Exception:  # noqa: BLE001 - defensive publication boundary
+        except Exception:  # defensive publication boundary
             return exec_result.model_copy(
                 update={
                     "outcome": RmExecutionOutcome.FAILED,
@@ -395,7 +395,7 @@ class TunnelSSHExecutor:
                     log_sink.abort()
                 else:
                     log_sink.close()
-            except Exception:  # noqa: BLE001 - sink failures must not mask the result
+            except Exception:  # sink failures must not mask the result
                 # Swallowing the RESULT here is correct -- a broken log sink
                 # must not turn a successful execution into a failure.
                 # Swallowing the CAUSE is not: a silently dead sink stays

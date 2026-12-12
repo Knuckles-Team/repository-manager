@@ -68,7 +68,9 @@ def test_verify_approval_rejects_an_approval_near_its_expiry_boundary():
     approval = sign_approval(binding, signer="maintainer", key=_KEY)
 
     with pytest.raises(ApprovalError, match="expired"):
-        verify_approval(approval, binding, key=_KEY, now=expires_at + timedelta(seconds=1))
+        verify_approval(
+            approval, binding, key=_KEY, now=expires_at + timedelta(seconds=1)
+        )
 
 
 @pytest.mark.parametrize(
@@ -81,7 +83,9 @@ def test_verify_approval_rejects_an_approval_near_its_expiry_boundary():
         lambda b: replace(b, expires_at="2100-01-01T00:00:00+00:00"),
     ],
 )
-def test_verify_approval_rejects_a_binding_that_no_longer_matches_the_current_run(mutate):
+def test_verify_approval_rejects_a_binding_that_no_longer_matches_the_current_run(
+    mutate,
+):
     original = _binding()
     approval = sign_approval(original, signer="maintainer", key=_KEY)
     current_expected = mutate(original)

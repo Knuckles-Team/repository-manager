@@ -38,7 +38,8 @@ import hashlib
 import json
 import os
 import re
-import subprocess  # nosec B404 - git/CLI orchestration is this module's entire job
+import shutil
+import subprocess  # git/CLI orchestration is this module's entire job
 import sys
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
@@ -102,15 +103,15 @@ class Check:
 def _git(args: list[str], cwd: Path, *, timeout: int = 60) -> tuple[int, str]:
     """Run git and return ``(returncode, stripped stdout)``; never raises."""
     try:
-        proc = subprocess.run(  # nosec B603 B607 - fixed argv, no shell, git from PATH
-            ["git", *args],
+        proc = subprocess.run(  # fixed argv, no shell, git from PATH
+            [shutil.which("git") or "git", *args],
             cwd=str(cwd),
             capture_output=True,
             text=True,
             timeout=timeout,
             check=False,
         )
-    except (OSError, subprocess.SubprocessError) as exc:  # pragma: no cover
+    except (OSError, subprocess.SubprocessError) as exc:
         return 1, f"{type(exc).__name__}: {exc}"
     return proc.returncode, (proc.stdout or "").strip()
 
@@ -129,11 +130,11 @@ def _lane_scope(tree: Path) -> Any:
     """
     try:
         from repository_manager.governance import lanes
-    except Exception:  # pragma: no cover - environment-dependent
+    except Exception:  # environment-dependent
         return None
     try:
         return lanes.lane_scope(tree)
-    except Exception:  # pragma: no cover - not a git tree
+    except Exception:  # not a git tree
         return None
 
 
@@ -283,7 +284,7 @@ def _probe_interpreter(python: Path) -> tuple[str, str]:
     if not python.is_symlink() and not python.exists():
         return "absent", f"no such path ({python})"
     try:
-        proc = subprocess.run(  # nosec B603 - fixed argv, no shell
+        proc = subprocess.run(  # fixed argv, no shell
             [str(python), "-c", "import sys; print(sys.executable)"],
             capture_output=True,
             text=True,
@@ -614,7 +615,7 @@ def _check_cargo_partition(tree: Path, env: dict[str, str]) -> Check:
         )
     try:
         inside = Path(exported).resolve().is_relative_to(tree)
-    except (OSError, ValueError):  # pragma: no cover
+    except (OSError, ValueError):
         inside = False
     if inside:
         return Check(
@@ -683,7 +684,7 @@ def _orphaned_patch_paths(store: Path) -> list[str]:
         return []
     try:
         return sorted(str(p) for p in patch_dir.iterdir() if p.is_file())[:25]
-    except OSError:  # pragma: no cover
+    except OSError:
         return []
 
 
@@ -735,9 +736,7 @@ def _check_canonical_clean(scope: Any) -> Check:
     canonical = Path(scope.main_tree)
     code, out = _git(["status", "--porcelain"], canonical)
     if code != 0:
-        return Check(
-            "canonical-clean", SKIP, f"cannot read {canonical}: {out}"
-        )  # pragma: no cover
+        return Check("canonical-clean", SKIP, f"cannot read {canonical}: {out}")
     if not out:
         return Check("canonical-clean", OK, f"canonical checkout {canonical} is clean")
     entries = out.splitlines()
@@ -791,8 +790,14 @@ def _check_canonical_is_worktree(scope: Any) -> Check:
         )
     canonical = Path(scope.main_tree)
     try:
-        proc = subprocess.run(  # nosec B603 B607 - fixed argv, no shell
-            ["git", "-C", str(canonical), "rev-parse", "--is-inside-work-tree"],
+        proc = subprocess.run(  # fixed argv, no shell
+            [
+                shutil.which("git") or "git",
+                "-C",
+                str(canonical),
+                "rev-parse",
+                "--is-inside-work-tree",
+            ],
             capture_output=True,
             text=True,
             timeout=30,
@@ -886,7 +891,7 @@ def _check_base_drift(tree: Path, base: str) -> Check:
             f"cannot compute merge-base against {base}: {merge_base or 'no output'}",
         )
     code, base_sha = _git(["rev-parse", base], tree)
-    if code != 0:  # pragma: no cover
+    if code != 0:
         return Check("base-drift", SKIP, f"cannot resolve {base}")
     if base_sha == merge_base:
         return Check("base-drift", OK, f"this branch is current with {base}")
@@ -910,7 +915,7 @@ def _check_base_drift(tree: Path, base: str) -> Check:
 def _check_uncommitted(tree: Path) -> Check:
     """Commits are the only thing a working-tree reset cannot take."""
     code, out = _git(["status", "--porcelain"], tree)
-    if code != 0:  # pragma: no cover
+    if code != 0:
         return Check("committed-work", SKIP, f"cannot read status: {out}")
     if not out:
         return Check("committed-work", OK, "working tree clean — nothing at risk")
@@ -1001,7 +1006,7 @@ def _check_tree_repair(tree: Path) -> Check:
 
         report = tree_repair.diagnose(tree)
         finding = report.get("finding", "clean")
-    except Exception as exc:  # pragma: no cover - unavailable optional runtime
+    except Exception as exc:  # unavailable optional runtime
         error = f"{type(exc).__name__}: {exc}"
         return Check(
             "tree-repair",
@@ -1709,5 +1714,5 @@ def main(argv: list[str] | None = None) -> int:
     return 0 if result.get("ok", False) else 1
 
 
-if __name__ == "__main__":  # pragma: no cover
+if __name__ == "__main__":
     sys.exit(main())

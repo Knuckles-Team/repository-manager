@@ -9,12 +9,10 @@ not asserted, per the RMDD-28 lane brief's required method.
 
 from __future__ import annotations
 
-import sys
 import uuid
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
-from types import ModuleType
 from typing import Any, cast
 
 import pytest
@@ -28,8 +26,8 @@ from repository_manager.lane_registry import (
     StaleLaneFence,
 )
 from repository_manager.native_lane_authority import (
-    EgLaneLifecycleClaimer,
     DevelopmentLaneTransport,
+    EgLaneLifecycleClaimer,
     NativeLaneAuthority,
     NativeLaneAuthorityUnavailable,
     lane_work_item_id,

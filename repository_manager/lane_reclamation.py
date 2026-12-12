@@ -191,7 +191,7 @@ def _probe_claim(
     if probe is not None:
         try:
             probed = probe(lane)
-        except Exception:  # noqa: BLE001 - unknown claim state refuses cleanup
+        except Exception:  # unknown claim state refuses cleanup
             probed = None
         if probed is None:
             unknown = True
@@ -275,7 +275,7 @@ class LaneReclaimer:
                     command=command, path=path, quiet=True, raw_output=True
                 )
                 return self._result_ok(result), str(getattr(result, "data", "") or "")
-        except Exception:  # noqa: BLE001 - unavailable evidence must refuse cleanup
+        except Exception:  # unavailable evidence must refuse cleanup
             return False, ""
         try:
             proc = subprocess.run(
@@ -300,7 +300,7 @@ class LaneReclaimer:
             )
         try:
             alive = self.process_probe(lane)
-        except Exception:  # noqa: BLE001 - an unknown process is still unsafe
+        except Exception:  # an unknown process is still unsafe
             return SafetyCheck(
                 "live_process",
                 False,
@@ -651,9 +651,9 @@ class LaneReclaimer:
                     plan.fence,
                     plan.requested_job_fence,
                 )
-            except Exception:  # noqa: BLE001 - unknown lease state refuses remove
+            except Exception:  # unknown lease state refuses remove
                 return False
-        except Exception:  # noqa: BLE001 - unknown lease state refuses remove
+        except Exception:  # unknown lease state refuses remove
             return False
         return bool(result)
 
@@ -679,9 +679,9 @@ class LaneReclaimer:
         except TypeError:
             try:
                 return getter(plan.requested_job_id, plan.plan_id)
-            except Exception:  # noqa: BLE001 - unavailable receipt is not completion
+            except Exception:  # unavailable receipt is not completion
                 return None
-        except Exception:  # noqa: BLE001 - unavailable receipt is not completion
+        except Exception:  # unavailable receipt is not completion
             return None
 
     @staticmethod
@@ -746,9 +746,9 @@ class LaneReclaimer:
                         result=result,
                     )
                 )
-            except Exception:  # noqa: BLE001 - durable receipt is required
+            except Exception:  # durable receipt is required
                 return False
-        except Exception:  # noqa: BLE001 - durable receipt is required
+        except Exception:  # durable receipt is required
             return False
 
     def _check_occupied(self, lane: LaneRecord) -> SafetyCheck:
@@ -759,7 +759,7 @@ class LaneReclaimer:
                 from repository_manager import prune_guard
 
                 locked = prune_guard.worktree_is_locked(lane.worktree_path)
-        except Exception:  # noqa: BLE001 - unknown occupancy refuses cleanup
+        except Exception:  # unknown occupancy refuses cleanup
             locked = None
         allowed = locked is False
         return SafetyCheck(
@@ -806,7 +806,7 @@ class LaneReclaimer:
                     reason="durable cleanup receipt reconciled",
                     now=now,
                 )
-            except Exception as exc:  # noqa: BLE001 - do not claim completion
+            except Exception as exc:  # do not claim completion
                 return {
                     "ok": False,
                     "lane_id": current.lane_id,
@@ -931,7 +931,7 @@ class LaneReclaimer:
                     fence=plan.fence,
                     now=now,
                 )
-            except Exception as exc:  # noqa: BLE001 - durable evidence is required
+            except Exception as exc:  # durable evidence is required
                 return {
                     "ok": False,
                     "lane_id": expired.lane_id,
@@ -954,7 +954,7 @@ class LaneReclaimer:
                 reason="guarded worktree cleanup completed",
                 now=now,
             )
-        except Exception as exc:  # noqa: BLE001 - do not claim completion
+        except Exception as exc:  # do not claim completion
             return {
                 "ok": False,
                 "lane_id": expired.lane_id,

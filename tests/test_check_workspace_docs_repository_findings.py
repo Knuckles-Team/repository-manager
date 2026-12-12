@@ -23,7 +23,9 @@ MODULE_PATH = ROOT / "scripts" / "check_workspace_docs.py"
 
 
 def _load_module():
-    spec = importlib.util.spec_from_file_location("check_workspace_docs_char", MODULE_PATH)
+    spec = importlib.util.spec_from_file_location(
+        "check_workspace_docs_char", MODULE_PATH
+    )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -49,7 +51,9 @@ def _make_well_formed_repository(root: Path) -> Path:
     repo = root / "repo"
     docs = repo / "docs"
     docs.mkdir(parents=True)
-    (repo / "README.md").write_text(f"# Repo\n\n{GOVERNED_MARKER}\ndone\n", encoding="utf-8")
+    (repo / "README.md").write_text(
+        f"# Repo\n\n{GOVERNED_MARKER}\ndone\n", encoding="utf-8"
+    )
     (repo / "mkdocs.yml").write_text(REQUIRED_NAV, encoding="utf-8")
     for name in ("index", "installation", "configuration", "deployment", "usage"):
         (docs / f"{name}.md").write_text(f"# {name}\n", encoding="utf-8")
@@ -96,28 +100,36 @@ def test_mkdocs_nav_omitting_required_page_is_reported(tmp_path):
 
 def test_arpa_hostname_is_reported(tmp_path):
     repo = _make_well_formed_repository(tmp_path)
-    (repo / "docs" / "usage.md").write_text("connect to example-host.arpa now\n", encoding="utf-8")
+    (repo / "docs" / "usage.md").write_text(
+        "connect to example-host.arpa now\n", encoding="utf-8"
+    )
     errors = cwd_mod.check_repository(repo)
     assert any("private .arpa hostname" in e for e in errors)
 
 
 def test_host_specific_home_path_is_reported(tmp_path):
     repo = _make_well_formed_repository(tmp_path)
-    (repo / "docs" / "usage.md").write_text("path is /home/user/foo\n", encoding="utf-8")
+    (repo / "docs" / "usage.md").write_text(
+        "path is /home/user/foo\n", encoding="utf-8"
+    )
     errors = cwd_mod.check_repository(repo)
     assert any("host-specific home path" in e for e in errors)
 
 
 def test_tls_verification_bypass_is_reported(tmp_path):
     repo = _make_well_formed_repository(tmp_path)
-    (repo / "docs" / "usage.md").write_text("curl --insecure https://x\n", encoding="utf-8")
+    (repo / "docs" / "usage.md").write_text(
+        "curl --insecure https://x\n", encoding="utf-8"
+    )
     errors = cwd_mod.check_repository(repo)
     assert any("TLS verification bypass" in e for e in errors)
 
 
 def test_credential_like_literal_is_reported(tmp_path):
     repo = _make_well_formed_repository(tmp_path)
-    (repo / "docs" / "usage.md").write_text("token: ghp_abcdefgh12345678\n", encoding="utf-8")
+    (repo / "docs" / "usage.md").write_text(
+        "token: ghp_abcdefgh12345678\n", encoding="utf-8"
+    )
     errors = cwd_mod.check_repository(repo)
     assert any("credential-like literal" in e for e in errors)
 

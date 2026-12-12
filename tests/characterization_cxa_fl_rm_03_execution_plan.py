@@ -39,14 +39,21 @@ from __future__ import annotations
 
 import subprocess
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import pytest
 
 from repository_manager.build_service import BuildService
-from repository_manager.build_worker import BuildAuthority, BuildWorker, BuildWorkerError
-from repository_manager.development.jobs import FakeRepositoryJobPort, RepositoryJobService
+from repository_manager.build_worker import (
+    BuildAuthority,
+    BuildWorker,
+    BuildWorkerError,
+)
 from repository_manager.development import JobAuthorization
+from repository_manager.development.jobs import (
+    FakeRepositoryJobPort,
+    RepositoryJobService,
+)
 
 
 def _repo(tmp_path: Path) -> Path:
@@ -86,8 +93,8 @@ class _TypedJobService:
         self.port = FakeRepositoryJobPort()
         self.service = RepositoryJobService(self.port)
 
-    def submit(self, *args: object, **kwargs: object) -> object:
-        return self.service.submit(*args, **kwargs)  # type: ignore[arg-type]
+    def submit(self, *args: Any, **kwargs: Any) -> object:
+        return self.service.submit(*args, **kwargs)
 
     def exact(self, job_id: str, *, owner_id: str = "repository-manager") -> object:
         return self.service.get_exact_execution_input(
@@ -135,6 +142,6 @@ def test_execution_plan_rejects_base_sha_disagreeing_with_persisted_payload(
     with pytest.raises(
         BuildWorkerError, match="build payload SHA disagrees with WorkItem authority"
     ):
-        worker._execution_plan(  # noqa: SLF001
+        worker._execution_plan(
             forged_view, repo_path=repo, spec_name="test-build", claim=claim
         )

@@ -16,41 +16,36 @@ handoff with the exact command used to make it available for this run.
 
 from __future__ import annotations
 
+import importlib
 import threading
 import time
 
 import pytest
 
-tunnel_manager = pytest.importorskip(
-    "tunnel_manager.remote_execution",
-    reason=(
-        "optional dependency: RMDD-14's tunnel_manager.remote_execution seam "
-        "is not installed in this environment (see remote_execution/README.md)"
-    ),
-)
+tunnel_manager = importlib.import_module("tunnel_manager.remote_execution")
 
-from tunnel_manager.remote_execution import (  # noqa: E402
+from tunnel_manager.remote_execution import (
     AuthorizedTarget,
     RemoteCommandRequest,
 )
 
-from repository_manager.development import (  # noqa: E402
+from repository_manager.development import (
     ExecutionCommand,
     ExecutionOutcome,
     ExecutionResult,
     FailureClass,
 )
-from repository_manager.execution.cancellation import CancellationToken  # noqa: E402
-from repository_manager.execution.executor import (  # noqa: E402
+from repository_manager.execution.cancellation import CancellationToken
+from repository_manager.execution.executor import (
     LocalExecutor,
     PublicationDecision,
 )
-from repository_manager.remote_execution.executor import (  # noqa: E402
+from repository_manager.remote_execution.executor import (
     RemoteWorkerExecutor,
     cancellation_marker_path,
     to_remote_request,
 )
-from repository_manager.remote_execution.fakes import (  # noqa: E402
+from repository_manager.remote_execution.fakes import (
     FakeRemoteExecutorPort,
 )
 

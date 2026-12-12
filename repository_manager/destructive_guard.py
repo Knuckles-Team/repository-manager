@@ -19,7 +19,7 @@ import logging
 import os
 import shlex
 import shutil
-import subprocess  # nosec B404 - fixed argv execution is the guarded boundary
+import subprocess  # fixed argv execution is the guarded boundary
 import threading
 import uuid
 from collections.abc import Callable, Mapping, Sequence
@@ -503,7 +503,7 @@ def _verify_override_authorization(authorization: Callable[[], bool] | None) -> 
         raise PermissionError("explicit override authorization callback required")
     try:
         authorized = bool(authorization())
-    except Exception as exc:  # pragma: no cover - external authorization seam
+    except Exception as exc:  # external authorization seam
         raise PermissionError("override authorization callback failed") from exc
     if not authorized:
         raise PermissionError("explicit override authorization callback required")
@@ -1230,5 +1230,5 @@ def _main(argv: list[str] | None = None) -> int:
     return 0 if result.get("ok") else 2
 
 
-if __name__ == "__main__":  # pragma: no cover
+if __name__ == "__main__":
     raise SystemExit(_main())

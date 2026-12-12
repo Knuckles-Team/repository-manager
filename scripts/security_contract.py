@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# ruff: noqa: I001 -- synchronized across repositories with different import policies
 """Execute bounded repository security hooks and validate their evidence.
 
 The reusable security workflow calls this module directly from the checked-out
@@ -13,6 +12,7 @@ malformed evidence fails closed.
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import re
@@ -24,10 +24,11 @@ from typing import Any
 
 # ``resource`` is POSIX-only; contract validation remains importable on
 # Windows, while run-hook fails closed before attempting Unix-only limits.
+_resource: Any
 try:
-    import resource as _resource
-except ImportError:  # pragma: no cover - exercised by the Windows gate
-    _resource = None  # type: ignore[assignment]  # optional POSIX-only module
+    _resource = importlib.import_module("resource")
+except ImportError:  # exercised by the Windows gate
+    _resource = None  # optional POSIX-only module
 
 MAX_CONTRACT_BYTES = 128 * 1024
 MAX_EVIDENCE_BYTES = 128 * 1024

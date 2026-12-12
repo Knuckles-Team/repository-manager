@@ -260,7 +260,7 @@ def register_gates_tools(
         )
         if isinstance(resolved, dict):
             return resolved
-        action = resolved  # type: ignore[assignment]
+        action = resolved
 
         def resolve_targets(
             threads_: int | None, repos_: str | None

@@ -29,7 +29,9 @@ def _write_allowlist(tmp_path):
         json.dumps(
             {
                 "version": "1",
-                "identities": [{"name": "Canonical A", "email": "canonical-a@example.test"}],
+                "identities": [
+                    {"name": "Canonical A", "email": "canonical-a@example.test"}
+                ],
             }
         )
     )
@@ -104,7 +106,9 @@ def test_history_identity_cli_output_is_deterministic_across_two_runs(tmp_path, 
     assert first == second
 
 
-def test_history_identity_cli_surfaces_unmapped_identity_without_refusing(tmp_path, capsys):
+def test_history_identity_cli_surfaces_unmapped_identity_without_refusing(
+    tmp_path, capsys
+):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init", author=AUTHOR_B)
     allowlist = _write_allowlist(tmp_path)
@@ -137,7 +141,12 @@ def test_history_identity_cli_refuses_on_diverged_history(tmp_path, capsys):
 def test_history_identity_cli_refuses_on_incomplete_discovery(tmp_path, capsys):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init", author=AUTHOR_A)
-    run_git(repo, "update-ref", "refs/pull/1/head", run_git(repo, "rev-parse", "HEAD").strip())
+    run_git(
+        repo,
+        "update-ref",
+        "refs/pull/1/head",
+        run_git(repo, "rev-parse", "HEAD").strip(),
+    )
     allowlist = _write_allowlist(tmp_path)
     policy = _write_policy(tmp_path)
 
@@ -149,7 +158,9 @@ def test_history_identity_cli_refuses_on_incomplete_discovery(tmp_path, capsys):
     assert "hidden/unclassified ref" in out["refused"]
 
 
-def test_history_identity_cli_refuses_on_a_missing_approval_key(tmp_path, capsys, monkeypatch):
+def test_history_identity_cli_refuses_on_a_missing_approval_key(
+    tmp_path, capsys, monkeypatch
+):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init", author=AUTHOR_A)
     allowlist = _write_allowlist(tmp_path)
@@ -172,7 +183,9 @@ def test_history_identity_cli_refuses_on_a_missing_approval_key(tmp_path, capsys
     )
     monkeypatch.delenv("RM_HISTORY_IDENTITY_APPROVAL_KEY", raising=False)
 
-    exit_code = _run_cli(repo, policy, allowlist, extra_args=["--approval", str(approval)])
+    exit_code = _run_cli(
+        repo, policy, allowlist, extra_args=["--approval", str(approval)]
+    )
 
     out = json.loads(capsys.readouterr().out)
     assert exit_code == 2
@@ -204,7 +217,9 @@ def test_history_identity_cli_refuses_an_approval_bound_to_a_different_plan(
     )
     monkeypatch.setenv("RM_HISTORY_IDENTITY_APPROVAL_KEY", "aa" * 32)
 
-    exit_code = _run_cli(repo, policy, allowlist, extra_args=["--approval", str(approval)])
+    exit_code = _run_cli(
+        repo, policy, allowlist, extra_args=["--approval", str(approval)]
+    )
 
     out = json.loads(capsys.readouterr().out)
     assert exit_code == 1

@@ -15,7 +15,7 @@ import argparse
 import os
 import shutil
 import signal
-import subprocess  # nosec B404 - all commands are fixed argv
+import subprocess  # all commands are fixed argv
 import sys
 import threading
 import time
@@ -26,7 +26,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-import yaml  # type: ignore[import-untyped]
+import yaml
 
 from repository_manager import portable_fs as pfs
 from repository_manager.workspace_manifest import (
@@ -1288,7 +1288,5 @@ def main(argv: list[str] | None = None) -> int:
     return _run_mode(args)
 
 
-if (
-    __name__ == "__main__"
-):  # pragma: no cover - exercised through the script entry point
+if __name__ == "__main__":  # exercised through the script entry point
     raise SystemExit(main(sys.argv[1:]))

@@ -674,7 +674,7 @@ def _generator_result(
         raw = generator(
             root, check=check, adopt_existing=False, applicability=applicability
         )
-    except Exception as exc:  # noqa: BLE001 - third-party generator boundary
+    except Exception as exc:  # third-party generator boundary
         del exc
         return {"ok": False, "error_code": "generator-failed"}
     if not isinstance(raw, Mapping):
@@ -976,7 +976,7 @@ def _verify_current(
             "ok": False,
             "error_code": _safe_reason(str(exc), "verification-failed"),
         }
-    except Exception as exc:  # noqa: BLE001 - filesystem/generator boundary
+    except Exception as exc:  # filesystem/generator boundary
         del exc
         return {"ok": False, "error_code": "verification-failed"}
 

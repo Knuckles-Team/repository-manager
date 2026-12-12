@@ -32,6 +32,7 @@ under-matching (H-9).
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -65,8 +66,17 @@ def _git_grep_tree(repo_path: Path, tree_ish: str) -> str:
     when nothing matches); any other nonzero exit is a real refusal.
     """
 
-    result = subprocess.run(  # nosec B603 B607
-        ["git", "grep", "-I", "-n", "-e", "CONCEPT:", tree_ish, "--"],
+    result = subprocess.run(
+        [
+            shutil.which("git") or "git",
+            "grep",
+            "-I",
+            "-n",
+            "-e",
+            "CONCEPT:",
+            tree_ish,
+            "--",
+        ],
         cwd=str(repo_path),
         capture_output=True,
         text=True,

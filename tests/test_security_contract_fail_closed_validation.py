@@ -113,7 +113,7 @@ def test_tokenize_spdx_invalid_identifier_rejected():
 
 def test_tokenize_spdx_non_string_rejected():
     with pytest.raises(sc._SpdxSyntaxError):
-        sc._tokenize_spdx(None)  # type: ignore[arg-type]
+        sc._tokenize_spdx(None)
 
 
 def test_tokenize_spdx_too_many_tokens_rejected():

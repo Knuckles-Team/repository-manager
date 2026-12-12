@@ -152,7 +152,10 @@ def test_condition_compare_in_tuple_true():
 
 
 def test_condition_compare_notin_tuple_true():
-    assert gate._windows_condition(_expr("sys.platform not in ('linux', 'darwin')")) is True
+    assert (
+        gate._windows_condition(_expr("sys.platform not in ('linux', 'darwin')"))
+        is True
+    )
 
 
 def test_condition_compare_chained_is_none():

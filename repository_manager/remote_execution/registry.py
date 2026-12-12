@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from repository_manager.capacity import CapacityInventory, HostState
 
-if TYPE_CHECKING:  # pragma: no cover - import-time optional dependency guard
+if TYPE_CHECKING:  # import-time optional dependency guard
     # ``tunnel-manager`` is an optional dependency (see executor.py for the
     # full rationale); this module only ever uses ``AuthorizedTarget`` as a
     # type annotation, so a deferred/type-checking-only import keeps

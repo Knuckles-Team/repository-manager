@@ -60,7 +60,7 @@ import json
 import os
 import shutil
 import stat
-import subprocess  # nosec B404 - fixed argv, never shell=True
+import subprocess  # fixed argv, never shell=True
 import threading
 import time
 from dataclasses import dataclass, field
@@ -533,7 +533,7 @@ def _paths_tree_sha(tree: Path, paths: tuple[str, ...]) -> str:
 def _toolchain_fingerprint(tree: Path, spec: BuildSpec) -> str | None:
     if not spec.toolchain_fingerprint:
         return None
-    proc = subprocess.run(  # noqa: S603 - fixed argv, no shell
+    proc = subprocess.run(  # fixed argv, no shell
         list(spec.toolchain_fingerprint),
         cwd=str(tree),
         capture_output=True,
@@ -1518,7 +1518,7 @@ def _build(
                     artifacts = _publish_artifacts(build_tree, spec, cache_digest, tree)
             else:
                 artifacts = _run_degraded_build(tree, spec)
-    except Exception as exc:  # noqa: BLE001 - re-recorded as a FAILED task, then re-raised
+    except Exception as exc:  # re-recorded as a FAILED task, then re-raised
         tq.record_state(task, tq.FAILED, str(exc), path=tree)
         raise
     seconds = time.monotonic() - started
@@ -1657,7 +1657,7 @@ def _run_build_command(tree: Path, spec: BuildSpec) -> None:
     env["CARGO_TARGET_DIR"] = str(parts.cargo_target_dir)
     env["TMPDIR"] = str(parts.scratch_dir)
     argv = ensure_no_fail_fast(list(spec.command))
-    proc = subprocess.run(  # noqa: S603 - fixed argv, no shell
+    proc = subprocess.run(  # fixed argv, no shell
         argv,
         cwd=str(workdir),
         capture_output=True,

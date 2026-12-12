@@ -53,8 +53,8 @@ def _host_autocrlf() -> str | None:
     if not _HOST_AUTOCRLF:
         value: str | None = None
         try:
-            probe = subprocess.run(  # nosec B603 B607 - fixed argv, no shell
-                ["git", "config", "--get", "core.autocrlf"],
+            probe = subprocess.run(  # fixed argv, no shell
+                [shutil.which("git") or "git", "config", "--get", "core.autocrlf"],
                 capture_output=True,
                 text=True,
                 check=False,
