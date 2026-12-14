@@ -1157,7 +1157,12 @@ def _find_workspace_manifest(
     """
     packaged = Path(__file__).parent / filename
     if packaged.exists():
-        return packaged
+        # A cache-symlink install (``uv pip install --link-mode=symlink``)
+        # places the packaged files as symlinks into the local package
+        # cache; resolve to the installed real path so the seed is readable
+        # by ``_load_manifest_table``, which refuses symlink components on
+        # user-supplied manifest paths.
+        return packaged.resolve()
     current = start.resolve()
     for _ in range(8):
         candidate = current / filename

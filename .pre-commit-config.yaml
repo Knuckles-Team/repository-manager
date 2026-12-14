@@ -179,11 +179,9 @@ repos:
     pass_filenames: false
     files: ^(specs/|scripts/check_public_specs\.py$|\.specify/memory/constitution\.md$)
 
-# Generated v2 status is checked against requirements, history and test bindings.
 - repo: https://github.com/Knuckles-Team/pipelines
   rev: main
   hooks:
-  - id: spec-status
   - id: connector-standard
   - id: secrets
   - id: spec

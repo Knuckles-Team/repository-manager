@@ -43,3 +43,13 @@ Proof level: every case runs against disposable Git repositories with determinis
 ## Quality
 
 Run `pre-commit run --all-files`, the applicable CCCC staged complexity check (no new function over cyclomatic 10 or cognitive 15), Ruff, mypy and pytest, and a duplication review. jscpd and dupehound are not configured by this repository's ordinary hooks; record their availability instead of asserting a pass. KISS means one lane registry, one queue and one concept claim authority, with adapters rather than duplicate implementations. Save the exact commit and CI receipts and an import inventory when accepting.
+
+## Row test entries
+
+- `RM-GOVERNANCE-R018.1`: `tests/test_dependency_readiness.py::test_uv_cache_symlink_install_resolves_the_packaged_seed` installs this package with `uv pip install --link-mode=symlink` into a disposable virtual environment, asserts the installed packaged seed really carries symlink components, observes the packaged branch of `_find_workspace_manifest` resolve it to a real path that `_load_manifest_table` reads, and observes the same symlinked path passed as a user-supplied manifest is still refused.
+
+## Failure modes
+
+| Row | Invalid input | Missing dependency | Concurrency or race | Partial failure | Retry and idempotency | Timeout or limit | Authz boundary | Upgrade, migration, rollback |
+|---|---|---|---|---|---|---|---|---|
+| `RM-GOVERNANCE-R018.1` | RM-GOVERNANCE-R018.1 | n/a: the row reads the installed seed and never consults a package index | n/a: one read of one static package file | n/a: the load is a single typed read; a malformed manifest is refused per file | n/a: a pure read with no state to retry | n/a: no I/O beyond one file read | RM-GOVERNANCE-R018.1 | n/a: no state or artifact to migrate |
