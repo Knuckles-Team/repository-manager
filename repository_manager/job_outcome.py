@@ -38,7 +38,8 @@ import json
 import os
 import re
 import shlex
-import subprocess  # nosec B404 - fixed argv, no shell
+import shutil
+import subprocess  # fixed argv, no shell
 import time
 import uuid
 from collections.abc import Mapping, Sequence
@@ -171,8 +172,16 @@ def classify_log(log_text: str) -> tuple[str, int | None]:
 def _oom_evidence(unit: str) -> dict[str, Any]:
     """Ask the journal why a unit died. Best-effort; never raises."""
     try:
-        proc = subprocess.run(  # nosec B603 B607 - fixed argv, no shell
-            ["journalctl", "--user", "-u", unit, "-n", "50", "--no-pager"],
+        proc = subprocess.run(  # fixed argv, no shell
+            [
+                shutil.which("journalctl") or "journalctl",
+                "--user",
+                "-u",
+                unit,
+                "-n",
+                "50",
+                "--no-pager",
+            ],
             capture_output=True,
             text=True,
             timeout=30,
@@ -249,7 +258,7 @@ def _run_one_stage(
 
     started = time.monotonic()
     try:
-        subprocess.run(  # nosec B603 - fixed argv, no shell
+        subprocess.run(  # fixed argv, no shell
             argv,
             cwd=str(workdir),
             capture_output=True,
@@ -360,7 +369,7 @@ def dispatch(action: str, **kwargs: Any) -> dict[str, Any]:
     return {"ok": False, "error": f"unknown action: {action}"}
 
 
-def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
+def main(argv: list[str] | None = None) -> int:  # thin CLI
     import argparse
 
     parser = argparse.ArgumentParser(prog="job-outcome", description=__doc__)
@@ -371,5 +380,5 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - thin CLI
     return 0 if result.get("ok") else 1
 
 
-if __name__ == "__main__":  # pragma: no cover
+if __name__ == "__main__":
     raise SystemExit(main())

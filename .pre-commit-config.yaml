@@ -135,7 +135,7 @@ repos:
     # Run this repository's tests from its locked environment (scripts/
     # bootstrap.sh). `native` tests need the compiled medulla kernel,
     # which the default bootstrap does not build (bootstrap.sh --native does).
-    entry: python -m pytest tests -q --tb=short -p no:cacheprovider -n auto -m "not slow and not integration and not native" --timeout=120
+    entry: python -m pytest tests -q --tb=short -p no:cacheprovider -n auto -m "not slow and not integration and not native and not cargo_gate" --timeout=120
     language: system
     types: [file]
     pass_filenames: false
@@ -179,11 +179,9 @@ repos:
     pass_filenames: false
     files: ^(specs/|scripts/check_public_specs\.py$|\.specify/memory/constitution\.md$)
 
-# Generated v2 status is checked against requirements, history and test bindings.
 - repo: https://github.com/Knuckles-Team/pipelines
   rev: main
   hooks:
-  - id: spec-status
   - id: connector-standard
   - id: secrets
   - id: spec

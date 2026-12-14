@@ -364,8 +364,7 @@ def test_recheck_refusal_preserves_tunnel_manager_import_error_as_cause():
       that with nothing to chain (nothing was raised).
 
     Branch on which state actually holds here rather than assuming the
-    first, matching the same fix already applied to the analogous
-    concept-authority proof in ``test_rmdd20_concepts_surfaces.py``.
+    first, so the proof stays honest about the environment it ran in.
     """
 
     import importlib.util
@@ -418,8 +417,6 @@ def test_cli_argument_parser_accepts_dispatch_build_as_a_choice(tmp_path):
     is wired in a subprocess, and the host is unregistered either way, so
     it refuses honestly rather than attempting a real SSH call).
     """
-
-    import os
 
     from tests.subprocess_env import base_install_env
 
@@ -474,8 +471,6 @@ def test_import_mcp_server_without_tunnel_manager():
     ``mcp_server`` imports cleanly regardless -- does not depend on that
     seam's absence either.
     """
-
-    import os
 
     from tests.subprocess_env import base_install_env
 

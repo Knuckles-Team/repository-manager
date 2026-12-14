@@ -10,6 +10,7 @@ the live ``--hook-stage`` firing behavior end to end against real ``pre-commit``
 import os
 import subprocess
 from pathlib import Path
+from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
 from repository_manager.repository_manager import Git, GitResult
@@ -35,7 +36,7 @@ def _git(tmp_path, ahead="1"):
             return GitResult(status="success", data="", error=None, metadata=None)
         return GitResult(status="success", data="Pushed", error=None, metadata=None)
 
-    m.git_action = MagicMock(side_effect=side_effect)  # type: ignore[method-assign]
+    cast("Any", m).git_action = MagicMock(side_effect=side_effect)
     return m
 
 
@@ -227,8 +228,8 @@ def test_gate_skipped_without_precommit_config(tmp_path):
 
 
 def test_push_refuses_dirty_repository_without_implicit_commit(tmp_path):
-    manager = Git(path=str(tmp_path))
-    manager.git_action = MagicMock(  # type: ignore[method-assign]
+    manager: Any = Git(path=str(tmp_path))
+    manager.git_action = MagicMock(
         return_value=GitResult(status="success", data=" M changed.py", error=None)
     )
 

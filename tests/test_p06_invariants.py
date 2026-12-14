@@ -149,7 +149,7 @@ def test_timed_run_injects_no_fail_fast_before_spawning(
 
     captured: dict[str, object] = {}
 
-    def _fake_run(argv, **kwargs):  # noqa: ANN001 - test double signature
+    def _fake_run(argv, **kwargs):  # test double signature
         captured["argv"] = list(argv)
         return subprocess.CompletedProcess(argv, 0, "", "")
 
@@ -173,7 +173,7 @@ def test_timed_run_does_not_touch_a_non_test_gate(
 ) -> None:
     captured: dict[str, object] = {}
 
-    def _fake_run(argv, **kwargs):  # noqa: ANN001 - test double signature
+    def _fake_run(argv, **kwargs):  # test double signature
         captured["argv"] = list(argv)
         return subprocess.CompletedProcess(argv, 0, "", "")
 

@@ -21,10 +21,10 @@ import pytest
 
 REPOSITORY_MANAGER_ROOT = Path(__file__).resolve().parents[2] / "repository_manager"
 
-#: ``scion_sdk.governance.concept_reservation`` is a separate, still-out
-#: -of-scope authority (RM-GOVERNANCE-R030): ``concept_coordination/client.py``
-#: names it only as a string a caller may inject, never imports it, and this
-#: test does not pin that unrelated requirement.
+#: The concept-reservation authority (RM-GOVERNANCE-R030) is hosted inside
+#: this package -- ``repository_manager/governance/concept_reservation.py``,
+#: proven by ``tests/governance/test_concept_reservation_authority.py`` -- and
+#: is not the retired lane module this scan looks for.
 RETIRED_LANE_MODULE = "scion_sdk.governance.lanes"
 RETIRED_LANE_PACKAGE = "scion_sdk.governance"
 

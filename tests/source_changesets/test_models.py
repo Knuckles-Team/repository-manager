@@ -1,3 +1,5 @@
+from typing import Any, cast
+
 import pytest
 from pydantic import ValidationError
 
@@ -26,7 +28,7 @@ def test_import_models_round_trip():
     with pytest.raises(ValidationError):
         plan.repo = "x"  # frozen
     with pytest.raises(ValidationError):
-        ImportPlan(repo="r", remote="o", extra="no")
+        ImportPlan(**cast("Any", {"repo": "r", "remote": "o", "extra": "no"}))
 
 
 @pytest.mark.spec("RM-SCM-R002.1")

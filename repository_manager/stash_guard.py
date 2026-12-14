@@ -201,7 +201,7 @@ def _lane_ref(tree: str | Path, lane: str | None = None) -> str:
             from repository_manager.governance.lanes import lane_name
 
             lane = lane_name(tree)
-        except Exception:  # pragma: no cover - optional dependency/fake trees
+        except Exception:  # optional dependency/fake trees
             lane = Path(tree).resolve().name
     slug = "".join(c if c.isalnum() or c in "-_." else "-" for c in lane)
     return f"{LANE_STASH_NAMESPACE}/{slug or 'local'}/stash"
@@ -217,7 +217,7 @@ def _worktree_git_dir(tree: str | Path) -> Path | None:
             check=False,
             timeout=30,
         )
-    except (OSError, subprocess.SubprocessError):  # pragma: no cover
+    except (OSError, subprocess.SubprocessError):
         return None
     if result.returncode:
         return None
@@ -257,7 +257,7 @@ def hold_tree_mutation_lease(tree: str | Path, note: str = "") -> Iterator[int]:
         try:
             os.ftruncate(fd, 0)
             os.write(fd, f"{os.getpid()} {note}".encode())
-        except OSError:  # nosec B110 - the lease body is diagnostic only
+        except OSError:  # the lease body is diagnostic only
             pass
         yield fd
     finally:

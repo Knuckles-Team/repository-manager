@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import importlib.util
-import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -144,11 +144,9 @@ def test_security_contract_fails_closed_without_unix_resource_limits() -> None:
     )
     if spec is None or spec.loader is None:
         raise AssertionError("could not load security contract")
-    module = importlib.util.module_from_spec(spec)
+    module: Any = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    # `module` is a runtime-loaded ModuleType, so mypy cannot know its
-    # attributes; setattr says "poke this dynamically-loaded module" directly.
-    setattr(module, "_resource", None)
+    module._resource = None
 
     with pytest.raises(module.SecurityContractError, match="Unix resource support"):
         module._limit_hook_output()

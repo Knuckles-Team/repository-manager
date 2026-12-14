@@ -21,7 +21,7 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
-import subprocess  # nosec B404 - argv from the hook definition, no shell
+import subprocess  # argv from the hook definition, no shell
 import sys
 
 
@@ -47,7 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     for tool in options.need:
         if shutil.which(tool) is None:
             return unavailable(options.gate, f"`{tool}` is not installed")
-    return subprocess.run(command).returncode  # nosec B603
+    return subprocess.run(command).returncode
 
 
 if __name__ == "__main__":

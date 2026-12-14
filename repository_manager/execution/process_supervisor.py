@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import signal
-import subprocess  # nosec B404 - argv is supplied as a sequence and shell is disabled
+import subprocess  # argv is supplied as a sequence and shell is disabled
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass

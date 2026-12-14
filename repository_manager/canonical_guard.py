@@ -97,13 +97,13 @@ def hold_canonical_lease(canonical: str, note: str = ""):
         try:
             os.ftruncate(fd, 0)
             os.write(fd, f"{os.getpid()} {note}".encode())
-        except OSError:  # nosec B110 - the lease body is diagnostic only
+        except OSError:  # the lease body is diagnostic only
             pass
         yield
     finally:
         try:
             unlock(fd)
-        except OSError:  # nosec B110 - best-effort unlock during teardown
+        except OSError:  # best-effort unlock during teardown
             pass
         os.close(fd)
 
@@ -218,7 +218,7 @@ def _main(argv: list[str] | None = None) -> int:
     canonical = os.path.abspath(args.canonical)
     try:
         with hold_canonical_lease(canonical, note=" ".join(command)):
-            return subprocess.call(command, cwd=canonical)  # nosec B603
+            return subprocess.call(command, cwd=canonical)
     except BlockedByLease as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

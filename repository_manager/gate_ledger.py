@@ -410,7 +410,7 @@ class GateLedger:
                 except Exception:
                     self._connection.execute("ROLLBACK")
                     raise
-        except Exception:  # noqa: BLE001 - a projection outage is not a gate verdict
+        except Exception:  # a projection outage is not a gate verdict
             return run_id
         return run_id
 

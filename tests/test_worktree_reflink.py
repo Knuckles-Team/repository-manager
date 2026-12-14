@@ -115,7 +115,10 @@ def test_probe_answers_no_without_errors_when_the_clone_is_refused(tmp_path):
 
 
 @pytest.mark.spec("RM-GOVERNANCE-R034")
-@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="FICLONE is Linux")
+@pytest.mark.skipif(
+    not sys.platform.startswith("linux"),
+    reason="FICLONE is a Linux-only ioctl; no other platform has it",
+)
 @pytest.mark.parametrize("fails", [False, True])
 def test_probe_drives_the_ficlone_ioctl(tmp_path, monkeypatch, fails):
     import fcntl

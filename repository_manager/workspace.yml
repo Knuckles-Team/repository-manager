@@ -253,6 +253,10 @@ subdirectories:
           description: 'Blender connector: proxies the mcp-for-blender upstream under
             the blender namespace and serves the packaged Blender skill, prompts and
             ontology.'
+        - url: https://github.com/Knuckles-Team/adb-manager.git
+          description: MCP connector for Android devices over the adb CLI.
+        - url: https://github.com/Knuckles-Team/firefly-iii-mcp.git
+          description: Firefly III personal-finance MCP server for Agentic AI.
         - url: https://github.com/Knuckles-Team/seismic-events-mcp.git
           description: 'Seismic events connector: the USGS earthquake feed mapped
             onto the medulla geospatial-v1 EarthquakeEvent class through its
@@ -304,7 +308,7 @@ subdirectories:
             submarine-cable catalogs mapped onto the medulla geospatial-v1
             Datacenter, Dam and SubmarineCable classes, served as MCP tools,
             skills, prompts and contracts.'
-        - url: https://github.com/Knuckles-Team/air-quality-mcp.git
+        - url: https://github.com/Knuckles-Team/air-quality-connector.git
           description: 'Air quality connector: OpenAQ station observations served
             as MCP tools with the EEA bands and EPA AQI breakpoints as reference
             facts — the rollup seam named, air-quality observations stay in
@@ -325,7 +329,7 @@ subdirectories:
           description: 'Frigate NVR connector: governed MCP tools generated from the
             pinned Frigate OpenAPI catalog, with server-side credentials and confirmed
             writes.'
-        - url: https://github.com/Knuckles-Team/trino-mcp.git
+        - url: https://github.com/Knuckles-Team/trino-connector.git
           description: 'Trino connector: governed MCP surface over the Trino statement
             API with catalog browse, bounded read-only queries and confirm-gated writes.'
         - url: https://github.com/Knuckles-Team/global-law-connector.git
@@ -745,6 +749,8 @@ selectors:
     - arbora/connectors/immich-api
     - arbora/connectors/adguard-home-agent
     - arbora/connectors/blender-connector
+    - arbora/connectors/adb-manager
+    - arbora/connectors/firefly-iii-mcp
     - arbora/connectors/seismic-events-mcp
     - arbora/connectors/flight-sources-mcp
     - arbora/connectors/orbital-catalog-mcp
@@ -756,12 +762,12 @@ selectors:
     - arbora/connectors/wildfire-firms-mcp
     - arbora/connectors/transit-mobility-mcp
     - arbora/connectors/static-infra-content
-    - arbora/connectors/air-quality-mcp
+    - arbora/connectors/air-quality-connector
     - arbora/connectors/geo-news-mcp
     - arbora/connectors/agfields-mcp
     - arbora/connectors/grafana-mcp
     - arbora/connectors/frigate-mcp
-    - arbora/connectors/trino-mcp
+    - arbora/connectors/trino-connector
     - arbora/connectors/global-law-connector
   service-codebases:
     include:

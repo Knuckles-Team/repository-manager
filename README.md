@@ -65,7 +65,6 @@ This table is auto-generated from the live server — do not edit by hand.
 |----------|----------------|-------------|
 | `repository_ingest_repositories` | `MISCTOOL` | Natively ingest git repositories into medulla as typed :GitRepository nodes. |
 | `rm_build_*` | `PROJECT_MANAGEMENTTOOL` | Content-addressed build broker for ANY repository (CONCEPT:RM-TASK-LEDGER). |
-| `rm_concepts_*` | `DEVELOPMENT_SURFACESTOOL` | Concept-id claim coordination against RMDD-16's central authority. |
 | `rm_docs_readiness_*` | `PROJECT_MANAGEMENTTOOL` | Preview/apply/verify artifacts after per-repository readiness setup. |
 | `rm_gates_*` | `PROJECT_MANAGEMENTTOOL` | Run and inspect the two-tier (fast/heavy) pre-commit gate across repos. |
 | `rm_git_*` | `GIT_OPERATIONSTOOL` | Typed bulk Git operations; arbitrary host commands are prohibited. |
@@ -185,7 +184,6 @@ When query strings or parameters are provided, an LLM-free **Knowledge Graph res
       "env": {
         "MCP_TOOL_MODE": "intent",
         "BUILDTOOL": "True",
-        "CONCEPTSTOOL": "True",
         "DEVELOPMENT_SURFACESTOOL": "True",
         "DOCS_READINESSTOOL": "True",
         "GATESTOOL": "True",
@@ -252,7 +250,6 @@ own runtime secret boundary.
         "PORT": "8000",
         "MCP_TOOL_MODE": "intent",
         "BUILDTOOL": "True",
-        "CONCEPTSTOOL": "True",
         "DEVELOPMENT_SURFACESTOOL": "True",
         "DOCS_READINESSTOOL": "True",
         "GATESTOOL": "True",
@@ -318,7 +315,6 @@ docker run -i --rm \
   -e TRANSPORT=stdio \
   -e MCP_TOOL_MODE=intent \
   -e BUILDTOOL=True \
-  -e CONCEPTSTOOL=True \
   -e DEVELOPMENT_SURFACESTOOL=True \
   -e DOCS_READINESSTOOL=True \
   -e GATESTOOL=True \
@@ -458,7 +454,6 @@ Built directly upon the enterprise-ready [Scion SDK](https://github.com/Knuckles
 | `PROJECTTOOL` | `True` |  |
 | `GATESTOOL` | `True` |  |
 | `ROLLOUTTOOL` | `True` | Enables `rm_rollout` (dependency floor rollout). |
-| `CONCEPTSTOOL` | `True` |  |
 | `REMOTE_WORKERSTOOL` | `True` |  |
 | `AUTH_TYPE` | `bearer` | authentication type (e.g. bearer, none) |
 | `MCP_URL` | `http://localhost:8000` |  |

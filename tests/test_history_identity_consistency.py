@@ -35,7 +35,10 @@ def test_check_history_consistency_detects_an_orphan_branch(tmp_path):
 
     assert report.consistent is False
     pair_names = {(pair.left, pair.right) for pair in report.diverged_pairs}
-    assert ("disconnected", "main") in pair_names or ("main", "disconnected") in pair_names
+    assert ("disconnected", "main") in pair_names or (
+        "main",
+        "disconnected",
+    ) in pair_names
 
 
 def test_admit_for_rewrite_plan_raises_on_a_diverged_report(tmp_path):

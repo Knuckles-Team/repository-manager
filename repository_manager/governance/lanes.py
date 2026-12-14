@@ -2638,7 +2638,7 @@ def load_host_capacity(
     its slots as ``capacity: {<resource>: <int>}``. A host that declares no
     capacity for the resource is refused, never defaulted.
     """
-    import yaml  # type: ignore[import-untyped]
+    import yaml
 
     source = inventory_file or setting(HOST_INVENTORY_FILE_ENV, "")
     if not source:

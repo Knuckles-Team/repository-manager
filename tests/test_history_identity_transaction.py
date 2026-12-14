@@ -61,7 +61,7 @@ def _setup(tmp_path: Path) -> tuple[Path, tuple[RefUpdate, ...], str, str]:
 def _ref(repo: Path, ref: str) -> str:
     try:
         return run_git(repo, "rev-parse", "--verify", "--quiet", ref).strip()
-    except Exception:  # noqa: BLE001
+    except Exception:
         return ""
 
 

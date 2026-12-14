@@ -403,7 +403,7 @@ def test_override_token_minting_requires_live_authorization_and_audit_context(
         destructive_guard.issue_override_token()
     except PermissionError:
         pass
-    else:  # pragma: no cover - assertion branch
+    else:  # assertion branch
         raise AssertionError("standing environment configuration must not mint a token")
     with pytest.raises(PermissionError):
         destructive_guard.issue_override_token(

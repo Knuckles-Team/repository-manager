@@ -11,6 +11,8 @@ separately, out of band, against the real PyPI index.
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 from pathlib import Path
 from typing import cast
 
@@ -917,3 +919,107 @@ def test_dependency_readiness_hook_exits_zero_from_an_isolated_worktree(tmp_path
     rc = dr.main(["--json", str(isolated_worktree)])
 
     assert rc == 0
+
+
+# --------------------------------------------------------------------------- #
+# RM-GOVERNANCE-R018.1: a cache-symlink install (``uv pip install
+# --link-mode=symlink``) places the packaged files as symlinks into the local
+# package cache, so the packaged seed's installed path carries symlink
+# components. The packaged branch of ``_find_workspace_manifest`` resolves
+# that location to its installed real path so the gate can still read the
+# seed it ships; a user-supplied manifest path keeps the symlink refusal.
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.spec("RM-GOVERNANCE-R018.1")
+def test_uv_cache_symlink_install_resolves_the_packaged_seed(
+    tmp_path, monkeypatch
+):
+    """Build this package's wheel, install it into a disposable virtual
+    environment with ``uv pip install --link-mode=symlink``, and observe the
+    packaged branch of ``_find_workspace_manifest`` resolve the symlinked
+    install location to a real path ``_load_manifest_table`` reads — while
+    the same symlinked path passed as a user-supplied manifest is still
+    refused."""
+    if shutil.which("uv") is None:
+        pytest.skip(
+            "uv is not installed; cannot build a wheel and install it "
+            "with --link-mode=symlink"
+        )
+    repo_root = Path(__file__).resolve().parents[1]
+    dist = tmp_path / "dist"
+    built = subprocess.run(
+        ["uv", "build", "--wheel", "--out-dir", str(dist), str(repo_root)],
+        capture_output=True,
+        text=True,
+        cwd=str(repo_root),
+    )
+    assert built.returncode == 0, built.stderr
+    wheels = sorted(dist.glob("*.whl"))
+    assert len(wheels) == 1
+    wheel = wheels[0]
+
+    venv = tmp_path / "venv"
+    created = subprocess.run(["uv", "venv", str(venv)], capture_output=True, text=True)
+    assert created.returncode == 0, created.stderr
+    installed = subprocess.run(
+        [
+            "uv",
+            "pip",
+            "install",
+            "--python",
+            str(venv),
+            "--link-mode=symlink",
+            "--no-deps",
+            str(wheel),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if installed.returncode != 0:
+        pytest.skip(
+            "this host cannot produce a symlink-linked install: "
+            f"{installed.stderr.strip()}"
+        )
+    site_packages = [
+        candidate
+        for candidate in (
+            *venv.glob("lib/python*/site-packages"),
+            venv / "Lib" / "site-packages",
+        )
+        if (candidate / "repository_manager").is_dir()
+    ]
+    assert site_packages, f"no site-packages holding repository_manager under {venv}"
+    site = site_packages[0]
+
+    # Premise: the cache-symlink install placed the packaged seed as a
+    # symlink into the package cache.
+    installed_manifest = site / "repository_manager" / "workspace.yml"
+    assert dr._path_has_symlink_component(installed_manifest)
+
+    # Present the gate with the installed module's location, exactly as a
+    # run from the symlinked install does.
+    monkeypatch.setattr(
+        dr,
+        "__file__",
+        str(site / "repository_manager" / "dependency_readiness.py"),
+    )
+    isolated_worktree = tmp_path / "isolated-worktree"
+    isolated_worktree.mkdir()
+
+    manifest = dr._find_workspace_manifest(isolated_worktree)
+
+    assert manifest is not None
+    assert not dr._path_has_symlink_component(manifest)
+    assert manifest.is_file()
+    table = dr._load_manifest_table(manifest)
+    assert isinstance(table, dict)
+    names = dr._load_fleet_package_names(manifest)
+    assert isinstance(names, set)
+    assert "pipelines" in names
+
+    # The refusal survives for user-supplied paths: the same symlinked
+    # path handed in explicitly is still refused.
+    refused = dr._load_fleet_package_names(installed_manifest)
+    assert isinstance(refused, dr.InvalidDependencyMetadata)
+    assert "must not be a symlink" in refused.detail

@@ -152,7 +152,7 @@ graph TB
 
         subgraph "Programmers"
             direction LR
-            PyP["<b>Python</b><br/>---<br/><i>u-skill:</i> agent-builder, tdd-methodology, mcp-builder, jupyter-notebook<br/><i>g-skill:</i> python-docs, fastapi-docs, pydantic-ai-docs<br/><i>t-tool:</i> developer_tools"]
+            PyP["<b>Python</b><br/>---<br/><i>u-skill:</i> agent-builder, tdd-methodology, connector-builder, jupyter-notebook<br/><i>g-skill:</i> python-docs, fastapi-docs, pydantic-ai-docs<br/><i>t-tool:</i> developer_tools"]
             TSP["<b>TypeScript</b><br/>---<br/><i>u-skill:</i> react-development, web-artifacts, tdd-methodology, canvas-design<br/><i>g-skill:</i> nodejs-docs, react-docs, nextjs-docs, shadcn-docs<br/><i>t-tool:</i> developer_tools"]
             GoP["<b>Go</b><br/>---<br/><i>u-skill:</i> tdd-methodology<br/><i>g-skill:</i> go-docs<br/><i>t-tool:</i> developer_tools"]
             RustP["<b>Rust</b><br/>---<br/><i>u-skill:</i> tdd-methodology<br/><i>g-skill:</i> rust-docs<br/><i>t-tool:</i> developer_tools"]
@@ -1101,7 +1101,7 @@ can forget to set:
   this branch contributed. A worktree at base reports `at_base` and classifies
   `active`.
 - **Occupancy comes from the lane protocol, not a new mechanism.** Each removal
-  runs inside `scion_sdk.governance.lanes.guarded_tree_mutation` (the
+  runs inside `repository_manager.governance.lanes.guarded_tree_mutation` (the
   repo-scoped lease in the shared `--git-common-dir`, plus
   `require_resettable_tree`), and `_branch_state` is re-derived *inside* that
   lease, so a classification that went stale during the audit scan is caught

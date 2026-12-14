@@ -73,8 +73,8 @@ credential, or a local reservation you invented — report the refusal and escal
 | `rm_remote_workers_*` | `rm_remote_workers_register_worker`, `rm_remote_workers_seed_from_inventory`, `rm_remote_workers_profile`, `rm_remote_workers_recheck`, `rm_remote_workers_stage_source`, `rm_remote_workers_verify_source`, `rm_remote_workers_receive_artifact`, `rm_remote_workers_host_loss_reconcile`, `rm_remote_workers_dispatch_build` |
 
 CLI: `repository-manager --remote-workers {register_worker,seed_from_inventory,profile,recheck,stage_source,verify_source,receive_artifact,host_loss_reconcile,dispatch_build} --remote-workers-params-json '<json>'`.
-Unlike `--concepts`, there is no separate top-level flag family — every field for
-every action goes in the one JSON blob.
+Every field for every action goes in the one JSON blob — there is no
+per-field top-level flag family for this tool.
 
 ### Per-action fields
 | Action | Required | Optional |

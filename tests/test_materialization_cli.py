@@ -30,17 +30,11 @@ pytestmark = pytest.mark.spec("RM-MATERIALIZE-R001")
 FAR_FUTURE = datetime.now(UTC) + timedelta(days=365)
 
 
-def _request(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> tuple[Path, Path]:
+def _request(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
     repo = _repo(tmp_path, monkeypatch)
-    patch = _make_patch(
-        repo, tmp_path, {"allowed.txt": "changed\n"}, label="cli"
-    )
+    patch = _make_patch(repo, tmp_path, {"allowed.txt": "changed\n"}, label="cli")
     proposal = _proposal(repo, patch_text=patch, expires_at=FAR_FUTURE)
-    approval = _approval(
-        proposal, issued_at=datetime.now(UTC), expires_at=FAR_FUTURE
-    )
+    approval = _approval(proposal, issued_at=datetime.now(UTC), expires_at=FAR_FUTURE)
     document = {
         "proposal": json.loads(proposal.model_dump_json()),
         "approval": json.loads(approval.model_dump_json()),
@@ -77,9 +71,7 @@ def test_materialize_verb_refuses_an_invalid_request(
     repo, _ = _request(tmp_path, monkeypatch)
     service, _ = _service(repo, gate=lambda path: True)
     request = tmp_path / "invalid.json"
-    request.write_text(
-        json.dumps({"proposal": {}, "approval": {}}), encoding="utf-8"
-    )
+    request.write_text(json.dumps({"proposal": {}, "approval": {}}), encoding="utf-8")
     args = SimpleNamespace(materialize=str(request), repo_path=str(repo.parent))
 
     assert run_materialize_cli(args, service=service) == 1

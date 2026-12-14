@@ -45,7 +45,7 @@ import ast
 import json
 import os
 import shutil
-import subprocess  # nosec B404 - fixed argv, no shell
+import subprocess  # fixed argv, no shell
 import tomllib
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, field
@@ -193,7 +193,7 @@ def _rustfmt_detail(stderr: str) -> str:
 
 def _check_rust_file(rustfmt: str, path: Path, tree: Path) -> ParseFailure | None:
     try:
-        proc = subprocess.run(  # nosec B603 - fixed argv, no shell
+        proc = subprocess.run(  # fixed argv, no shell
             [rustfmt, "--edition", "2021", "--emit", "stdout", str(path)],
             capture_output=True,
             text=True,
@@ -328,5 +328,5 @@ def main(argv: list[str] | None = None) -> int:
     return 0 if report["ok"] else 1
 
 
-if __name__ == "__main__":  # pragma: no cover
+if __name__ == "__main__":
     raise SystemExit(main())
