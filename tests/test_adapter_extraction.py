@@ -127,14 +127,6 @@ EXPECTED_TOOL_NAMES = (
     "rm_workspace_template",
     "rm_workspace_save",
     "rm_workspace_fleet_evidence_check",
-    "rm_concepts_reserve",
-    "rm_concepts_get",
-    "rm_concepts_list",
-    "rm_concepts_materialize",
-    "rm_concepts_release",
-    "rm_concepts_verify_candidate",
-    "rm_concepts_verify_generation",
-    "rm_concepts_reconcile",
     "rm_remote_workers_register_worker",
     "rm_remote_workers_seed_from_inventory",
     "rm_remote_workers_profile",
@@ -220,8 +212,12 @@ EXPECTED_TOOL_NAMES = (
 # rm_repository_hydrate, the four code-read tools (repository_file,
 # repository_tree, repository_blame, repository_search), rm_merge_queue's
 # pause/resume actions, and rm_materialize join the served catalog.
+# Recomputed for the removal of the dead central-concept-authority surface:
+# the eight rm_concepts_* tools left the served catalog (the RMDD-16 concept
+# authority they consumed never existed); the development_surfaces domain
+# keeps serving rm_remote_workers_*.
 BASELINE_CATALOG_SHA256 = (
-    "9007474e46549d5ec4062a6e55dddeaaa5199e09670b8477a54601934aea48d9"
+    "6300bc4850c30cebe7dfea24f65800dd535051c20e04b129af19da6335b41229"
 )
 
 

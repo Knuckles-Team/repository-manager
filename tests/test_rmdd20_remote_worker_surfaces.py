@@ -364,8 +364,7 @@ def test_recheck_refusal_preserves_tunnel_manager_import_error_as_cause():
       that with nothing to chain (nothing was raised).
 
     Branch on which state actually holds here rather than assuming the
-    first, matching the same fix already applied to the analogous
-    concept-authority proof in ``test_rmdd20_concepts_surfaces.py``.
+    first, so the proof stays honest about the environment it ran in.
     """
 
     import importlib.util

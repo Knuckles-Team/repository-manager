@@ -75,21 +75,18 @@ def register_development_surfaces_tools(mcp: Any) -> None:
     """Register RMDD-20's newest exposed development surfaces.
 
     A dedicated registrar (rather than folding into
-    ``register_project_management_tools``) so the two lanes RMDD-20 exposes
-    (RMDD-15 remote execution, RMDD-17 concept coordination) each land as
-    one deterministic, independently toggleable entry -- realized the same
-    way as ``register_project_management_tools`` above: the group's overall
-    ``DEVELOPMENT_SURFACESTOOL`` kill switch plus each member's own
+    ``register_project_management_tools``) so the lane RMDD-20 exposes
+    (RMDD-15 remote execution) lands as one deterministic, independently
+    toggleable entry -- realized the same way as
+    ``register_project_management_tools`` above: the group's overall
+    ``DEVELOPMENT_SURFACESTOOL`` kill switch plus the member's own
     ``<TAG>TOOL``, default ``True``.
     """
-    from repository_manager.mcp_tools.concepts import register_concepts_tools
     from repository_manager.mcp_tools.remote_workers import (
         register_remote_workers_tools,
     )
 
     context = from_server()
-    if setting("CONCEPTSTOOL", True):
-        register_concepts_tools(mcp, context=context)
     if setting("REMOTE_WORKERSTOOL", True):
         register_remote_workers_tools(mcp, context=context)
 

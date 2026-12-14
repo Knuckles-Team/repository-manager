@@ -25,9 +25,6 @@ CONTRACT_OWNER: Final[str] = "repository-manager"
 DOCUMENTATION_CONTRACT_NAME: Final[str] = CONTRACT_NAME
 DOCUMENTATION_CONTRACT_VERSION: Final[str] = CONTRACT_VERSION
 DOCUMENTATION_CONTRACT_OWNER: Final[str] = CONTRACT_OWNER
-CONCEPT_AUTHORITY_OWNER: Final[str] = "scion-sdk"
-CONCEPT_AUTHORITY_RULE: Final[str] = "RMDD-16"
-CONCEPT_AUTHORITY_MODULE: Final[str] = "scion_sdk.governance.concept_reservation"
 _CONTRACT_RESOURCE = "engineering_documentation_v1.json"
 
 
@@ -648,16 +645,6 @@ def _validate_contract_identity(contract: Mapping[str, object]) -> None:
         raise DocumentationContractError("documentation contract version drift")
     if contract.get("owner") != CONTRACT_OWNER:
         raise DocumentationContractError("documentation contract owner drift")
-    authority = contract.get("concept_authority")
-    if not isinstance(authority, dict):
-        raise DocumentationContractError("concept authority must be declared")
-    if (
-        authority.get("owner") != CONCEPT_AUTHORITY_OWNER
-        or authority.get("rule_id") != CONCEPT_AUTHORITY_RULE
-        or authority.get("module") != CONCEPT_AUTHORITY_MODULE
-        or authority.get("allocates_ids") is not False
-    ):
-        raise DocumentationContractError("Concept-ID authority boundary drift")
 
 
 def _normalize_path(path: str) -> str:
@@ -774,9 +761,6 @@ def _impact_as_dict(decision: ImpactDecision | None) -> dict[str, str] | None:
 
 
 __all__ = [
-    "CONCEPT_AUTHORITY_MODULE",
-    "CONCEPT_AUTHORITY_OWNER",
-    "CONCEPT_AUTHORITY_RULE",
     "CONTRACT_NAME",
     "CONTRACT_OWNER",
     "CONTRACT_VERSION",

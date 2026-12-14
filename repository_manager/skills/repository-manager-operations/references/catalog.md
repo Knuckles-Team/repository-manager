@@ -16,7 +16,7 @@ this catalog only points to them — skill discovery itself walks the package fo
 
 ## Landing and certification
 - [repository-manager-merge-and-reconcile](../../repository-manager-merge-and-reconcile/SKILL.md): Land a branch into a shared base dozens of other lanes are landing into at the same time, and reconcile it when it conflicts — the serialized merge queue, differential gating, and the conflict-resolution decision procedure.
-- [repository-manager-candidate-certification](../../repository-manager-candidate-certification/SKILL.md): The Candidate/Generation certification vocabulary and the `rm_concepts_*` marker-verification actions, before trusting a merge-queue outcome as landable.
+- [repository-manager-candidate-certification](../../repository-manager-candidate-certification/SKILL.md): The Candidate/Generation certification vocabulary, before trusting a merge-queue outcome as landable.
 
 ## Git and build
 - [repository-manager-bulk-git-operations](../../repository-manager-bulk-git-operations/WORKFLOW.md): Bulk, parallel git operations across a whole workspace of repositories — clone, pull, push, add, commit, pre-commit, and enumerate every repo across a GitLab instance / GitHub org into an ingest manifest. Raw host git commands are permanently retired and always refused.
@@ -27,6 +27,5 @@ this catalog only points to them — skill discovery itself walks the package fo
 - [repository-manager-workspace-validation](../../repository-manager-workspace-validation/WORKFLOW.md): Install, build, and validate the managed projects of a workspace — pre-commit + pytest validation per project, install/build ecosystems.
 - [repository-manager-workspace-release](../../repository-manager-workspace-release/SKILL.md): Roll a dependency floor across the fleet deterministically (`rm_rollout` / `repository-manager rollout`: plan, apply through PRs with auto-merge, status, tag after merge) and manage the `workspace.yml` manifest.
 
-## Concepts and remote workers
-- [repository-manager-concept-coordination](../../repository-manager-concept-coordination/SKILL.md): Reserve, inspect, release, and materialize a CONCEPT:ID claim, and verify a candidate's/generation's introduced concept markers. ⚠ Every mutating action refuses today (`ConceptAuthorityUnavailable`) — read before assuming this allocates anything.
+## Remote workers
 - [repository-manager-worker-operations](../../repository-manager-worker-operations/SKILL.md): Register a remote host's weighted capacity, run the dispatch-time entitlement recheck, stage/verify an immutable source commit, stream artifacts/logs, and reconcile a lost host. ⚠ `recheck` without tunnel-manager and `host_loss_reconcile` refuse honestly today.
