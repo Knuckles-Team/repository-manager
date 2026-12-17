@@ -31,11 +31,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from repository_manager.reflink import probe_reflink
-
 from repository_manager import merge_queue as mq
 from repository_manager.governance import lanes
 from repository_manager.lane_registry import FakeDurableLaneAuthority, LaneRegistry
+from repository_manager.reflink import probe_reflink
 from tests.portable_paths import SHELL, sh_arg
 
 ROOT = Path(__file__).resolve().parents[1]
