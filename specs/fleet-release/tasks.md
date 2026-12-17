@@ -23,3 +23,9 @@ One task per leaf row of `requirements.md`, producer first: census, graph and di
 - [x] T017 [US3] RM-RELEASE-R017 A re-run resumes and never bumps or publishes twice
 - [x] T018 [US3] RM-RELEASE-R018 A push of a version bump is a release, with one publisher per repository
 - [x] T019 [US3] RM-RELEASE-R019 The published release, not only main, decides what is behind
+- [x] T020 [US3] RM-RELEASE-R020 The packaged seed is the public projection of the canonical manifest, and drift says so
+- [x] T021 [US3] RM-RELEASE-R021 Release and image are declared commands with receipts, and a released level starts the next
+- [x] T022 [US3] RM-RELEASE-R022 Each step is an operation with a typed request and a typed receipt
+- [x] T023 [US3] RM-RELEASE-R023 Cargo and npm dependents move the same way
+- [x] T024 [US3] RM-RELEASE-R024 A bump that leaves the version or the lock behind fails the row
+- [x] T025 [US3] RM-RELEASE-R025 A main version the index does not serve is released as it is, and a requirements file is never edited

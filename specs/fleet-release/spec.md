@@ -69,6 +69,12 @@ Independent test: the bound tests of `RM-RELEASE-R009` to `RM-RELEASE-R019`.
 - **FR-010**: Ranges follow the compatibility contract (`RM-RELEASE-R013`).
 - **FR-011**: Every reference is counted and the drift report is empty when done (`RM-RELEASE-R014`).
 - **FR-012**: Preparation, validation and publication are declared commands (`RM-RELEASE-R015`, `RM-RELEASE-R016`, `RM-RELEASE-R018`).
+- **FR-013**: The packaged seed is the public projection of the canonical manifest and drift names a seed that fell behind or carries a private entry (`RM-RELEASE-R020`).
+- **FR-014**: Release and image are declared steps with receipts bound to commit and digest, and a released level starts the next (`RM-RELEASE-R021`).
+- **FR-015**: Each step is an operation with a typed request and receipt (`RM-RELEASE-R022`).
+- **FR-016**: Cargo and npm dependents move like Python ones (`RM-RELEASE-R023`).
+- **FR-017**: A bump that leaves the version or the lock behind fails the row (`RM-RELEASE-R024`).
+- **FR-018**: A main version the index does not serve is released as it is; a requirements file is never edited (`RM-RELEASE-R025`).
 
 ## Success Criteria
 

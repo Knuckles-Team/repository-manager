@@ -51,6 +51,7 @@ repository_manager/rollout.py                            extended: Rollout (appl
 repository_manager/rollout_graph.py                      new: workspace graph, plan per dependent
 repository_manager/rollout_refs.py                       new: ranges by contract, reference census, drift
 repository_manager/rollout_index.py                      new: the published release and its requirements
+repository_manager/rollout_ops.py                        new: typed step request and receipt
 repository_manager/cli_commands/rollout.py               existing: run_rollout_cli
 repository_manager/mcp_tools/rollout.py                  existing: rm_rollout
 .github/workflows/connector.yml                          existing: tag-only publication
@@ -96,5 +97,7 @@ none
 Planner: no CLI or MCP verb exists yet; the library chain is `capture_complete_manifest_census` (`repository_manager/development/fleet_manifest.py:418`), `build_dependency_graph` (`repository_manager/development/workspace_release.py:1967`), `build_frozen_release_plan` (`repository_manager/development/workspace_release_plan.py:4513`) and `prepare_fleet_release` (`repository_manager/development/fleet_release_gate.py:250`), reached through `ReadOnlyFleetEvidenceProvider` (`repository_manager/development/fleet_evidence_provider.py:33`). Legacy routes call `require_legacy_release_route` (`fleet_release_gate.py:38`). Propagation: the console script's `rollout` subcommand (`repository_manager/cli_commands/parser.py`) to `run_rollout_cli` (`repository_manager/cli_commands/rollout.py`) and the MCP tool `rm_rollout` (`repository_manager/mcp_tools/rollout.py`) to `run_rollout_action` (`repository_manager/rollout.py`). Effects: local worktrees and commits, declared executor, preparation and publication commands, a direct push only with `--push`, a ledger file. Obsolete paths to delete: the legacy project-map and phase routes after the atomic route switch.
 
 ## Cross-repo seams
+
+- `MEDULLA-SDLC-R002.3` release and deployment records and `MEDULLA-SDLC-R003` gate verdicts, provider: medulla, consumer: `RM-RELEASE-R022`, contract in `contracts/propagation-records.md`.
 
 - `PIPE-RELEASE-R008` downstream readiness wheel rule, provider: pipelines, consumer: `RM-RELEASE-R005`, contract in `contracts/downstream-readiness.md`.
