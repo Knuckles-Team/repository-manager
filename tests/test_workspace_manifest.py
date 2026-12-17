@@ -24,19 +24,19 @@ MANIFEST = """\
 name: Test Workspace
 path: @@WORKSPACE@@
 repositories:
-  - url: https://example-git.internal.arpa/root.git
+  - url: https://example-git.example.invalid/root.git
   - url: https://github.com/Knuckles-Team/public.git
     description: public root
 subdirectories:
   agent-packages:
     repositories:
       - url: https://github.com/Knuckles-Team/meristem.git
-      - url: https://example-git.internal.arpa/repository-manager.git
+      - url: https://example-git.example.invalid/repository-manager.git
 services:
   items:
     - name: arbora
-      url: https://example-arbora.internal.arpa/
-      domain: example-arbora.internal.arpa
+      url: https://example-arbora.example.invalid/
+      domain: example-arbora.example.invalid
       description: Private graph runtime
 profiles:
   development:
@@ -120,7 +120,7 @@ def test_realistic_manifest_projects_private_values_without_leaking_them(tmp_pat
     assert seed_data == project_portable_seed(yaml.safe_load(MANIFEST))
     seed_text = seed.read_text(encoding="utf-8")
     assert "private-workspace" not in seed_text
-    assert "example-git.internal.arpa" not in seed_text
+    assert "example-git.example.invalid" not in seed_text
     assert "${REPOSITORY_MANAGER_WORKSPACE_ROOT}" in seed_text
     assert "${ARBORA_REPO_ORIGIN}" not in seed_text
     assert "${MERISTEM_SERVICE_DOMAIN_SUFFIX}" not in seed_text
@@ -480,14 +480,14 @@ def test_no_private_entry_can_enter_the_public_seed():
     assert seed["graph"]["groups"] == []
     assert "services" not in seed
     text = yaml.safe_dump(seed)
-    assert "internal.arpa" not in text
+    assert "example.invalid" not in text
     assert "repository-manager" not in text
 
 
 def test_a_directory_left_empty_by_the_projection_is_dropped():
     data = yaml.safe_load(MANIFEST)
     data["subdirectories"]["homelab"] = {
-        "repositories": [{"url": "https://example-git.internal.arpa/plans.git"}]
+        "repositories": [{"url": "https://example-git.example.invalid/plans.git"}]
     }
 
     assert "homelab" not in project_portable_seed(data)["subdirectories"]
