@@ -58,11 +58,17 @@ Independent test: the planned test of `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT
 - **FR-003**: The hydrate tool indexes a revision through the SDK transport (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R003`).
 - **FR-004**: Code reads prefer the graph and fall back to a local clone only for an absent repository (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R004`).
 - **FR-005**: The packaged ontology extends only the core ontology and redeclares no core term (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R006`).
+- **FR-006**: Repository manager operator agent. Rows: `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R007`.
+- **FR-007**: Release engineer agent: validate, build, gate, version and roll out the fleet. Rows: `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R008`.
+- **FR-008**: Repository maintainer agent. Rows: `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R009`.
 
 ## Success Criteria
 
 - **SC-001**: A fresh server lists every packaged skill and ontology resource with no configuration (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R001`).
 - **SC-002**: A second index call with unchanged files returns no pages (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R002`).
+- **SC-003**: The prompt `repository-manager-operator` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R007`.
+- **SC-004**: The prompt `repository-manager-release-engineer` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R008`.
+- **SC-005**: The prompt `repository-manager-repository-maintainer` is named by exactly one row that states its outcome, tools, changes, approvals and refusals. Rows: `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R009`.
 
 ## Edge Cases
 
