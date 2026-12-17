@@ -12,3 +12,4 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T006 [US1] CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R007 Repository manager operator agent.
 - [ ] T007 [US1] CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R008 Release engineer agent: validate, build, gate, version and roll out the fleet.
 - [ ] T008 [US1] CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R009 Repository maintainer agent.
+- [ ] T009 [US1] CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R010 Every hand-written tool states its effect: read, write or destructive.
