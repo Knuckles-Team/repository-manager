@@ -89,7 +89,10 @@
         "rm_docs_readiness_preview",
         "rm_docs_readiness_verify",
         "rm_rollout_apply",
-        "rm_rollout_release"
+        "rm_rollout_release",
+        "rm_build_gc",
+        "rm_remote_workers_dispatch_build",
+        "rm_remote_workers_host_loss_reconcile"
       ],
       "never": [
         "Force-push, hard-reset or delete a branch or worktree without the requester's explicit confirmation.",

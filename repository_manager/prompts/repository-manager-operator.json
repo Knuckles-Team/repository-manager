@@ -142,7 +142,15 @@
         "rm_rollout_release",
         "rm_worktree_prune",
         "rm_worktree_remove",
-        "rm_worktree_reset_branch"
+        "rm_worktree_reset_branch",
+        "rm_build_gc",
+        "rm_git_raw",
+        "rm_lane_heal",
+        "rm_merge_queue_run",
+        "rm_remote_workers_dispatch_build",
+        "rm_remote_workers_host_loss_reconcile",
+        "rm_worktree_audit",
+        "rm_worktree_merge"
       ],
       "never": [
         "Force-push, hard-reset or delete a branch or worktree without the requester's explicit confirmation.",
