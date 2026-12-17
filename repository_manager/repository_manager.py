@@ -905,7 +905,7 @@ class Git:
         }
 
     def get_workspace_projects(self) -> list[str]:
-        """Returns a list of project basenames (e.g. 'genius-agent') defined in the workspace."""
+        """Returns a list of project basenames (e.g. 'gitlab-api') defined in the workspace."""
         return [os.path.basename(p) for p in self.project_map.values()]
 
     def list_branches(self) -> dict[str, str]:

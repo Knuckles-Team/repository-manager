@@ -10,13 +10,13 @@ Pages/TCK implementation:
   target checkout is safe, records revision/digest evidence, and reconciles an
   operator-approved transaction.
 
-No worker invocation edits the 75 repositories. The manifest is a checked-in
+No worker invocation edits the 74 repositories. The manifest is a checked-in
 selection authority, not a command to clone, branch, push, or regenerate the
 fleet.
 
 ## Exact fleet and source findings
 
-`repository_manager/docs_readiness_fleet_manifest.json` contains exactly 75
+`repository_manager/docs_readiness_fleet_manifest.json` contains exactly 74
 publishable identities below `agent-packages/`. `agent-packages/agents/tests`
 is explicitly excluded as a fixture. No filesystem sibling is promoted into
 the selection, and a missing checkout or cardinality change fails before an
@@ -107,7 +107,7 @@ branches, worktrees, commits, pushes, or edits a target repository.
 ## Root-only execution gates
 
 Workers may run `git diff --check` only. After NE-137 and NE-144 are reviewed and
-landed, root should run the focused rollout suite, render a real exact-75
+landed, root should run the focused rollout suite, render a real exact-74
 preview with full dependency revisions, check source findings, and inspect
 the journal/revision/digest evidence. Only root may authorize per-wave adapter
 execution, generated changes, commits, pushes, Pages TCKs, live deployment, or

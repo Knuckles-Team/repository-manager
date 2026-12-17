@@ -111,13 +111,13 @@ def _evidence(
     )
 
 
-def test_packaged_manifest_is_exact_75_and_wave_counts() -> None:
+def test_packaged_manifest_is_exact_74_and_wave_counts() -> None:
     manifest = rollout.load_fleet_manifest()
 
-    assert manifest.expected_publishable_count == 75
-    assert len(manifest.projects) == 75
-    assert sum(wave.expected_count for wave in manifest.waves) == 75
-    assert [plan.count for plan in rollout.plan_waves(manifest)] == [7, 14, 19, 17, 18]
+    assert manifest.expected_publishable_count == 74
+    assert len(manifest.projects) == 74
+    assert sum(wave.expected_count for wave in manifest.waves) == 74
+    assert [plan.count for plan in rollout.plan_waves(manifest)] == [7, 14, 18, 17, 18]
     assert manifest.source_findings.missing_pages_workflows == (
         "agent-packages/agents/ciso-assistant-api",
         "agent-packages/agents/onetrust-api",
@@ -133,7 +133,7 @@ def test_packaged_manifest_is_exact_75_and_wave_counts() -> None:
 def test_manifest_rejects_cardinality_drift(tmp_path: Path) -> None:
     source = rollout.default_manifest_path()
     data = json.loads(source.read_text(encoding="utf-8"))
-    data["expected_publishable_count"] = 74
+    data["expected_publishable_count"] = 73
     candidate = tmp_path / "manifest.json"
     candidate.write_text(json.dumps(data), encoding="utf-8")
 

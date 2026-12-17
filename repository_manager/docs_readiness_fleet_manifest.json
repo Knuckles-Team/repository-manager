@@ -2,7 +2,7 @@
   "schema_version": "docs-readiness-rollout/v1",
   "manifest_name": "agent-packages-docs-readiness",
   "source_authority": "workspace.yml and the declared repository checkouts",
-  "expected_publishable_count": 75,
+  "expected_publishable_count": 74,
   "excluded": [
     {
       "identity": "agent-packages/agents/tests",
@@ -30,7 +30,7 @@
   "waves": [
     {"number": 1, "name": "foundations", "expected_count": 7},
     {"number": 2, "name": "early-connectors", "expected_count": 14},
-    {"number": 3, "name": "core-connectors", "expected_count": 19},
+    {"number": 3, "name": "core-connectors", "expected_count": 18},
     {"number": 4, "name": "platform-connectors", "expected_count": 17},
     {"number": 5, "name": "tail-connectors", "expected_count": 18}
   ],
@@ -59,7 +59,6 @@
     {"identity": "agent-packages/agents/fan-manager", "wave": 3},
     {"identity": "agent-packages/agents/firefly-iii-mcp", "wave": 3},
     {"identity": "agent-packages/agents/freshrss-agent", "wave": 3},
-    {"identity": "agent-packages/agents/genius-agent", "wave": 3},
     {"identity": "agent-packages/agents/github-agent", "wave": 3},
     {"identity": "agent-packages/agents/gitlab-api", "wave": 3},
     {"identity": "agent-packages/agents/gramps-mcp", "wave": 3},

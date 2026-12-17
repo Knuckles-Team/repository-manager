@@ -39,7 +39,7 @@ _GIT_EXECUTABLE = shutil.which("git")
 
 
 SCHEMA_VERSION = "docs-readiness-rollout/v1"
-EXPECTED_PUBLISHABLE_COUNT = 75
+EXPECTED_PUBLISHABLE_COUNT = 74
 MANIFEST_FILENAME = "docs_readiness_fleet_manifest.json"
 MANIFEST_SOURCE_AUTHORITY = "workspace.yml and the declared repository checkouts"
 MANIFEST_SURFACE_POLICY = (
@@ -245,7 +245,7 @@ def _manifest_payload(manifest: FleetManifest) -> dict[str, Any]:
 
 
 def default_manifest_path() -> Path:
-    """Return the packaged exact-75 manifest without creating anything."""
+    """Return the packaged exact-74 manifest without creating anything."""
 
     return Path(__file__).with_name(MANIFEST_FILENAME)
 
