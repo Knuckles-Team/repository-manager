@@ -14,3 +14,4 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T008 [US1] CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R009 Repository maintainer agent.
 - [ ] T009 [US1] CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R010 The connector declares what it provides to the core.
 - [ ] T010 [US1] CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R011 Every tool is served once, in the rm_<group>_<action> scheme.
+- [ ] T011 [US1] CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R015 Every hand-written tool states its effect: read, write or destructive.
