@@ -140,6 +140,15 @@ repos:
     types: [file]
     pass_filenames: false
     files: ^(repository_manager/|tests/|scripts/|pyproject\.toml$|requirements\.txt$|pytest\.ini$)
+  - id: pytest-workspace-host
+    name: pytest (workspace host, glebe-connector)
+    # The host is its own distribution (RM-WORKSPACE-HOST-R010). Its tests run from its own
+    # pytest.ini and need the distribution installed so its connector entry point resolves.
+    entry: bash -c 'uv pip install --quiet --no-deps -e packages/workspace-host && python -m pytest -c packages/workspace-host/pytest.ini packages/workspace-host/tests -q --tb=short -p no:cacheprovider -n 4 --timeout=120'
+    language: system
+    types: [file]
+    pass_filenames: false
+    files: ^(packages/workspace-host/|pyproject\.toml$)
   - id: dependency-readiness
     name: Dependency readiness — every declared intra-fleet constraint is installable
     # Network-touching: invoked explicitly by phased_push's release barrier

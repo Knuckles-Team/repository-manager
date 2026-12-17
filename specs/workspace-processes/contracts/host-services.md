@@ -22,7 +22,7 @@ Consumer: repository-manager RM-WORKSPACE-PROCESSES-R006.4
 
 ## Wire shape
 
-The host family exposes the in-process calls below. A rename keeps the inputs and outputs. `spawn` is the one process start of the host family. The launcher of this family builds a `StartSpec` and calls `spawn`.
+The host family exposes the in-process calls below. Every call takes the host `Services` (settings, stores, port and credential provider) as its first argument, built once at start. A rename keeps the inputs and outputs. `spawn` is the one process start of the host family. The launcher of this family builds a `StartSpec` and calls `spawn`.
 
 | Call | Row | Input | Output |
 |---|---|---|---|
@@ -31,7 +31,7 @@ The host family exposes the in-process calls below. A rename keeps the inputs an
 | `environment.resolve` | `RM-WORKSPACE-HOST-R001.3` | the workspace record | A `ResolvedEnvironment` with the variables and the parsed dev container `customizations`, or `ENVIRONMENT_UNRESOLVED` |
 | `secrets.resolve_env` | `RM-WORKSPACE-HOST-R005.2` | the workspace record | An opaque `ResolvedEnv` for the child environment only, or `SECRET_REFERENCE_UNRESOLVED`. It is never returned, logged or traced |
 | `audit.emit` | `RM-WORKSPACE-HOST-R005.3` | a typed `AuditEvent` | Nothing. The event holds no input bytes and no environment value |
-| `confinement.confine` | `RM-WORKSPACE-HOST-R002.3` | the root and a workspace-relative path | A descriptor and the relative path, or `PATH_ESCAPE` |
+| `confinement.confine` | `RM-WORKSPACE-HOST-R002.3` | the root and a workspace-relative path | A `Resolved` with the descriptor of the parent directory, the final name and the relative path, or `PATH_ESCAPE` |
 | `tenancy.process_identity` | `RM-WORKSPACE-HOST-R005.4` | the workspace record | The operating-system identity or container under which a process must start |
 | `location.host_location` | `RM-WORKSPACE-HOST-R001.4` | none | `local`, `remote`, `container` or `cloud` |
 | `spawn.spawn` | `RM-WORKSPACE-HOST-R005.5` | the workspace record and a `StartSpec` | A `SpawnedProcess` with `pid`, the PTY master descriptor and `kill`, or a refusal of the calls above |

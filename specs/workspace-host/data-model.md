@@ -16,7 +16,7 @@ Every closed record carries `schema_version` (integer, starting at 1). A reader 
 | `WatchEvent` | `seq`, `kind` (`created`, `modified`, `deleted`, `renamed`, `overflow`, `rescan`), `path`, `digest` | Not stored; the SDK replay ring holds it |
 | `IdempotencyEntry` | `key`, `op`, `params_digest`, `result`, `expires_at` | SQLite table `idempotency`, 600 s |
 
-`AuditEvent.kind` is one of `workspace.open`, `workspace.close`, `trust.change`, `terminal.open`, `terminal.close`, `task.run` and `port.forward`. The stored `Workspace` body also holds `root`, `checkout_id` and `fence_token`. None appears in a served record or a fact.
+`AuditEvent.kind` is one of `workspace.open`, `workspace.close`, `trust.change`, `terminal.open`, `terminal.close`, `task.run` and `port.forward`. The stored `Workspace` body also holds `root`, `checkout_id`, `fence_token`, the opening `principal` and the secret reference targets (`name` to reference). None appears in a served record or a fact.
 
 ## State machine: workspace
 

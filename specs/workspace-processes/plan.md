@@ -11,7 +11,7 @@ The connector starts every workspace process through one launcher, after a trust
 - **Language/Version**: Python 3.14 (floor 3.12)
 - **Primary Dependencies**: scion-sdk (connector contract and channel runtime), `psutil` (listening sockets and process trees), `defusedxml` (hardened XML parser for JUnit XML); the standard library for `termios`, `sqlite3` and JSON; the host family `spawn` for every start
 - **Storage**: memory for terminals, scrollback, relay state and forwards; one `sqlite3` file of check runs in the connector state directory; no secret value and no output bytes on disk
-- **Testing**: pytest with real child processes and a fixture project; the shared `pytest.ini` of the host family sets `python_functions = *`, because some bound tests have no `test_` prefix, and test modules import modules, never bare functions; `packages/workspace-host/tests/perf` holds the latency and footprint gates
+- **Testing**: pytest with real child processes and a fixture project; the shared `packages/workspace-host/pytest.ini` of the host family sets `python_functions = *`, because some bound tests have no `test_` prefix, and test modules import modules, never bare functions; `packages/workspace-host/tests/perf` holds the latency and footprint gates
 - **Target Platform**: Linux hosts and containers at the locations `local`, `remote`, `container` and `cloud`
 - **Project Type**: connector (SDK entry point `scion_sdk.connector`)
 - **Performance Goals**: terminal echo p95 at most 30 ms on loopback and 100 ms through the tunnel profile; relay overhead p95 at most 5 ms; first terminal output p95 at most 300 ms; connector resident memory at most 128 MiB

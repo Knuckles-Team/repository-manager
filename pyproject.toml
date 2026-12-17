@@ -98,6 +98,10 @@ where = [ ".",]
 [tool.vulture]
 ignore_names = ["request", "config", "kw"]
 
+# The host is published first, the manager second (PIPE-RELEASE-R019.5).
+[tool.pipelines]
+release-packages = ["packages/workspace-host", "."]
+
 [tool.pipelines.codespell]
 ignore_words = ["unparseable"]
 

@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=84.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "glebe-connector"
+version = "0.1.0"
+description = "Workspace host: files, trust and processes for a developer workspace, served through the connector SDK"
+readme = "README.md"
+classifiers = [ "Development Status :: 4 - Beta", "License :: Public Domain", "Environment :: Console", "Operating System :: POSIX :: Linux", "Programming Language :: Python :: 3",]
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "scion-sdk[mcp]>=0.14.1,<0.15",
+    "watchfiles>=1.1.0",
+    "pathspec>=1.0.0",
+    "pycrdt>=0.12.0",
+    "psutil>=7.2.2",
+    "defusedxml>=0.7.1",
+]
+
+[[project.authors]]
+name = "Repository Maintainers"
+email = "maintainers@knuckles.team"
+
+[project.license]
+text = "MIT"
+
+[project.scripts]
+glebe-connector = "glebe_connector.__main__:main"
+
+# The one declared connector identity: the fleet name (SCION-CONNECTOR-CONTROL-R071).
+[project.entry-points."scion_sdk.connector"]
+glebe-connector = "glebe_connector:connector"
+
+[tool.setuptools.packages.find]
+where = [ ".",]
+include = [ "glebe_connector*",]

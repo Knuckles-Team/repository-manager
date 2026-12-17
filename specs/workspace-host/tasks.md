@@ -31,5 +31,5 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T027 [US3] RM-WORKSPACE-HOST-R007.2 Write `PresenceHub` with the rate limit and the expiry
 - [ ] T028 [US3] RM-WORKSPACE-HOST-R005.6 Write `store_pack` and the digest-named pack store
 - [ ] T029 [US2] RM-WORKSPACE-HOST-R010.1 Write the host `pyproject.toml`, the `release-packages` declaration and the import walker test
-- [ ] T030 [US2] RM-WORKSPACE-HOST-R010.2 Write `child_environment`, `FORBIDDEN_ENV` and `validate_refs`
+- [ ] T030 [US2] RM-WORKSPACE-HOST-R010.2 Write `child_environment`, `FORBIDDEN_ENV` (in `secrets.py`) and `validate_refs`
 - [ ] T031 [US2] RM-WORKSPACE-HOST-R010.3 Write the manager side import test

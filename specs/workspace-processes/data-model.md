@@ -14,7 +14,7 @@ Governing spec: [spec.md](spec.md). Rows: [requirements.md](requirements.md).
 | `TaskRun` | `run_id`, `task_id`, `workspace_id`, `principal`, `state`, `started_at`, `ended_at`, `exit` | Memory, last 200 runs per workspace |
 | `CheckRun` | See the closed record below | `sqlite3` file in the connector state directory |
 | `ForwardRecord` | `forward_id`, `workspace_id`, `port`, `principal`, `visibility` (`private`), `created_at` | Memory of the connector |
-| `StartSpec` | `kind`, `argv`, `cwd`, `env_names`, `secret_refs`, `limits` | Passed to the launcher, never stored |
+| `StartSpec` | `kind`, `argv`, `cwd`, `env_names`, `secret_refs`, `limits`, `pty`, `capture`, `env` (defined in `packages/workspace-host/glebe_connector/spawn.py`, because the host family cannot import the processes family) | Passed to the launcher, never stored |
 
 ## Closed record: CheckRun
 
