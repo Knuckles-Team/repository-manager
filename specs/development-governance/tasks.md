@@ -40,3 +40,4 @@ One task per leaf row of `requirements.md`, producer first: the single authority
 - [ ] T044 [US1] RM-GOVERNANCE-R040.1 Allocate, lease and release a workspace checkout
 - [ ] T045 [US1] RM-GOVERNANCE-R040.2 Version control tools for a workspace checkout
 - [ ] T046 [US1] RM-GOVERNANCE-R040.3 Conflict state for the merge view
+- [ ] T047 [US1] RM-GOVERNANCE-R040.4 The checkout lease is an explicit state machine

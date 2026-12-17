@@ -14,7 +14,12 @@ from pathlib import Path
 
 from glebe_connector import tools
 from glebe_connector.errors import ENVIRONMENT_UNRESOLVED, Refusal
-from glebe_connector.models import Environment, StoredWorkspace, Trust
+from glebe_connector.models import (
+    Environment,
+    EnvironmentStatus,
+    StoredWorkspace,
+    Trust,
+)
 from glebe_connector.services import Services
 from glebe_connector.spawn import Limits, StartSpec, run_capture
 
@@ -115,8 +120,8 @@ def resolve(services: Services, workspace: StoredWorkspace) -> ResolvedEnvironme
     stored = services.workspaces.get(workspace.id, services.settings.tenant)
     trusted = services.trusts.get(stored.principal, stored.repository, stored.location)
     if trusted.state is not Trust.TRUSTED or trusted.host_id != services.host_id:
-        _store(services, stored, Environment(status="pending_trust"))
-        return ResolvedEnvironment(Environment(status="pending_trust"))
+        _store(services, stored, Environment(status=EnvironmentStatus.PENDING_TRUST))
+        return ResolvedEnvironment(Environment(status=EnvironmentStatus.PENDING_TRUST))
     container = _container_file(Path(stored.root))
     try:
         if container is not None:
@@ -124,7 +129,7 @@ def resolve(services: Services, workspace: StoredWorkspace) -> ResolvedEnvironme
         else:
             resolved = _resolve_manifests(Path(stored.root))
     except Refusal:
-        _store(services, stored, Environment(source="container", status="unresolved"))
+        _store(services, stored, Environment(source="container", status=EnvironmentStatus.UNRESOLVED))
         raise
     _store(services, stored, resolved.environment)
     return resolved
@@ -138,7 +143,7 @@ def _resolve_container(
     image = configuration.get("image")
     environment = Environment(
         source="container",
-        status="resolved",
+        status=EnvironmentStatus.RESOLVED,
         versions={"image": image} if isinstance(image, str) else {},
     )
     custom = configuration.get("customizations")
@@ -154,7 +159,7 @@ def _resolve_manifests(root: Path) -> ResolvedEnvironment:
     return ResolvedEnvironment(
         Environment(
             source="manifest" if versions else "host",
-            status="resolved",
+            status=EnvironmentStatus.RESOLVED,
             versions=versions,
         )
     )

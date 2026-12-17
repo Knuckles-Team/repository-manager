@@ -22,8 +22,8 @@ from repository_manager.workspace_checkout import (
     TTL_DEFAULT,
     AllocateRequest,
     WorkspaceCheckouts,
-    WorkspaceRefusal,
 )
+from repository_manager.workspace_refusal import WorkspaceRefusal
 
 ACTIONS = ("allocate", "heartbeat", "release")
 _ANNOTATIONS = ToolAnnotations.model_validate(

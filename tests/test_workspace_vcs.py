@@ -10,8 +10,8 @@ import pytest
 from repository_manager.workspace_checkout import (
     AllocateRequest,
     WorkspaceCheckouts,
-    WorkspaceRefusal,
 )
+from repository_manager.workspace_refusal import WorkspaceRefusal
 from repository_manager.workspace_vcs import WorkspaceVcs
 from tests import workspace_fixtures as fx
 

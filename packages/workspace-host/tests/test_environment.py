@@ -6,7 +6,7 @@ import json
 
 from glebe_connector import environment
 from glebe_connector.errors import ENVIRONMENT_UNRESOLVED
-from glebe_connector.models import Environment
+from glebe_connector.models import Environment, EnvironmentStatus
 from support import hosts
 
 
@@ -17,12 +17,12 @@ def a_container_file_resolves_through_the_cli(tmp_path, host, api, workspace, ro
     (root / ".devcontainer").mkdir()
     (root / ".devcontainer" / "devcontainer.json").write_text("{}")
     (root / ".python-version").write_text("3.12\n")  # ignored: the container file wins
-    assert api.get(workspace.id).environment.status == "pending_trust"
+    assert api.get(workspace.id).environment.status == EnvironmentStatus.PENDING_TRUST
     api.trust_set(workspace.id, "Grant")
     assert log.read_text().split() == ["read-configuration", "up"]
     record = api.get(workspace.id)
     assert record.environment == Environment(
-        source="container", status="resolved", versions={"image": "base:1"}
+        source="container", status=EnvironmentStatus.RESOLVED, versions={"image": "base:1"}
     )
     assert "FROM_CONTAINER" not in record.model_dump_json()
     resolved = environment.resolve(
@@ -45,7 +45,7 @@ def manifests_resolve_without_a_container_file(api, workspace, root):
     environment_record = api.get(workspace.id).environment
     assert (
         environment_record.source == "manifest"
-        and environment_record.status == "resolved"
+        and environment_record.status == EnvironmentStatus.RESOLVED
     )
     assert environment_record.versions == {
         "rust": "1.88.0",
@@ -59,7 +59,7 @@ def manifests_resolve_without_a_container_file(api, workspace, root):
 def nothing_declared_resolves_to_the_host(api, workspace):
     api.trust_set(workspace.id, "Grant")
     assert api.get(workspace.id).environment == Environment(
-        source="host", status="resolved", versions={}
+        source="host", status=EnvironmentStatus.RESOLVED, versions={}
     )
 
 
@@ -75,7 +75,7 @@ def a_broken_container_file_refuses_unresolved(tmp_path, host, api, workspace, r
     api.trust_set(workspace.id, "Grant")
     record = api.get(workspace.id)
     assert (
-        record.environment.status == "unresolved"
+        record.environment.status == EnvironmentStatus.UNRESOLVED
         and record.environment.source == "container"
     )
     assert record.environment.versions == {}
@@ -92,7 +92,7 @@ def a_missing_tool_refuses_unresolved(host, api, workspace, root):
     services, _ = host
     (root / ".devcontainer.json").write_text("{}")
     api.trust_set(workspace.id, "Grant")
-    assert api.get(workspace.id).environment.status == "unresolved"
+    assert api.get(workspace.id).environment.status == EnvironmentStatus.UNRESOLVED
     stored = services.workspaces.get(workspace.id, hosts.TENANT)
     assert (
         hosts.refusal_code(lambda: environment.resolve(services, stored))

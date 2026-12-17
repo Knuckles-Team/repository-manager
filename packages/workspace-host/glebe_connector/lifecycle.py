@@ -23,6 +23,10 @@ from glebe_connector.store import WorkspaceStore
 
 _LOG = logging.getLogger(__name__)
 
+#: A workspace starts absent and ends stopped.
+INITIAL = State.ABSENT
+TERMINALS = (State.STOPPED,)
+
 EDGES: dict[tuple[State, Event], State] = {
     (State.ABSENT, Event.OPEN): State.PROVISIONING,
     (State.PROVISIONING, Event.PROVISIONED): State.READY,

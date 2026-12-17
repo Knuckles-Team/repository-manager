@@ -12,9 +12,9 @@ import pytest
 from repository_manager.workspace_checkout import (
     AllocateRequest,
     WorkspaceCheckouts,
-    WorkspaceRefusal,
     fence_digest,
 )
+from repository_manager.workspace_refusal import WorkspaceRefusal
 from tests import workspace_fixtures as fx
 
 pytestmark = pytest.mark.spec("RM-GOVERNANCE-R040.1")

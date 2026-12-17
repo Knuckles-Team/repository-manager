@@ -72,11 +72,19 @@ class SecretRefView(_Closed):
     scheme: Literal["env", "openbao"]
 
 
+class EnvironmentStatus(StrEnum):
+    """How far the environment of a workspace has been resolved."""
+
+    PENDING_TRUST = "pending_trust"
+    RESOLVED = "resolved"
+    UNRESOLVED = "unresolved"
+
+
 class Environment(_Closed):
     """The resolved environment of a workspace: version strings only."""
 
     source: Literal["container", "manifest", "host", "unresolved"] = "unresolved"
-    status: Literal["pending_trust", "resolved", "unresolved"] = "pending_trust"
+    status: EnvironmentStatus = EnvironmentStatus.PENDING_TRUST
     versions: dict[str, str] = Field(default_factory=dict)
 
 

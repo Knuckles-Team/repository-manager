@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import subprocess
+from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -74,9 +76,14 @@ def make_repository(tmp_path: Path, files: dict[str, str] | None = None) -> Path
     return repo
 
 
-def make_service(tmp_path: Path, repo: Path, kind: str = "local") -> WorkspaceCheckouts:
+def make_service(
+    tmp_path: Path,
+    repo: Path,
+    kind: str = "local",
+    clock: Callable[[], datetime] | None = None,
+) -> WorkspaceCheckouts:
     """A service over a fake durable authority and a tenant root under ``tmp_path``."""
     registry = LaneRegistry(":memory:", authority=FakeDurableLaneAuthority())
     fake = RealGit(str(repo.parent), {"x": str(repo)})
     settings = CheckoutSettings(kind, str(tmp_path / "tenants"))
-    return WorkspaceCheckouts(fake, registry, settings)
+    return WorkspaceCheckouts(fake, registry, settings, clock)

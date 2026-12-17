@@ -62,7 +62,15 @@ def the_pack_extends_core_and_redeclares_nothing():
     text = PACK.read_text()
     assert "owl:imports" not in text
     declared = re.findall(r"^:(\w+) a owl:(?:Class|ObjectProperty)", text, re.M)
-    assert sorted(declared) == ["WorkspaceHost", "hostsWorkspace"]
+    machine_terms = [
+        f"{name}{kind}"
+        for name in ("Workspace", "Trust")
+        for kind in ("State", "TerminalState", "Transition", "Event", "Guard")
+    ]
+    assert sorted(declared) == sorted(
+        ["WorkspaceHost", "hostsWorkspace", *machine_terms]
+    )
+    assert len(re.findall(r"rdfs:subClassOf core:(?:State|TerminalState|Transition|TransitionEvent|TransitionGuard)", text)) == len(machine_terms)
     assert re.search(
         r":WorkspaceHost a owl:Class ;\s+rdfs:subClassOf core:Server", text
     )

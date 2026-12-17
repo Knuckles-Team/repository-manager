@@ -20,3 +20,232 @@
     rdfs:label "hosts workspace" ;
     rdfs:comment "Links a WorkspaceHost to a workspace record whose checkout it serves." ;
     rdfs:domain :WorkspaceHost .
+
+# --- state machines ---
+
+# Workspace. The edge table in the code is the same table; a test asserts equal edge sets.
+:WorkspaceState a owl:Class ;
+    rdfs:label "Workspace State" ;
+    rdfs:subClassOf core:State .
+
+:WorkspaceTerminalState a owl:Class ;
+    rdfs:label "Workspace TerminalState" ;
+    rdfs:subClassOf core:TerminalState, :WorkspaceState .
+
+:WorkspaceTransition a owl:Class ;
+    rdfs:label "Workspace Transition" ;
+    rdfs:subClassOf core:Transition .
+
+:WorkspaceEvent a owl:Class ;
+    rdfs:label "Workspace Event" ;
+    rdfs:subClassOf core:TransitionEvent .
+
+:WorkspaceGuard a owl:Class ;
+    rdfs:label "Workspace Guard" ;
+    rdfs:subClassOf core:TransitionGuard .
+
+:WorkspaceMachine a core:StateMachine ;
+    rdfs:label "Workspace" ;
+    rdfs:comment "The workspace lifecycle: six states, Absent to Stopped. One stored field holds the state." ;
+    core:initialState :WorkspaceMachine_Absent ;
+    core:hasState :WorkspaceMachine_Absent, :WorkspaceMachine_Provisioning, :WorkspaceMachine_Ready, :WorkspaceMachine_Suspended, :WorkspaceMachine_Failed, :WorkspaceMachine_Stopped .
+
+:WorkspaceMachine_Absent a :WorkspaceState ;
+    rdfs:label "Workspace state Absent" ;
+    core:storedForm "Absent" .
+
+:WorkspaceMachine_Provisioning a :WorkspaceState ;
+    rdfs:label "Workspace state Provisioning" ;
+    core:storedForm "Provisioning" .
+
+:WorkspaceMachine_Ready a :WorkspaceState ;
+    rdfs:label "Workspace state Ready" ;
+    core:storedForm "Ready" .
+
+:WorkspaceMachine_Suspended a :WorkspaceState ;
+    rdfs:label "Workspace state Suspended" ;
+    core:storedForm "Suspended" .
+
+:WorkspaceMachine_Failed a :WorkspaceState ;
+    rdfs:label "Workspace state Failed" ;
+    core:storedForm "Failed" .
+
+:WorkspaceMachine_Stopped a :WorkspaceTerminalState ;
+    rdfs:label "Workspace state Stopped" ;
+    core:storedForm "Stopped" .
+
+:WorkspaceMachine_Event_Open a :WorkspaceEvent ;
+    rdfs:label "Workspace event Open" .
+
+:WorkspaceMachine_Event_Provisioned a :WorkspaceEvent ;
+    rdfs:label "Workspace event Provisioned" .
+
+:WorkspaceMachine_Event_ProvisionFailed a :WorkspaceEvent ;
+    rdfs:label "Workspace event ProvisionFailed" .
+
+:WorkspaceMachine_Event_Stop a :WorkspaceEvent ;
+    rdfs:label "Workspace event Stop" .
+
+:WorkspaceMachine_Event_Suspend a :WorkspaceEvent ;
+    rdfs:label "Workspace event Suspend" .
+
+:WorkspaceMachine_Event_Resume a :WorkspaceEvent ;
+    rdfs:label "Workspace event Resume" .
+
+:WorkspaceMachine_Event_ResumeFailed a :WorkspaceEvent ;
+    rdfs:label "Workspace event ResumeFailed" .
+
+:WorkspaceMachine_Event_Fail a :WorkspaceEvent ;
+    rdfs:label "Workspace event Fail" .
+
+:WorkspaceMachine_Event_Retry a :WorkspaceEvent ;
+    rdfs:label "Workspace event Retry" .
+
+:WorkspaceMachine_E01 a :WorkspaceTransition ;
+    rdfs:label "Workspace E01" ;
+    core:edgeId "E01" ;
+    core:fromState :WorkspaceMachine_Absent ;
+    core:toState :WorkspaceMachine_Provisioning ;
+    core:firedBy :WorkspaceMachine_Event_Open .
+
+:WorkspaceMachine_E02 a :WorkspaceTransition ;
+    rdfs:label "Workspace E02" ;
+    core:edgeId "E02" ;
+    core:fromState :WorkspaceMachine_Provisioning ;
+    core:toState :WorkspaceMachine_Ready ;
+    core:firedBy :WorkspaceMachine_Event_Provisioned .
+
+:WorkspaceMachine_E03 a :WorkspaceTransition ;
+    rdfs:label "Workspace E03" ;
+    core:edgeId "E03" ;
+    core:fromState :WorkspaceMachine_Provisioning ;
+    core:toState :WorkspaceMachine_Failed ;
+    core:firedBy :WorkspaceMachine_Event_ProvisionFailed .
+
+:WorkspaceMachine_E04 a :WorkspaceTransition ;
+    rdfs:label "Workspace E04" ;
+    core:edgeId "E04" ;
+    core:fromState :WorkspaceMachine_Provisioning ;
+    core:toState :WorkspaceMachine_Stopped ;
+    core:firedBy :WorkspaceMachine_Event_Stop .
+
+:WorkspaceMachine_E05 a :WorkspaceTransition ;
+    rdfs:label "Workspace E05" ;
+    core:edgeId "E05" ;
+    core:fromState :WorkspaceMachine_Ready ;
+    core:toState :WorkspaceMachine_Suspended ;
+    core:firedBy :WorkspaceMachine_Event_Suspend .
+
+:WorkspaceMachine_E06 a :WorkspaceTransition ;
+    rdfs:label "Workspace E06" ;
+    core:edgeId "E06" ;
+    core:fromState :WorkspaceMachine_Suspended ;
+    core:toState :WorkspaceMachine_Ready ;
+    core:firedBy :WorkspaceMachine_Event_Resume .
+
+:WorkspaceMachine_E07 a :WorkspaceTransition ;
+    rdfs:label "Workspace E07" ;
+    core:edgeId "E07" ;
+    core:fromState :WorkspaceMachine_Suspended ;
+    core:toState :WorkspaceMachine_Failed ;
+    core:firedBy :WorkspaceMachine_Event_ResumeFailed .
+
+:WorkspaceMachine_E08 a :WorkspaceTransition ;
+    rdfs:label "Workspace E08" ;
+    core:edgeId "E08" ;
+    core:fromState :WorkspaceMachine_Ready ;
+    core:toState :WorkspaceMachine_Failed ;
+    core:firedBy :WorkspaceMachine_Event_Fail .
+
+:WorkspaceMachine_E09 a :WorkspaceTransition ;
+    rdfs:label "Workspace E09" ;
+    core:edgeId "E09" ;
+    core:fromState :WorkspaceMachine_Failed ;
+    core:toState :WorkspaceMachine_Provisioning ;
+    core:firedBy :WorkspaceMachine_Event_Retry .
+
+:WorkspaceMachine_E10 a :WorkspaceTransition ;
+    rdfs:label "Workspace E10" ;
+    core:edgeId "E10" ;
+    core:fromState :WorkspaceMachine_Ready ;
+    core:toState :WorkspaceMachine_Stopped ;
+    core:firedBy :WorkspaceMachine_Event_Stop .
+
+:WorkspaceMachine_E11 a :WorkspaceTransition ;
+    rdfs:label "Workspace E11" ;
+    core:edgeId "E11" ;
+    core:fromState :WorkspaceMachine_Suspended ;
+    core:toState :WorkspaceMachine_Stopped ;
+    core:firedBy :WorkspaceMachine_Event_Stop .
+
+:WorkspaceMachine_E12 a :WorkspaceTransition ;
+    rdfs:label "Workspace E12" ;
+    core:edgeId "E12" ;
+    core:fromState :WorkspaceMachine_Failed ;
+    core:toState :WorkspaceMachine_Stopped ;
+    core:firedBy :WorkspaceMachine_Event_Stop .
+
+# Workspace trust. The edge table in the code is the same table; a test asserts equal edge sets.
+:TrustState a owl:Class ;
+    rdfs:label "Workspace trust State" ;
+    rdfs:subClassOf core:State .
+
+:TrustTerminalState a owl:Class ;
+    rdfs:label "Workspace trust TerminalState" ;
+    rdfs:subClassOf core:TerminalState, :TrustState .
+
+:TrustTransition a owl:Class ;
+    rdfs:label "Workspace trust Transition" ;
+    rdfs:subClassOf core:Transition .
+
+:TrustEvent a owl:Class ;
+    rdfs:label "Workspace trust Event" ;
+    rdfs:subClassOf core:TransitionEvent .
+
+:TrustGuard a owl:Class ;
+    rdfs:label "Workspace trust Guard" ;
+    rdfs:subClassOf core:TransitionGuard .
+
+:TrustMachine a core:StateMachine ;
+    rdfs:label "Workspace trust" ;
+    rdfs:comment "The trust of one principal for one repository at one location: Untrusted or Trusted. One stored field holds the state." ;
+    core:initialState :TrustMachine_Untrusted ;
+    core:hasState :TrustMachine_Untrusted, :TrustMachine_Trusted .
+
+:TrustMachine_Untrusted a :TrustState ;
+    rdfs:label "Workspace trust state Untrusted" ;
+    core:storedForm "Untrusted" .
+
+:TrustMachine_Trusted a :TrustState ;
+    rdfs:label "Workspace trust state Trusted" ;
+    core:storedForm "Trusted" .
+
+:TrustMachine_Event_Grant a :TrustEvent ;
+    rdfs:label "Workspace trust event Grant" .
+
+:TrustMachine_Event_Revoke a :TrustEvent ;
+    rdfs:label "Workspace trust event Revoke" .
+
+:TrustMachine_Event_HostChanged a :TrustEvent ;
+    rdfs:label "Workspace trust event HostChanged" .
+
+:TrustMachine_E01 a :TrustTransition ;
+    rdfs:label "Workspace trust E01" ;
+    core:edgeId "E01" ;
+    core:fromState :TrustMachine_Untrusted ;
+    core:toState :TrustMachine_Trusted ;
+    core:firedBy :TrustMachine_Event_Grant .
+
+:TrustMachine_E02 a :TrustTransition ;
+    rdfs:label "Workspace trust E02" ;
+    core:edgeId "E02" ;
+    core:fromState :TrustMachine_Trusted ;
+    core:toState :TrustMachine_Untrusted ;
+    core:firedBy :TrustMachine_Event_Revoke .
+
+:TrustMachine_E03 a :TrustTransition ;
+    rdfs:label "Workspace trust E03" ;
+    core:edgeId "E03" ;
+    core:fromState :TrustMachine_Trusted ;
+    core:toState :TrustMachine_Untrusted ;
+    core:firedBy :TrustMachine_Event_HostChanged .

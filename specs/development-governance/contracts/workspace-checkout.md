@@ -6,6 +6,7 @@ Provider: repository-manager RM-GOVERNANCE-R040
 Provider: repository-manager RM-GOVERNANCE-R040.1
 Provider: repository-manager RM-GOVERNANCE-R040.2
 Provider: repository-manager RM-GOVERNANCE-R040.3
+Provider: repository-manager RM-GOVERNANCE-R040.4
 Consumer: repository-manager RM-WORKSPACE-HOST-R001.2
 Consumer: arbora ARBORA-OPS-R996.1
 
@@ -24,6 +25,10 @@ The workspace host is the separate distribution `glebe-connector` of this reposi
 | `rm_workspace_vcs` `branch`, `switch`, `push` | `{checkout_id, fence_token, name}` | the new branch, or the queue candidate id |
 
 `location` is one of `local`, `remote`, `container` and `cloud`. A tool serves only the location kind of its own setting. The fence token never reaches a page, a log or a trace; the answer to the host and the host's reply to the door are the only places it travels, and arbora keeps it server side. A retry of `allocate` with the same `idempotency_key` returns the same record.
+
+## Lease machine
+
+The lease of a checkout is one explicit state machine (`RM-GOVERNANCE-R040.4`). The states are `Absent` (initial), `Leased`, `Retained`, `Expired` and `Released`; `Expired` and `Released` are terminal. The events are `Allocate`, `Heartbeat`, `ReleaseClean`, `ReleaseDirty` and `Expire`. `Allocate` leases an absent checkout; `Heartbeat` keeps a leased one and resumes a retained one; `ReleaseClean` ends a leased or retained lease released and removes the checkout; `ReleaseDirty` retains a checkout with work at risk and names its recovery anchor; `Expire` fires when the deadline of a leased or retained lease passes. The state is stored, and any other pair refuses `WORKSPACE_STATE_ILLEGAL`. The ontology declares it as `CheckoutLeaseMachine`.
 
 ## Refusal codes
 

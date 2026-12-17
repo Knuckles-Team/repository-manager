@@ -111,3 +111,8 @@ exempt = ["specs/*", "specs/**/*"]
 # The one declared connector identity: the fleet name (SCION-CONNECTOR-CONTROL-R071).
 [project.entry-points."scion_sdk.connector"]
 repository-manager = "repository_manager:connector"
+
+[tool.pipelines_hooks.state_machine]
+paths = ["packages/workspace-host/glebe_connector", "packages/workspace-host/tests", "repository_manager/workspace_checkout.py", "repository_manager/checkout_lease.py", "repository_manager/workspace_vcs.py"]
+languages = ["python"]
+mode = "blocking"

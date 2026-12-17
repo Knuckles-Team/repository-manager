@@ -7,7 +7,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict
 from scion_sdk.ingest.source_metadata import source_meta
 
-from glebe_connector.models import SCHEMA_VERSION, Workspace
+from glebe_connector.models import SCHEMA_VERSION, State, Trust, Workspace
 
 #: The nine fields of a fact. A new field of the record never reaches the engine by default.
 FACT_FIELDS = (
@@ -39,8 +39,8 @@ class WorkspaceFact(BaseModel):
     branch: str
     location: str
     principal: str
-    state: str
-    trust: str
+    state: State
+    trust: Trust
     updated_at: str
     rev: int
     schema_version: int = SCHEMA_VERSION

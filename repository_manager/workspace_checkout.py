@@ -13,27 +13,32 @@ import hashlib
 import hmac
 import os
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from scion_sdk.config import setting
 
+from repository_manager.checkout_lease import LeaseEvent, LeaseLedger, LeaseState
 from repository_manager.lane_record import LaneRecord
+from repository_manager.workspace_refusal import (
+    INVALID_ARGUMENT,
+    LANE_QUOTA_EXCEEDED,
+    PATH_ESCAPE,
+    WORKSPACE_FORBIDDEN,
+    WORKSPACE_LOCATION_UNREACHABLE,
+    WORKSPACE_NOT_FOUND,
+    WORKSPACE_STATE_ILLEGAL,
+    WorkspaceRefusal,
+)
 from repository_manager.worktree import WorktreeManager
 
 LOCATIONS = ("local", "remote", "container", "cloud")
 TTL_MIN, TTL_MAX, TTL_DEFAULT = 60, 86_400, 3_600
 KEY_MAX = 128
 SESSION_PREFIX = "workspace:"
-
-WORKSPACE_STATE_ILLEGAL = "WORKSPACE_STATE_ILLEGAL"
-WORKSPACE_FORBIDDEN = "WORKSPACE_FORBIDDEN"
-WORKSPACE_NOT_FOUND = "WORKSPACE_NOT_FOUND"
-LANE_QUOTA_EXCEEDED = "LANE_QUOTA_EXCEEDED"
-PATH_ESCAPE = "PATH_ESCAPE"
-WORKSPACE_LOCATION_UNREACHABLE = "WORKSPACE_LOCATION_UNREACHABLE"
-INVALID_ARGUMENT = "INVALID_ARGUMENT"
 
 _SAFE_TENANT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _REGISTRY_REFUSALS = {
@@ -43,15 +48,6 @@ _REGISTRY_REFUSALS = {
     "LaneAuthorizationError": WORKSPACE_FORBIDDEN,
     "StaleLaneFence": WORKSPACE_FORBIDDEN,
 }
-
-
-class WorkspaceRefusal(Exception):
-    """A typed refusal; the text is ``CODE: detail`` and never holds a credential."""
-
-    def __init__(self, code: str, detail: str = "") -> None:
-        self.code = code
-        self.detail = detail
-        super().__init__(f"{code}: {detail}" if detail else code)
 
 
 def fence_digest(token: str) -> str:
@@ -138,11 +134,19 @@ class WorkspaceCheckouts:
     """Allocate, lease and release the checkouts of workspace hosts."""
 
     def __init__(
-        self, git: Any, registry: Any, settings: CheckoutSettings | None = None
+        self,
+        git: Any,
+        registry: Any,
+        settings: CheckoutSettings | None = None,
+        clock: Callable[[], datetime] | None = None,
     ) -> None:
         self.git = git
         self.registry = registry
         self.settings = settings or CheckoutSettings.from_env()
+        self._clock = clock or (lambda: datetime.now(UTC))
+        self.leases = LeaseLedger(
+            os.path.join(self.settings.tenant_root, ".checkout-leases", "leases.sqlite")
+        )
         self._paths: dict[str, dict[str, Any]] = {}
 
     # -- helpers -----------------------------------------------------------------
@@ -217,7 +221,28 @@ class WorkspaceCheckouts:
             raise _refusal_from(result)
         record = self.registry.require(result["lane_id"])
         self._contain(request.tenant, record)
+        self.leases.apply(record.lane_id, LeaseEvent.ALLOCATE)
         return self._answer(record, result)
+
+    def _settle(self, record: LaneRecord) -> None:
+        """Fire ``EXPIRE`` when the deadline of a live lease has passed."""
+        live = self.leases.get(record.lane_id) in (
+            LeaseState.LEASED,
+            LeaseState.RETAINED,
+        )
+        if live and self._clock() >= record.expires_at:
+            self.leases.apply(record.lane_id, LeaseEvent.EXPIRE)
+
+    def expire_due(self) -> tuple[str, ...]:
+        """Expire every live workspace lease whose deadline has passed; the ids that expired."""
+        due = []
+        for record in self.registry.list_records():
+            if _is_workspace(record):
+                before = self.leases.get(record.lane_id)
+                self._settle(record)
+                if before != self.leases.get(record.lane_id):
+                    due.append(record.lane_id)
+        return tuple(due)
 
     def _contain(self, tenant: str, record: LaneRecord) -> None:
         root = os.path.realpath(os.path.join(self.settings.tenant_root, tenant))
@@ -230,6 +255,8 @@ class WorkspaceCheckouts:
     ) -> dict[str, Any]:
         """Extend the lease of a checkout."""
         record = self._lane(checkout_id, fence_token, tenant)
+        self._settle(record)
+        self.leases.guard(checkout_id, LeaseEvent.HEARTBEAT)
         try:
             updated = self.registry.heartbeat(
                 checkout_id, owner_id=record.owner_id or "", fence=fence_token
@@ -237,6 +264,7 @@ class WorkspaceCheckouts:
         except Exception as error:
             code = _REGISTRY_REFUSALS.get(type(error).__name__, WORKSPACE_STATE_ILLEGAL)
             raise WorkspaceRefusal(code, str(error)[:200]) from None
+        self.leases.apply(checkout_id, LeaseEvent.HEARTBEAT)
         return {"lease_expires_at": updated.expires_at.isoformat()}
 
     def release(
@@ -244,13 +272,17 @@ class WorkspaceCheckouts:
     ) -> dict[str, Any]:
         """Release a checkout: a clean one whose commits are all in the base is removed; any other stays."""
         record = self._lane(checkout_id, fence_token, tenant)
+        self._settle(record)
+        self.leases.guard(checkout_id, LeaseEvent.RELEASE_CLEAN)
         manager = self._worktrees(_tenant_of(record))
         row = self._audit_row(manager, record)
         if row is None or not _nothing_to_lose(row):
+            self.leases.apply(checkout_id, LeaseEvent.RELEASE_DIRTY)
             return {"removed": False, "recovery_anchor": self._anchor(record)}
         self.registry.finish(
             checkout_id, owner_id=record.owner_id or "", fence=fence_token
         )
+        self.leases.apply(checkout_id, LeaseEvent.RELEASE_CLEAN)
         removed = manager.remove(
             record.repository_path,
             record.branch,

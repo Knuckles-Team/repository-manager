@@ -16,6 +16,9 @@ from glebe_connector.models import (
 )
 from glebe_connector.services import Services
 
+#: A principal starts untrusted; nothing is terminal, trust is granted and lost again.
+INITIAL = Trust.UNTRUSTED
+
 TRUST_EDGES: dict[tuple[Trust, TrustEvent], Trust] = {
     (Trust.UNTRUSTED, TrustEvent.GRANT): Trust.TRUSTED,
     (Trust.TRUSTED, TrustEvent.REVOKE): Trust.UNTRUSTED,

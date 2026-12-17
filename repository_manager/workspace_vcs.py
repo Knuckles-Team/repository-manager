@@ -21,9 +21,9 @@ from typing import Any
 
 from repository_manager import merge_queue, safe_commit
 from repository_manager.lane_record import LaneRecord
-from repository_manager.workspace_checkout import (
+from repository_manager.workspace_checkout import WorkspaceCheckouts
+from repository_manager.workspace_refusal import (
     WORKSPACE_STATE_ILLEGAL,
-    WorkspaceCheckouts,
     WorkspaceRefusal,
 )
 

@@ -18,7 +18,7 @@ from scion_sdk.mcp.concurrency import run_blocking
 
 from repository_manager.mcp_tools.context import McpToolContext
 from repository_manager.mcp_tools.workspace_checkout import default_service
-from repository_manager.workspace_checkout import WorkspaceRefusal
+from repository_manager.workspace_refusal import WorkspaceRefusal
 from repository_manager.workspace_vcs import WorkspaceVcs
 
 ACTIONS = (
