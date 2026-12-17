@@ -218,8 +218,10 @@ EXPECTED_TOOL_NAMES = (
 # the eight rm_concepts_* tools left the served catalog (the RMDD-16 concept
 # authority they consumed never existed); the development_surfaces domain
 # keeps serving rm_remote_workers_*.
+# Recomputed for the repository_manager_bump_version description: the tool bumps
+# with autoversioner now, and its description says so.
 BASELINE_CATALOG_SHA256 = (
-    "288816ae1dea64fa1adacb483cb0e4262dc4adda4b2dbabe772bf44ca07cbfc3"
+    "def78191b830cdadab14dedc9708cdbbc59af3f9d6ce0184a2dfef68ee89c4ba"
 )
 
 
