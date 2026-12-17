@@ -10,8 +10,8 @@ enforces:
    unrecoverable is precisely the window (mid-pre-commit) in which the lane
    cannot yet commit it. A merge/rebase/cherry-pick in progress is the sanctioned
    canonical mutation and is detected from git's own state, and a pure version
-   bump is allowed because every file it touches is declared in
-   ``.bumpversion.cfg``. Neither carve-out is a flag an agent can set. **Generic
+   bump is allowed because every file it touches is a place autoversioner
+   detects for the version. Neither carve-out is a flag an agent can set. **Generic
    over any repo** — see ``current_tree()`` below.
 
 2. **A generated view stays generated.** ``docs/concept_reservations.yaml`` is the
@@ -44,12 +44,12 @@ arbitration it enforces.
 
 from __future__ import annotations
 
-import configparser
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
+
+import autoversioner
 
 from repository_manager.governance import lanes
 from repository_manager.governance.concept_allocator import FRAGMENT_DIRNAME
@@ -79,52 +79,19 @@ def _staged_files(tree: Path) -> list[str]:
     return [line for line in proc.stdout.splitlines() if line.strip()]
 
 
-#: `[bumpversion:file:PATH]` and the KEYED form `[bumpversion:file(NAME):PATH]`.
-#: bump2version allows the same file to appear under several distinct keys
-#: (scion-sdk declares `compatibility-matrix.yml` twice -- once for its own
-#: version line, once for the `scion-sdk:` dependency entry), and the key
-#: is the only thing making those section names unique.
-_BUMPVERSION_SECTION = re.compile(r"^bumpversion:file(?:\([^)]*\))?:(?P<path>.+)$")
-#: bump2version config locations, the relocated ``.config/`` file first; a
-#: repository that has not moved its root tool configuration keeps the root file.
-_BUMPVERSION_CONFIGS = (".config/bumpversion.cfg", ".bumpversion.cfg")
+def _version_files(tree: Path) -> set[str]:
+    """Files a version bump is allowed to rewrite: every place autoversioner detects.
 
-
-def _bumpversion_files(tree: Path) -> set[str]:
-    """Files a version bump is allowed to rewrite, per the bumpversion config.
-
-    Two things this MUST include beyond the obvious, both learned by the
-    carve-out silently failing to fire during a fleet release:
-
-    1. The config file itself. bump2version rewrites its own
-       ``current_version`` and stages it, but the file is never declared as a
-       ``[bumpversion:file:...]`` section -- so a set-containment check against
-       the declared sections alone can never match a real bump.
-    2. The KEYED section form. Matching only the literal ``bumpversion:file:``
-       prefix missed every ``[bumpversion:file(NAME):PATH]`` stanza; in
-       scion-sdk that was 8 of the 12 files a bump touches.
-
-    Together these made the "a pure version bump is allowed" carve-out
-    unreachable in BOTH repos that have one, so `bump2version` -- which commits
-    in the canonical checkout by design, and does not retry -- wrote and staged
-    every file and then had its commit refused, leaving a half-applied bump in
-    the index with no commit and no tag. The gate was right to exist and simply
-    never matched the thing it was written to permit.
+    The tool finds the source of the version and every place that mirrors it (the lock, the
+    changelog, package manifests, an image pin, a declared extra) by itself, so the carve-out
+    for "a pure version bump" is exactly that set. A repository the tool cannot read
+    (no source, two sources) has no carve-out: the commit is refused like any other.
     """
-    cfg_name = next(
-        (name for name in _BUMPVERSION_CONFIGS if (tree / name).is_file()), None
-    )
-    if cfg_name is None:
+    try:
+        project = autoversioner.detect(tree)
+    except autoversioner.AutoversionerError:
         return set()
-    parser = configparser.ConfigParser()
-    parser.read(tree / cfg_name, encoding="utf-8")
-    declared = {
-        match.group("path")
-        for section in parser.sections()
-        if (match := _BUMPVERSION_SECTION.match(section))
-    }
-    # bump2version rewrites its own config as part of every bump.
-    return declared | {cfg_name}
+    return {place.path for place in (project.source, *project.mirrors, *project.extras)}
 
 
 def _check_canonical(scope: lanes.LaneScope, staged: list[str]) -> str | None:
@@ -133,8 +100,8 @@ def _check_canonical(scope: lanes.LaneScope, staged: list[str]) -> str | None:
     # Nothing staged means no commit is being authored here at all (e.g. this
     # hook ran for a PUSH, which stages nothing) -- there is no uncommitted
     # work to lose, so there is nothing to refuse. Only non-empty staged
-    # content that isn't purely the bumpversion carve-out is a real risk.
-    if not staged or set(staged) <= _bumpversion_files(scope.tree):
+    # content that isn't purely the version carve-out is a real risk.
+    if not staged or set(staged) <= _version_files(scope.tree):
         return None
     listing = "\n      ".join(staged[:10]) or "(nothing staged)"
     return (

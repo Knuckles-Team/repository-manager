@@ -41,6 +41,7 @@ __all__ = [
 import concurrent.futures
 import shutil
 
+import autoversioner
 import yaml
 from scion_sdk.library_state import get_library_file_path
 from scion_sdk.utilities import to_boolean
@@ -341,7 +342,6 @@ _STRUCTURAL_OPERATION_LABELS: dict[tuple[str, str], str] = {
 
 #: Executable-basename alone is enough — no subcommand position exists.
 _SINGLE_TOKEN_OPERATION_LABELS: dict[str, str] = {
-    "bump2version": "bump2version",
     "pytest": "pytest",
 }
 
@@ -382,6 +382,20 @@ def _operation_label(command_argv: list[str]) -> str:
         if module_label:
             return module_label
     return "repository operation"
+
+
+@contextlib.contextmanager
+def _hooks_skipped(hook_ids: str) -> Iterator[None]:
+    """Skip the named pre-commit hooks for the commit one release step makes, then restore the environment."""
+    previous = os.environ.get("SKIP")
+    os.environ["SKIP"] = hook_ids
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop("SKIP", None)
+        else:
+            os.environ["SKIP"] = previous
 
 
 def _project_label(path: object) -> str:
@@ -955,50 +969,35 @@ class Git:
         *,
         pinned: PinnedDirectory | None = None,
     ) -> str | None:
-        """Return ``v<current_version>`` from the repo's .bumpversion.cfg, if any.
+        """Return ``<prefix><version>`` of the repo's declared version, if that tag exists locally.
 
         The tag the most recent bump created for this repo — pushed explicitly so
         lightweight tags reach the remote without dragging along stale historical
-        tags. Returns None when there's no bumpversion config or it exists only
-        locally (never created).
+        tags. Returns None when the repository has no version source or the tag
+        exists only in the plan (never created).
         """
         target_dir = self._resolve_path(path)
         try:
-            cfg_lines = self._release_tag_config_lines(target_dir, pinned)
-            for line in cfg_lines:
-                if line.strip().startswith("current_version"):
-                    ver = line.split("=", 1)[1].strip()
-                    if ver:
-                        tag = f"v{ver}"
-                        # Only if the tag actually exists locally.
-                        chk = self.git_action(
-                            command=f"git tag -l {tag}",
-                            path=target_dir,
-                            quiet=True,
-                            **self._pinned_git_kwargs(pinned),
-                        )
-                        if chk.status == "success" and tag in (chk.data or ""):
-                            return tag
-                    return None
+            if pinned is not None:
+                pinned.assert_path_identity()
+            project = autoversioner.detect(target_dir)
+            tag = f"{project.tag_prefix}{project.version}"
+            # Only if the tag actually exists locally.
+            chk = self.git_action(
+                command=f"git tag -l {tag}",
+                path=target_dir,
+                quiet=True,
+                **self._pinned_git_kwargs(pinned),
+            )
+            if chk.status == "success" and tag in (chk.data or ""):
+                return tag
         except OperationBoundaryError:
             raise
+        except autoversioner.AutoversionerError:
+            return None
         except Exception as exc:
             logger.debug("Operation failed: error_type=%s", type(exc).__name__)
         return None
-
-    @staticmethod
-    def _release_tag_config_lines(
-        target_dir: str, pinned: PinnedDirectory | None
-    ) -> list[str]:
-        """Read bumpversion configuration through the active operation boundary."""
-        if pinned is not None:
-            raw_cfg = read_at(pinned.fd, ".bumpversion.cfg")
-            return raw_cfg.decode("utf-8").splitlines() if raw_cfg is not None else []
-        cfg = os.path.join(target_dir, ".bumpversion.cfg")
-        if not os.path.exists(cfg):
-            return []
-        with open(cfg, encoding="utf-8") as fh:
-            return fh.read().splitlines()
 
     @staticmethod
     def _pinned_git_kwargs(pinned: PinnedDirectory | None) -> dict[str, Any]:
@@ -2269,7 +2268,7 @@ class Git:
         current_env = env if env else os.environ.copy()
         current_env.update(command_env)
 
-        # Ensure ~/.local/bin is in PATH for tools like bump2version
+        # Ensure ~/.local/bin is in PATH for user-installed tools
         local_bin = os.path.expanduser("~/.local/bin")
         if local_bin not in current_env.get("PATH", ""):
             current_env["PATH"] = (
@@ -5007,35 +5006,40 @@ class Git:
         if validation_error is not None:
             return validation_error
 
-        if not self._project_has_bumpversion_config(target_dir, pinned=pinned):
-            return self._bump_version_fallback(
-                target_dir,
-                dry_run,
-                pinned=pinned,
-            )
+        try:
+            made = autoversioner.plan(target_dir, part)
+        except autoversioner.AutoversionerError as exc:
+            return self._bump_version_refusal(target_dir, exc)
+        versions = f"current_version={made.old}\nnew_version={made.new}\n"
+        if dry_run:
+            return self._bump_version_result(target_dir, "success", versions)
 
-        command = self._build_bump2version_command(part, allow_dirty, dry_run, verbose)
-
-        if not dry_run:
-            preflight_result = self._bump_version_preflight_tag_check(
-                target_dir,
-                part,
-                allow_dirty,
-                force,
-                pinned=pinned,
-            )
-            if preflight_result is not None:
-                return preflight_result
-            command += " --list"
-
-        pinned.assert_path_identity()
-        return self._run_bump2version(
-            command,
+        preflight_result = self._bump_version_preflight_tag_check(
             target_dir,
-            part,
-            dry_run,
+            made.new,
+            force,
             pinned=pinned,
         )
+        if preflight_result is not None:
+            return preflight_result
+
+        pinned.assert_path_identity()
+        try:
+            with _hooks_skipped("no-commit-to-branch,uv-lock,pytest,pnpm-build"):
+                autoversioner.apply(
+                    made,
+                    allow_dirty=allow_dirty,
+                    commit=True,
+                    tag=True,
+                    message=f"chore(release): v{made.new}",
+                )
+        except autoversioner.AutoversionerError as exc:
+            return self._bump_version_refusal(target_dir, exc)
+        logger.info("Bumped configured project version: part=%s", part)
+        # The tool advanced HEAD itself; the immutable plan was checked immediately
+        # before that mutation, so later commands must not compare against it.
+        self._clear_bump_boundary(pinned)
+        return self._bump_version_result(target_dir, "success", versions)
 
     @_exclusive_repo_mutation
     def bump_version(
@@ -5050,7 +5054,7 @@ class Git:
         _pinned: PinnedDirectory | None = None,
     ) -> GitResult:
         """
-        Bump the version of the project using bump2version.
+        Bump the version of the project with autoversioner (every place that carries it, all or nothing).
 
         Args:
             part (str): The part of the version to bump (major, minor, patch).
@@ -5139,112 +5143,11 @@ class Git:
             )
         return None
 
-    def _project_has_bumpversion_config(
-        self,
-        target_dir: str,
-        *,
-        pinned: PinnedDirectory | None = None,
-    ) -> bool:
-        """Whether *target_dir* declares a bump2version configuration
-        (``.bumpversion.cfg``, or a ``[bumpversion]`` section in
-        ``setup.cfg``)."""
-        reader = self._bumpversion_config_reader(target_dir, pinned)
-        cfg = reader(".bumpversion.cfg")
-        if cfg is not None:
-            return True
-        setup = reader("setup.cfg")
-        if setup is None:
-            return False
-        try:
-            return b"[bumpversion]" in setup
-        except TypeError:
-            return False
-
     @staticmethod
-    def _bumpversion_config_reader(
-        target_dir: str, pinned: PinnedDirectory | None
-    ) -> Callable[[str], bytes | None]:
-        """Return a descriptor-relative or lexical config reader."""
-        if pinned is not None:
-            return lambda name: read_at(pinned.fd, name)
-
-        def read_config(name: str) -> bytes | None:
-            config_path = Path(target_dir) / name
-            if not config_path.exists() or not config_path.is_file():
-                return None
-            return config_path.read_bytes()
-
-        return read_config
-
-    def _bump_version_fallback(
-        self,
-        target_dir: str,
-        dry_run: bool,
-        *,
-        pinned: PinnedDirectory | None = None,
-    ) -> GitResult:
-        """Fallback behavior for a project with no bump2version config: stage
-        all changes and commit them as "version bump"."""
-        status_check = self.git_action(
-            command="git status --porcelain",
-            path=target_dir,
-            quiet=True,
-            **self._pinned_git_kwargs(pinned),
-        )
-        if status_check.status != "success":
-            return status_check
-
-        changed_files = status_check.data.strip()
-        if not changed_files:
-            logger.info("No changes to stage or commit; skipping configured project")
-            return GitResult(
-                status="skipped",
-                data="No changes to stage or commit (fallback mode)",
-                metadata=GitMetadata(
-                    command="bump_version",
-                    workspace=_project_label(target_dir),
-                    return_code=0,
-                    timestamp=datetime.datetime.now(datetime.UTC).isoformat() + "Z",
-                ),
-            )
-
-        if dry_run:
-            logger.info(
-                f"[DRY RUN] Would fallback to git add -A && git commit -m 'version bump' in {target_dir}"
-            )
-            return GitResult(
-                status="success",
-                data="current_version=unknown\nnew_version=unknown\n",
-                metadata=GitMetadata(
-                    command="bump_version",
-                    workspace=_project_label(target_dir),
-                    return_code=0,
-                    timestamp=datetime.datetime.now(datetime.UTC).isoformat() + "Z",
-                ),
-            )
-
-        add_res = self.git_action(
-            command="git add -u",
-            path=target_dir,
-            **self._pinned_git_kwargs(pinned),
-        )
-        if add_res.status != "success":
-            logger.error("Failed to add changes for configured project")
-            return add_res
-
-        commit_res = self.git_action(
-            command='git commit -m "version bump"',
-            path=target_dir,
-            **self._pinned_git_kwargs(pinned),
-        )
-        if commit_res.status != "success":
-            logger.error("Failed to commit fallback changes")
-            return commit_res
-
-        logger.info("Successfully committed fallback changes with version bump")
+    def _bump_version_result(target_dir: str, status: str, data: str) -> GitResult:
         return GitResult(
-            status="success",
-            data="current_version=unknown\nnew_version=unknown\n",
+            status=status,
+            data=data,
             metadata=GitMetadata(
                 command="bump_version",
                 workspace=_project_label(target_dir),
@@ -5253,51 +5156,37 @@ class Git:
             ),
         )
 
-    def _build_bump2version_command(
-        self, part: str, allow_dirty: bool, dry_run: bool, verbose: bool
-    ) -> str:
-        command = (
-            f"SKIP=no-commit-to-branch,uv-lock,pytest,pnpm-build bump2version {part}"
+    @staticmethod
+    def _bump_version_refusal(
+        target_dir: str, exc: autoversioner.AutoversionerError
+    ) -> GitResult:
+        """A refusal of autoversioner as a result: the code names why, and nothing was written."""
+        logger.error("Failed to bump configured project version: %s", exc.code)
+        return GitResult(
+            status="error",
+            data="",
+            error=GitError(message=f"{exc.code}: {exc}", code=1),
+            metadata=GitMetadata(
+                command="bump_version",
+                workspace=_project_label(target_dir),
+                return_code=1,
+                timestamp=datetime.datetime.now(datetime.UTC).isoformat() + "Z",
+            ),
         )
-        if allow_dirty:
-            command += " --allow-dirty"
-        if dry_run:
-            command += " --dry-run"
-        if verbose:
-            command += " --verbose"
-        return command
 
     def _bump_version_preflight_tag_check(
         self,
         target_dir: str,
-        part: str,
-        allow_dirty: bool,
+        new_version: str,
         force: bool,
         *,
         pinned: PinnedDirectory | None = None,
     ) -> GitResult | None:
-        """Pre-flight check for an existing tag on the version bump2version
-        would produce. Returns a GitResult to short-circuit `bump_version`
-        (tag exists and is not force-deletable), or None to proceed with the
-        real bump2version invocation (including after deleting an orphan
+        """Pre-flight check for an existing tag on the version the bump would produce.
+
+        Returns a GitResult to short-circuit `bump_version` (tag exists and is not
+        force-deletable), or None to proceed (including after deleting an orphan
         local tag under ``force``)."""
-        pre_cmd = f"bump2version {part} --dry-run --list"
-        if allow_dirty:
-            pre_cmd += " --allow-dirty"
-        pre_result = self.git_action(
-            command=pre_cmd,
-            path=target_dir,
-            quiet=True,
-            **self._pinned_git_kwargs(pinned),
-        )
-        if pre_result.status != "success":
-            return None
-
-        match = re.search(r"new_version=(.*)", pre_result.data)
-        if not match:
-            return None
-
-        new_version = match.group(1).strip()
         tag_check = self.git_action(
             command=f"git tag -l v{new_version}",
             path=target_dir,
@@ -5346,149 +5235,11 @@ class Git:
             ),
         )
 
-    def _run_bump2version(
-        self,
-        command: str,
-        target_dir: str,
-        part: str,
-        dry_run: bool,
-        *,
-        pinned: PinnedDirectory | None = None,
-    ) -> GitResult:
-        return self._run_bump2version_operation(
-            command, target_dir, part, dry_run, pinned
-        )
-
-    def _run_bump2version_operation(
-        self,
-        command: str,
-        target_dir: str,
-        part: str,
-        dry_run: bool,
-        pinned: PinnedDirectory | None,
-    ) -> GitResult:
-        """Run bump2version and translate ordinary failures to a result."""
-        try:
-            result = self._run_bump2version_command(command, target_dir, pinned)
-
-            if result.status == "success":
-                logger.info("Bumped configured project version: part=%s", part)
-
-                if not dry_run:
-                    # bump2version commits and advances HEAD as part of its
-                    # successful command.  The immutable plan was checked
-                    # immediately before that mutation; subsequent cleanup
-                    # commands remain descriptor-pinned but must not compare
-                    # their now-intended HEAD against the pre-bump snapshot.
-                    self._clear_bump_boundary(pinned)
-                    self._finalize_successful_bump(
-                        target_dir,
-                        result,
-                        pinned=pinned,
-                    )
-            else:
-                logger.error("Failed to bump configured project version")
-
-            return result
-        except OperationBoundaryError:
-            raise
-        except Exception as e:
-            logger.error("Operation failed: error_type=%s", type(e).__name__)
-            return GitResult(
-                status="error",
-                data="",
-                error=GitError(message=type(e).__name__, code=1),
-                metadata=GitMetadata(
-                    command="bump_version",
-                    workspace=_project_label(target_dir),
-                    return_code=1,
-                    timestamp=datetime.datetime.now(datetime.UTC).isoformat() + "Z",
-                ),
-            )
-
-    def _run_bump2version_command(
-        self,
-        command: str,
-        target_dir: str,
-        pinned: PinnedDirectory | None,
-    ) -> GitResult:
-        """Run bump2version after checking the retained checkout boundary."""
-        if pinned is not None:
-            pinned.assert_path_identity()
-        return self.git_action(
-            command=command,
-            path=target_dir,
-            **self._pinned_git_kwargs(pinned),
-        )
-
     @staticmethod
     def _clear_bump_boundary(pinned: PinnedDirectory | None) -> None:
-        """Allow post-bump cleanup after bump2version intentionally advances HEAD."""
+        """Allow later commands once autoversioner has intentionally advanced HEAD."""
         if pinned is not None:
             pinned.clear_boundary_assertion()
-
-    def _finalize_successful_bump(
-        self,
-        target_dir: str,
-        result: GitResult,
-        *,
-        pinned: PinnedDirectory | None = None,
-    ) -> None:
-        """Post-success sequence for a real bump2version run: sync uv.lock,
-        stage everything, and -- IF there is anything staged -- fold it into
-        the bump commit (``commit --amend``) and re-point the tag. Step order
-        here is exactly the release-path stage/commit/tag sequence and must
-        never be reordered (CX WC1-REPOSITORY-01: this fleet has a documented
-        failure where bump2version stages everything and then fails to
-        commit, leaving a half-applied bump with no tag)."""
-        # Synchronize uv.lock after pyproject.toml version bump
-        if self._has_uv_lock(target_dir, pinned):
-            self.git_action(
-                command="uv lock",
-                path=target_dir,
-                quiet=True,
-                **self._pinned_git_kwargs(pinned),
-            )
-
-        # Stage all changes (staged and uncommitted/unstaged changes) in the workspace
-        self.git_action(
-            command="git add -u",
-            path=target_dir,
-            quiet=True,
-            **self._pinned_git_kwargs(pinned),
-        )
-        status_check = self.git_action(
-            command="git status --porcelain",
-            path=target_dir,
-            quiet=True,
-            **self._pinned_git_kwargs(pinned),
-        )
-        if status_check.data.strip():
-            # Commit all staged changes (including version bump, uv.lock, and other files) into the bump commit
-            self.git_action(
-                command="SKIP=no-commit-to-branch,uv-lock,pytest,pnpm-build git commit --amend --no-edit",
-                path=target_dir,
-                quiet=True,
-                **self._pinned_git_kwargs(pinned),
-            )
-
-            # Move the tag to point to the newly amended commit
-            match = re.search(r"new_version=(.*)", result.data)
-            if match:
-                new_version = match.group(1).strip()
-                self.git_action(
-                    command=f"git tag -f v{new_version}",
-                    path=target_dir,
-                    quiet=True,
-                    **self._pinned_git_kwargs(pinned),
-                )
-
-    @staticmethod
-    def _has_uv_lock(target_dir: str, pinned: PinnedDirectory | None) -> bool:
-        """Check for uv.lock without following a mutable path when pinned."""
-        if pinned is not None:
-            return read_at(pinned.fd, "uv.lock") is not None
-        return os.path.exists(os.path.join(target_dir, "uv.lock"))
 
     def bulk_bump(
         self,

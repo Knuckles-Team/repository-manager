@@ -225,7 +225,6 @@ def test_discover_projects(tmp_path):
             "pip install",
         ),
         (["uv", "sync", "--all-extras"], "uv sync"),
-        (["bump2version", "patch"], "bump2version"),
         (
             ["python", "-m", "repository_manager.mcp_server", "--help"],
             "mcp_server --help",
@@ -954,81 +953,135 @@ def test_commit_code_aborts_when_precommit_fails(
     assert not committed  # never committed on hook failure
 
 
-@patch("repository_manager.repository_manager.Git.git_action")
-def test_bump_version_fallback_no_changes(mock_git_action, sample_workspace_yml):
+def _versioned_project(workspace_dir, name="pipelines"):
+    """A real git checkout whose pyproject and lock both say 1.2.3."""
+    project = workspace_dir / name
+    project.mkdir(parents=True, exist_ok=True)
+    (project / "pyproject.toml").write_text(
+        '[project]\nname = "demo"\nversion = "1.2.3"\n', encoding="utf-8"
+    )
+    (project / "uv.lock").write_text(
+        '[[package]]\nname = "demo"\nversion = "1.2.3"\nsource = { editable = "." }\n',
+        encoding="utf-8",
+    )
+
+    def run(*args):
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+            cwd=project,
+            check=True,
+            capture_output=True,
+        )
+
+    run("init", "-q", "-b", "work")
+    run("add", "--", "pyproject.toml", "uv.lock")
+    run("commit", "-q", "-m", "init")
+    return project
+
+
+def _git_out(project, *args):
+    return subprocess.run(
+        ["git", *args], cwd=project, check=True, capture_output=True, text=True
+    ).stdout
+
+
+@pytest.fixture
+def versioned_git(sample_workspace_yml, monkeypatch):
+    monkeypatch.setenv("GIT_AUTHOR_NAME", "t")
+    monkeypatch.setenv("GIT_AUTHOR_EMAIL", "t@example.invalid")
+    monkeypatch.setenv("GIT_COMMITTER_NAME", "t")
+    monkeypatch.setenv("GIT_COMMITTER_EMAIL", "t@example.invalid")
+    yml_path, workspace_dir = sample_workspace_yml
+    git = Git(path=str(workspace_dir))
+    git.load_projects_from_yaml(str(yml_path))
+    return git, _versioned_project(workspace_dir)
+
+
+def test_bump_version_dry_run_reports_both_versions_and_writes_nothing(versioned_git):
+    git, project = versioned_git
+    res = git.bump_version(part="patch", path=str(project), dry_run=True)
+    assert res.status == "success"
+    assert "current_version=1.2.3" in res.data and "new_version=1.2.4" in res.data
+    assert 'version = "1.2.3"' in (project / "pyproject.toml").read_text()
+    assert _git_out(project, "tag", "-l") == ""
+
+
+def test_bump_version_moves_every_place_commits_and_tags(versioned_git):
+    git, project = versioned_git
+    res = git.bump_version(part="patch", path=str(project))
+    assert res.status == "success", res.error
+    assert "new_version=1.2.4" in res.data
+    assert 'version = "1.2.4"' in (project / "pyproject.toml").read_text()
+    assert 'version = "1.2.4"' in (project / "uv.lock").read_text()
+    assert _git_out(project, "status", "--porcelain") == ""
+    assert _git_out(project, "tag", "-l").split() == ["v1.2.4"]
+    assert (
+        _git_out(project, "log", "-1", "--format=%s").strip()
+        == "chore(release): v1.2.4"
+    )
+
+
+def test_bump_version_skips_when_the_tag_already_exists(versioned_git):
+    git, project = versioned_git
+    subprocess.run(["git", "tag", "v1.2.4"], cwd=project, check=True)
+    res = git.bump_version(part="patch", path=str(project))
+    assert res.status == "skipped" and "tag_exists=true" in res.data
+    assert 'version = "1.2.3"' in (project / "pyproject.toml").read_text()
+
+
+def test_bump_version_force_keeps_a_tag_that_is_on_the_remote(versioned_git, tmp_path):
+    git, project = versioned_git
+    remote = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+    subprocess.run(
+        ["git", "remote", "add", "origin", str(remote)], cwd=project, check=True
+    )
+    subprocess.run(["git", "tag", "v1.2.4"], cwd=project, check=True)
+    subprocess.run(["git", "push", "-q", "origin", "v1.2.4"], cwd=project, check=True)
+    res = git.bump_version(part="patch", path=str(project), force=True)
+    assert res.status == "skipped" and "tag_exists=true" in res.data
+    assert 'version = "1.2.3"' in (project / "pyproject.toml").read_text()
+
+
+def test_bump_version_force_deletes_an_orphan_local_tag_and_rebumps(
+    versioned_git, tmp_path
+):
+    git, project = versioned_git
+    remote = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+    subprocess.run(
+        ["git", "remote", "add", "origin", str(remote)], cwd=project, check=True
+    )
+    subprocess.run(["git", "tag", "v1.2.4"], cwd=project, check=True)
+    res = git.bump_version(part="patch", path=str(project), force=True)
+    assert res.status == "success", res.error
+    assert 'version = "1.2.4"' in (project / "pyproject.toml").read_text()
+    assert _git_out(project, "tag", "-l").split() == ["v1.2.4"]
+    assert _git_out(project, "rev-parse", "v1.2.4^{commit}") == _git_out(
+        project, "rev-parse", "HEAD"
+    )
+
+
+def test_bump_version_refuses_drift_and_writes_nothing(versioned_git):
+    git, project = versioned_git
+    (project / "uv.lock").write_text(
+        '[[package]]\nname = "demo"\nversion = "1.0.0"\nsource = { editable = "." }\n',
+        encoding="utf-8",
+    )
+    res = git.bump_version(part="patch", path=str(project))
+    assert res.status == "error" and res.error.message.startswith("drift:")
+    assert 'version = "1.2.3"' in (project / "pyproject.toml").read_text()
+
+
+def test_bump_version_without_a_version_source_is_a_refusal_not_a_blind_commit(
+    sample_workspace_yml,
+):
     yml_path, workspace_dir = sample_workspace_yml
     git = Git(path=str(workspace_dir))
     git.load_projects_from_yaml(str(yml_path))
     (workspace_dir / "pipelines").mkdir(parents=True, exist_ok=True)
-
-    # Mock status --porcelain to show no changes
-    mock_git_action.return_value = GitResult(
-        status="success", data="", metadata=get_mock_metadata("git status --porcelain")
-    )
-
     res = git.bump_version(part="patch", path=str(workspace_dir / "pipelines"))
-    assert res.status == "skipped"
-    assert "No changes to stage or commit" in res.data
-
-
-@patch("repository_manager.repository_manager.Git.git_action")
-def test_bump_version_fallback_dry_run(mock_git_action, sample_workspace_yml):
-    yml_path, workspace_dir = sample_workspace_yml
-    git = Git(path=str(workspace_dir))
-    git.load_projects_from_yaml(str(yml_path))
-    (workspace_dir / "pipelines").mkdir(parents=True, exist_ok=True)
-
-    # Mock status --porcelain to show dirty status
-    mock_git_action.return_value = GitResult(
-        status="success", data="M  file.py\n", metadata=get_mock_metadata("git status")
-    )
-
-    res = git.bump_version(
-        part="patch", path=str(workspace_dir / "pipelines"), dry_run=True
-    )
-    assert res.status == "success"
-    assert "current_version=unknown" in res.data
-    assert "new_version=unknown" in res.data
-
-
-@patch("repository_manager.repository_manager.Git.git_action")
-def test_bump_version_fallback_execution(mock_git_action, sample_workspace_yml):
-    yml_path, workspace_dir = sample_workspace_yml
-    git = Git(path=str(workspace_dir))
-    git.load_projects_from_yaml(str(yml_path))
-    (workspace_dir / "pipelines").mkdir(parents=True, exist_ok=True)
-
-    def mock_git_calls(command, path, **kwargs):
-        if "status --porcelain" in command:
-            return GitResult(
-                status="success",
-                data="M  somefile.py\n",
-                metadata=get_mock_metadata("git status"),
-            )
-        elif "add -A" in command:
-            return GitResult(
-                status="success",
-                data="added",
-                metadata=get_mock_metadata("git add"),
-            )
-        elif "commit" in command:
-            assert "--no-verify" not in command
-            assert "version bump" in command
-            return GitResult(
-                status="success",
-                data="Committed fallback",
-                metadata=get_mock_metadata("git commit"),
-            )
-        return GitResult(status="success", data="")
-
-    mock_git_action.side_effect = mock_git_calls
-
-    res = git.bump_version(
-        part="patch", path=str(workspace_dir / "pipelines"), dry_run=False
-    )
-    assert res.status == "success"
-    assert "current_version=unknown" in res.data
-    assert "new_version=unknown" in res.data
+    assert res.status == "error" and res.error.message.startswith("no-source:")
 
 
 class TestUpdateDependencyPropagation:

@@ -159,7 +159,6 @@ BASE_PROVIDED: frozenset[str] = frozenset(
         "git",
         "bash",
         "sh",
-        "bump2version",
         "pre-commit",
         "sed",
         "grep",

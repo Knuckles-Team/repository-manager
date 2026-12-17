@@ -29,7 +29,7 @@ def _privacy_safe_report_text(value: object) -> str:
 # Mapping from display category names to filesystem-safe slug names
 CATEGORY_SLUG_MAP: dict[str, str] = {
     "Ecosystem Installation": "installation",
-    "Version Metadata Sync (Dry Run)": "bump2version-dryrun",
+    "Version Metadata Sync (Dry Run)": "version-sync-dryrun",
     "Agent Standards Compliance": "agent-standards",
     "MCP Help Check": "mcp-help",
     "Agent Help Check": "agent-help",
@@ -1144,7 +1144,7 @@ def _is_ecosystem_installation_result(r: "GitResult") -> bool:
 
 def _is_version_metadata_sync_result(r: "GitResult") -> bool:
     return bool(
-        r.metadata and r.metadata.command and "bump2version" in r.metadata.command
+        r.metadata and r.metadata.command and "bump_version" in r.metadata.command
     )
 
 
@@ -1802,7 +1802,7 @@ class IncrementalReportWriter:
         writer = IncrementalReportWriter(output_dir="/workspace")
         # After installation phase completes:
         writer.write_phase("Ecosystem Installation", install_results)
-        # After bump2version phase completes:
+        # After the version bump phase completes:
         writer.write_phase("Version Metadata Sync (Dry Run)", bump_results)
         # ... more phases ...
         # At the very end, write the index with aggregate stats:

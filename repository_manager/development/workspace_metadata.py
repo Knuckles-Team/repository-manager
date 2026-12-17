@@ -806,20 +806,6 @@ def read_python_metadata(
         or not isinstance(dynamic, Sequence)
     ):
         raise MetadataError("pyproject [project].dynamic must be a sequence")
-    tool = _mapping(document.get("tool", {}), f"{Path(path).name}.[tool]")
-    bumpversion = tool.get("bumpversion")
-    if bumpversion is not None:
-        bump_map = _mapping(bumpversion, f"{Path(path).name}.[tool.bumpversion]")
-        current = bump_map.get("current_version")
-        if current is not None:
-            version_sources.append(
-                VersionSource(
-                    location=f"{Path(path).name}:[tool.bumpversion].current_version",
-                    version=_metadata_version(
-                        current, "bumpversion current_version", active
-                    ),
-                )
-            )
     version_sources.extend(_tag_sources(version_sources, fallback_version, active))
     if not version_sources:
         raise MetadataError(f"{Path(path).name} has no static Python version source")

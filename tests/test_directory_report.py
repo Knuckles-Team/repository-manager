@@ -58,23 +58,23 @@ def sample_results() -> list[GitResult]:
                 timestamp=ts,
             ),
         ),
-        # Bump2version skip
+        # Version bump skip
         GitResult(
             status="skipped",
-            data="Skipped (Missing .bumpversion.cfg)",
+            data="no-source: no version source found",
             metadata=GitMetadata(
-                command="bump2version",
+                command="bump_version",
                 workspace="/workspace/agents/alpha-agent",
                 return_code=0,
                 timestamp=ts,
             ),
         ),
-        # Bump2version success
+        # Version bump success
         GitResult(
             status="success",
             data="OK",
             metadata=GitMetadata(
-                command="bump2version",
+                command="bump_version",
                 workspace="/workspace/agents/beta-agent",
                 return_code=0,
                 timestamp=ts,

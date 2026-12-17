@@ -477,8 +477,10 @@ def test_tag_push_failure_preserves_atomic_branch_refusal(tmp_path):
     _run(["git", "add", "next.txt"], source)
     _run(["git", "commit", "-qm", "next"], source)
     _run(["git", "tag", "v1.0.0"], source)
-    (source / ".bumpversion.cfg").write_text("current_version = 1.0.0\n")
-    _run(["git", "add", ".bumpversion.cfg"], source)
+    (source / "pyproject.toml").write_text(
+        '[project]\nname = "demo"\nversion = "1.0.0"\n'
+    )
+    _run(["git", "add", "pyproject.toml"], source)
     _run(["git", "commit", "-qm", "release config"], source)
     _run(["git", "tag", "-f", "v1.0.0"], source)
 

@@ -91,6 +91,15 @@ wheels = [
 ]
 
 [[package]]
+name = "autoversioner"
+version = "25.0.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/09/9b/6a464b18fa3f113add6faea3273a9f89866aa5ea61561e8fd1a5829425ba/autoversioner-25.0.1.tar.gz", hash = "sha256:d366aade5ed5b62ef38aa47321ae6d4f34bf6500cd275e9b70c2c2877c3661a5", size = 47154, upload-time = "2026-12-17T19:21:45.999Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4d/08/94a83a2b90cd60dc2d795a4d60880a46dfcf0fe7bdc4e83475a76616ecb3/autoversioner-25.0.1-py3-none-any.whl", hash = "sha256:db2b9d0ceb5509e73b20b8b1f41bcecc44d677cf76a0d44af5266575f490a4e4", size = 39661, upload-time = "2026-12-17T19:21:45.119Z" },
+]
+
+[[package]]
 name = "bcrypt"
 version = "5.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -148,15 +157,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/79/34/c0cfdaee9c796c8381439fed0fcab62810753b8b0adb1ec88fa7f41eaa5d/beartype-0.23.1.tar.gz", hash = "sha256:8b805f246b32931c74f2b321ea0939fe5bb2ff43c12a3eff19cc4c854b832e1d", size = 1993714, upload-time = "2026-10-11T05:36:55.251Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/1c/cb/2f6aa982e2860c1156830db3da7f823b71784ed7d533ca289ea9b6c6347a/beartype-0.23.1-py3-none-any.whl", hash = "sha256:4461b4dc57e3fdd6c8a8464b22cf118002eea107c33e9fef651c69068ab3cce3", size = 1582101, upload-time = "2026-10-11T05:36:52.431Z" },
-]
-
-[[package]]
-name = "bump2version"
-version = "1.0.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/29/2a/688aca6eeebfe8941235be53f4da780c6edee05dbbea5d7abaa3aab6fad2/bump2version-1.0.1.tar.gz", hash = "sha256:762cb2bfad61f4ec8e2bdf452c7c267416f8c70dd9ecb1653fd0bbb01fa936e6", size = 36236, upload-time = "2020-10-07T18:38:40.119Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/1d/e3/fa60c47d7c344533142eb3af0b73234ef8ea3fb2da742ab976b947e717df/bump2version-1.0.1-py2.py3-none-any.whl", hash = "sha256:37f927ea17cde7ae2d7baf832f8e80ce3777624554a653006c9144f8017fe410", size = 22030, upload-time = "2020-10-07T18:38:38.148Z" },
 ]
 
 [[package]]
@@ -1604,6 +1604,7 @@ name = "repository-manager"
 version = "3.5.12"
 source = { editable = "." }
 dependencies = [
+    { name = "autoversioner" },
     { name = "psutil" },
     { name = "requests" },
     { name = "scion-sdk", extra = ["mcp"] },
@@ -1611,7 +1612,6 @@ dependencies = [
 
 [package.optional-dependencies]
 all = [
-    { name = "bump2version" },
     { name = "pre-commit" },
     { name = "scion-sdk", extra = ["mcp"] },
 ]
@@ -1642,7 +1642,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "bump2version", marker = "extra == 'all'", specifier = ">=1.0.1" },
+    { name = "autoversioner", specifier = ">=25.0.1,<26" },
     { name = "pre-commit", marker = "extra == 'all'", specifier = ">=4.7.0" },
     { name = "psutil", specifier = ">=7.2.2" },
     { name = "pytest", marker = "extra == 'test'", specifier = ">=9.2.0" },

@@ -23,7 +23,6 @@ process calls go through the injectable :class:`Runner`, so tests use fakes.
 from __future__ import annotations
 
 import concurrent.futures as cf
-import configparser
 import datetime as _dt
 import hashlib
 import json
@@ -37,6 +36,8 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
+
+import autoversioner
 
 from repository_manager.rollout_graph import (
     PlanRow,
@@ -191,89 +192,6 @@ def docker_pins(repo: Path, current: str, new: str, package: str | None) -> None
         new_text = pin.sub(rf"\g<1>{new}", text)
         if new_text != text:
             docker.write_text(new_text, encoding="utf-8")
-
-
-def _pyproject_version_edit(
-    repo: Path, current: str, new: str
-) -> list[tuple[str, str, str]]:
-    """A Cargo or npm repository has no ``pyproject.toml`` version line to move."""
-
-    if not (repo / "pyproject.toml").is_file():
-        return []
-    return [("pyproject.toml", f'version = "{current}"', f'version = "{new}"')]
-
-
-def bump_files(repo: Path, current: str, new: str, package: str | None) -> list[str]:
-    """Patch-bump per the repository's bumpversion config plus Dockerfile pins.
-
-    Returns warnings. ``pyproject.toml`` is always bumped.
-    """
-    warnings: list[str] = []
-    edits = _pyproject_version_edit(repo, current, new)
-    for cfg_name in (".bumpversion.cfg", "setup.cfg"):
-        cfg_path = repo / cfg_name
-        if not cfg_path.is_file():
-            continue
-        cp = configparser.RawConfigParser()
-        cp.read(cfg_path, encoding="utf-8")
-        if not cp.has_section("bumpversion"):
-            continue
-        for sec in cp.sections():
-            m = re.match(r"bumpversion:file(?:\([^)]*\))?:(.*)$", sec)
-            if not m:
-                continue
-            search = cp.get(sec, "search", fallback="{current_version}")
-            replace = cp.get(sec, "replace", fallback="{new_version}")
-            edits.append(
-                (
-                    m.group(1).strip(),
-                    search.replace("{current_version}", current),
-                    replace.replace("{new_version}", new),
-                )
-            )
-        edits.append(
-            (cfg_name, f"current_version = {current}", f"current_version = {new}")
-        )
-    bmv = (_pyproject(repo).get("tool") or {}).get("bumpversion") or {}
-    for entry in bmv.get("files", []) or []:
-        fname = entry.get("filename")
-        if fname:
-            edits.append(
-                (
-                    fname,
-                    str(entry.get("search", "{current_version}")).replace(
-                        "{current_version}", current
-                    ),
-                    str(entry.get("replace", "{new_version}")).replace(
-                        "{new_version}", new
-                    ),
-                )
-            )
-    if bmv:
-        edits.append(
-            (
-                "pyproject.toml",
-                f'current_version = "{current}"',
-                f'current_version = "{new}"',
-            )
-        )
-    seen: set[tuple[str, str]] = set()
-    for rel, search, replace in edits:
-        if (rel, search) in seen:
-            continue
-        seen.add((rel, search))
-        path = repo / rel
-        if not path.is_file():
-            warnings.append(f"bumpversion file missing: {rel}")
-            continue
-        text = path.read_text(encoding="utf-8")
-        if search not in text:
-            if rel != "pyproject.toml" or "current_version" not in search:
-                warnings.append(f"bumpversion search not found in {rel}")
-            continue
-        path.write_text(text.replace(search, replace), encoding="utf-8")
-    docker_pins(repo, current, new, package)
-    return warnings
 
 
 def add_changelog_entry(repo: Path, version: str, line: str, today: str) -> None:
@@ -491,37 +409,19 @@ class RolloutConfig:
         return f"propagate/{normalize(self.package)}-{self.version}"
 
 
-def bump_version(
-    run: Runner, wt: Path, current: str, new: str, package: str | None
-) -> list[str]:
+def bump_version(wt: Path, new: str, package: str | None) -> list[str]:
     """The one bump step (the only place that knows how a repository versions itself).
 
-    A repository that still carries a bumpversion configuration is bumped from
-    that configuration; every other repository goes through the shared
-    ``pipelines-connector version`` command, where the version lives in
-    ``pyproject.toml`` alone. Switching the remainder is a change to this
-    function only.
+    ``autoversioner`` moves the version in the source of truth and in every place that mirrors it
+    (the lock, the changelog, package manifests, an image pin, a declared extra) all or nothing,
+    and refuses a repository that has drifted. The returned notes are its advisories.
     """
 
-    if _has_bumpversion_config(wt):
-        return bump_files(wt, current, new, package)
-    res = run(["pipelines-connector", "version", "--root", str(wt), "set", new], cwd=wt)
-    if res.returncode:
-        raise RuntimeError("pipelines-connector version failed: " + res.output[-400:])
-    docker_pins(wt, current, new, package)
-    return []
-
-
-def _has_bumpversion_config(wt: Path) -> bool:
-    if (wt / ".bumpversion.cfg").is_file():
-        return True
-    setup = wt / "setup.cfg"
-    if setup.is_file():
-        cp = configparser.RawConfigParser()
-        cp.read(setup, encoding="utf-8")
-        if cp.has_section("bumpversion"):
-            return True
-    return bool((_pyproject(wt).get("tool") or {}).get("bumpversion"))
+    made = autoversioner.plan(wt, new)
+    # The planner has already edited the dependency ranges in this worktree and commits everything afterwards.
+    autoversioner.apply(made, allow_dirty=True)
+    docker_pins(wt, made.old, new, package)
+    return list(made.notes)
 
 
 def _pyproject(repo: Path) -> dict[str, Any]:
@@ -1139,7 +1039,7 @@ class Rollout:
             raise RuntimeError("the repository declares no version to bump from")
         new = patch_bump(current)
         name = _pyproject(wt).get("project", {}).get("name")
-        warnings = bump_version(self.run, wt, current, new, name)
+        warnings = bump_version(wt, new, name)
         self._verify_bumped(wt, current, new)
         what = ", ".join(dict.fromkeys(f"`{m.package}` {m.version}" for m in row.moves))
         add_changelog_entry(

@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import autoversioner
 import pytest
 
 from repository_manager.rollout import (
@@ -335,35 +336,38 @@ def test_configuration_is_strict_about_keys_and_placeholders(tmp_path: Path) -> 
 
 
 # -------------------------------------------------------------------- bump step
-def test_bump_goes_through_the_shared_command_unless_a_bumpversion_config_exists(
-    tmp_path: Path,
-) -> None:
-    tools = FakeTools()
-    shared = tmp_path / "shared"
-    shared.mkdir()
-    (shared / "pyproject.toml").write_text(
+def test_bump_moves_every_place_that_carries_the_version(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "pyproject.toml").write_text(
         '[project]\nname = "x"\nversion = "1.0.0"\n', encoding="utf-8"
     )
-    bump_version(tools, shared, "1.0.0", "1.0.1", "x")
-    assert tools.called("pipelines-connector")[0][-2:] == ["set", "1.0.1"]
-    legacy = tmp_path / "legacy"
-    legacy.mkdir()
-    (legacy / "pyproject.toml").write_text(
-        '[project]\nname = "y"\nversion = "1.0.0"\n', encoding="utf-8"
+    (repo / "uv.lock").write_text(
+        '[[package]]\nname = "x"\nversion = "1.0.0"\nsource = { editable = "." }\n',
+        encoding="utf-8",
     )
-    (legacy / ".bumpversion.cfg").write_text(
-        "[bumpversion]\ncurrent_version = 1.0.0\n", encoding="utf-8"
+    (repo / "Dockerfile").write_text(
+        "FROM base\nRUN pip install 'x==1.0.0'\n", encoding="utf-8"
     )
-    bump_version(tools, legacy, "1.0.0", "1.0.1", "y")
-    assert (
-        len(tools.called("pipelines-connector")) == 1
-    )  # the legacy repository did not use it
-    assert 'version = "1.0.1"' in (legacy / "pyproject.toml").read_text(
-        encoding="utf-8"
+    bump_version(repo, "1.0.1", "x")
+    assert 'version = "1.0.1"' in (repo / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'version = "1.0.1"' in (repo / "uv.lock").read_text(encoding="utf-8")
+    assert "x==1.0.1" in (repo / "Dockerfile").read_text(encoding="utf-8")
+
+
+def test_bump_refuses_a_repository_whose_places_disagree(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "pyproject.toml").write_text(
+        '[project]\nname = "x"\nversion = "1.0.0"\n', encoding="utf-8"
     )
-    assert "current_version = 1.0.1" in (legacy / ".bumpversion.cfg").read_text(
-        encoding="utf-8"
+    (repo / "uv.lock").write_text(
+        '[[package]]\nname = "x"\nversion = "0.9.0"\nsource = { editable = "." }\n',
+        encoding="utf-8",
     )
+    with pytest.raises(autoversioner.AutoversionerError, match="drift"):
+        bump_version(repo, "1.0.1", "x")
+    assert 'version = "1.0.0"' in (repo / "pyproject.toml").read_text(encoding="utf-8")
 
 
 # ------------------------------------------- R018 a push of a version bump is a release
@@ -800,13 +804,6 @@ def test_drift_names_a_packaged_seed_that_fell_behind(
     assert report["seed"]["extra_in_seed"] == ["arbora/gone-repo", "arbora/plans"]
 
 
-def bump_cfg(version: str, file: str, key: str) -> str:
-    return (
-        f"[bumpversion]\ncurrent_version = {version}\n\n[bumpversion:file:{file}]\n"
-        f"search = {key}\nreplace = {key.replace('{current_version}', '{new_version}')}\n"
-    )
-
-
 def test_a_cargo_dependent_gets_its_exact_pin_lock_and_version_moved(
     tmp_path: Path,
 ) -> None:
@@ -821,9 +818,6 @@ def test_a_cargo_dependent_gets_its_exact_pin_lock_and_version_moved(
         {
             "Cargo.toml": '[package]\nname = "rapp"\nversion = "0.3.0"\n\n[dependencies]\nrcore = "=1.0.0"\n',
             "Cargo.lock": '[[package]]\nname = "rapp"\nversion = "0.3.0"\n\n[[package]]\nname = "rcore"\nversion = "1.0.0"\n',
-            ".bumpversion.cfg": bump_cfg(
-                "0.3.0", "Cargo.toml", 'version = "{current_version}"'
-            ),
         },
         "0.3.0",
     )
@@ -857,9 +851,6 @@ def test_an_npm_dependent_gets_its_pin_lock_and_version_moved(tmp_path: Path) ->
         {
             "package.json": json.dumps(manifest, indent=2) + "\n",
             "package-lock.json": json.dumps(lock, indent=2) + "\n",
-            ".bumpversion.cfg": bump_cfg(
-                "2.0.0", "package.json", '"version": "{current_version}"'
-            ),
         },
         "2.0.0",
     )
@@ -875,25 +866,36 @@ def test_an_npm_dependent_gets_its_pin_lock_and_version_moved(tmp_path: Path) ->
     assert locked["packages"]["node_modules/ncore"]["version"] == "1.1.0"
 
 
-def test_a_bump_that_leaves_the_version_unchanged_fails_the_row(tmp_path: Path) -> None:
+def test_a_bump_that_leaves_the_version_unchanged_fails_the_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import repository_manager.rollout as rollout_module
+
     ws = Workspace(tmp_path)
     ws.add(
         "ncore", {"package.json": '{"name": "ncore", "version": "1.1.0"}\n'}, "1.1.0"
     )
     compact = '{"name":"napp","version":"2.0.0","dependencies":{"ncore":"1.0.0"}}\n'
-    ws.add(
-        "napp",
-        {
-            "package.json": compact,
-            ".bumpversion.cfg": bump_cfg(
-                "2.0.0", "package.json", '"version": "{current_version}"'
-            ),
-        },
-        "2.0.0",
-    )
+    ws.add("napp", {"package.json": compact}, "2.0.0")
+    monkeypatch.setattr(rollout_module, "bump_version", lambda *args, **kwargs: [])
     eng = engine(ws, FakeTools(), package="ncore", version="1.1.0", ecosystem="node")
     rec = rows(eng.apply(ws.manifest()))["napp"]
     assert rec["state"] == "failed" and "left a package at 2.0.0" in rec["error"], rec
+
+
+def test_a_compact_manifest_is_bumped_without_a_search_pattern(tmp_path: Path) -> None:
+    """The tool finds the version itself: a compact one-line package.json needs no declared pattern."""
+    ws = Workspace(tmp_path)
+    ws.add(
+        "ncore", {"package.json": '{"name": "ncore", "version": "1.1.0"}\n'}, "1.1.0"
+    )
+    compact = '{"name":"napp","version":"2.0.0","dependencies":{"ncore":"1.0.0"}}\n'
+    ws.add("napp", {"package.json": compact}, "2.0.0")
+    eng = engine(ws, FakeTools(), package="ncore", version="1.1.0", ecosystem="node")
+    rec = rows(eng.apply(ws.manifest()))["napp"]
+    assert rec["state"] == "validated", rec
+    shown = json.loads(git(ws.path("napp"), "show", f"{rec['commit']}:package.json"))
+    assert shown["version"] == "2.0.1" and shown["dependencies"]["ncore"] == "1.1.0"
 
 
 def test_a_main_version_the_index_does_not_serve_is_released_as_it_is(

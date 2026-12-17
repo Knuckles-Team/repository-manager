@@ -154,25 +154,35 @@ def test_lane_guard_still_refuses_a_real_canonical_commit(canonical: Path) -> No
     assert clg._check_canonical(scope, staged=["some/real/file.py"]) is not None
 
 
-def test_lane_guard_allows_a_pure_bumpversion_commit(canonical: Path) -> None:
-    (canonical / ".bumpversion.cfg").write_text(
-        "[bumpversion:file:pyproject.toml]\n", encoding="utf-8"
+def _versioned(canonical: Path) -> None:
+    (canonical / "pyproject.toml").write_text(
+        '[project]\nname = "demo"\nversion = "1.2.3"\n', encoding="utf-8"
     )
-    clg = lane_guard
-    scope = lanes.lane_scope(canonical)
-    assert clg._check_canonical(scope, staged=["pyproject.toml"]) is None
+    (canonical / "uv.lock").write_text(
+        '[[package]]\nname = "demo"\nversion = "1.2.3"\nsource = { editable = "." }\n',
+        encoding="utf-8",
+    )
+    (canonical / "CHANGELOG.md").write_text(
+        "# Changelog\n\n## [1.2.3] - 2026-01-01\n", encoding="utf-8"
+    )
 
 
-def test_lane_guard_allows_a_pure_bump_from_a_relocated_config(canonical: Path) -> None:
-    (canonical / ".config").mkdir()
-    (canonical / ".config" / "bumpversion.cfg").write_text(
-        "[bumpversion:file:pyproject.toml]\n", encoding="utf-8"
-    )
+def test_lane_guard_allows_a_pure_version_commit(canonical: Path) -> None:
+    """Every place autoversioner detects for the version is part of a pure bump."""
+    _versioned(canonical)
     clg = lane_guard
     scope = lanes.lane_scope(canonical)
-    staged = ["pyproject.toml", ".config/bumpversion.cfg"]
+    staged = ["pyproject.toml", "uv.lock", "CHANGELOG.md"]
     assert clg._check_canonical(scope, staged=staged) is None
     assert clg._check_canonical(scope, staged=[*staged, "other.py"]) is not None
+
+
+def test_lane_guard_has_no_version_carve_out_without_a_version_source(
+    canonical: Path,
+) -> None:
+    clg = lane_guard
+    scope = lanes.lane_scope(canonical)
+    assert clg._check_canonical(scope, staged=["pyproject.toml"]) is not None
 
 
 def test_guard_allows_the_canonical_merge_back(canonical: Path) -> None:

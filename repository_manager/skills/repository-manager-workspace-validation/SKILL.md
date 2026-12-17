@@ -4,7 +4,7 @@ skill_type: skill
 description: >-
   Install, build, and validate the managed projects of a workspace via the repository-manager MCP server — run pre-commit + pytest validation per project and install/build ecosystems. Use when the agent must ensure all projects are valid, fix project errors, or run the validation suite.
 license: MIT
-tags: [repository-manager, validation, pre-commit, bumpversion, mcp]
+tags: [repository-manager, validation, pre-commit, autoversioner, mcp]
 metadata:
   author: Knuckles-Team
   version: '0.1.0'

@@ -86,7 +86,7 @@ This table is auto-generated from the live server — do not edit by hand.
 | `repository_manager_add_projects` | `GITTOOL` | Stage all changes for multiple projects in parallel. |
 | `repository_manager_build_projects` | `GITTOOL` | Build projects serially so compilation cannot exhaust the workstation. |
 | `repository_manager_bulk_bump` | `GITTOOL` | Bumps the version for all projects in the workspace in parallel. |
-| `repository_manager_bump_version` | `GITTOOL` | Bump the version of the project using bump2version. |
+| `repository_manager_bump_version` | `GITTOOL` | Bump the version of the project with autoversioner (every place that carries the version, all or nothing). |
 | `repository_manager_cleanup_artifacts` | `GITTOOL` | Removes test artifacts and temporary files from the specified directory. |
 | `repository_manager_clone_projects` | `GITTOOL` | Clone all specified Git projects in parallel using multiple threads. |
 | `repository_manager_clone_repository` | `GITTOOL` | Clone a single Git repository to a specific target path. |
@@ -570,7 +570,7 @@ Pick the extra that matches what the operator want to run:
 | Extra | Installs | Use when |
 |-------|----------|----------|
 | `repository-manager[mcp]` | Connector-focused MCP server (`scion-sdk` — FastMCP/FastAPI + `medulla[full]`) | The operator only run the **MCP server** (smallest install / image) |
-| `repository-manager[all]` | `mcp` plus `pre-commit` / `bump2version` | Development |
+| `repository-manager[all]` | `mcp` plus `pre-commit` | Development |
 
 ```bash
 # Connector-focused MCP server (includes the shared graph engine)

@@ -563,9 +563,10 @@ def test_node_tags_and_compound_ranges_fail_closed(
         read_node_metadata("packages/demo", package_json)
 
 
-def test_conflicting_python_version_sources_refuse_with_locations(
+def test_the_project_version_is_the_only_python_version_source(
     tmp_path: Path,
 ) -> None:
+    """A leftover bump table is not a second version source: autoversioner reads the project version alone."""
     metadata = tmp_path / "pyproject.toml"
     metadata.write_text(
         "[project]\nname = 'demo'\nversion = '1.0.0'\n"
@@ -573,15 +574,10 @@ def test_conflicting_python_version_sources_refuse_with_locations(
         encoding="utf-8",
     )
 
-    with pytest.raises(GraphValidationError) as captured:
-        read_python_metadata("packages/demo", metadata)
+    record = read_python_metadata("packages/demo", metadata)
 
-    diagnostic = captured.value.diagnostics[0]
-    assert diagnostic.code == GraphDiagnosticCode.CONFLICTING_VERSION_SOURCE
-    assert "pyproject.toml:[project].version" in dict(diagnostic.details)
-    assert "pyproject.toml:[tool.bumpversion].current_version" in dict(
-        diagnostic.details
-    )
+    (package,) = record.packages
+    assert str(package.version) == "1.0.0"
 
 
 def test_overlay_unknown_fields_and_duplicate_json_keys_refuse(tmp_path: Path) -> None:
