@@ -13,3 +13,4 @@ One task per leaf row of `requirements.md`, producer first: census, graph and di
 - [ ] T007 [US2] RM-RELEASE-R007 Per-stage receipts with retry and rollback evidence
 - [x] T008 [P] [US2] RM-RELEASE-R008 Publish this package only from version tags
 - [x] T009 [P] [US3] RM-RELEASE-R009 Deterministic, resumable dependency-floor rollout through PRs
+- [ ] T010 [US2] RM-RELEASE-R010 Wait for the complete artifact set before publishing, and refuse a partial publish

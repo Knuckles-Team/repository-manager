@@ -61,6 +61,7 @@ Independent test: the bound tests of `RM-RELEASE-R009`.
 - **FR-005**: All routes share one admission contract (`RM-RELEASE-R006`).
 - **FR-006**: Package publication happens only from version tags (`RM-RELEASE-R008`).
 - **FR-007**: The dependency-floor rollout is deterministic and resumable (`RM-RELEASE-R009`).
+- **FR-008**: A package publishes only after its Release's artifact set is complete (`RM-RELEASE-R010`).
 
 ## Success Criteria
 

@@ -16,8 +16,15 @@ Proof level: focused tests with offline fixtures, temporary Git repositories and
 
 ## Planned
 
+- `tests/test_release_artifact_wait.py::test_a_publish_waits_for_every_required_target_and_refuses_a_partial_set` and `tests/test_release_artifact_wait.py::test_an_optional_target_never_holds_the_wait` (planned). A fake engine reports one required target missing, then complete; a publish waits, then proceeds, and at the bound it refuses with the missing target named. A missing optional target holds nothing. *(RM-RELEASE-R010)*
 - `tests/test_fleet_release_gate.py::test_stale_predecessor_blocks_dependent_stage` (planned). A fake publisher returns ready, missing artifact, red CI and a stale remote head; only a ready predecessor admits its dependent and every failure blocks mutation. *(RM-RELEASE-R005)*
 
 ## Quality
 
 Run `pre-commit run --all-files` where feasible, the repository's CCCC staged complexity gate (no new function over cyclomatic 10 or cognitive 15) and the applicable repository quality checks. jscpd and dupehound are not configured repository hooks; record that gap and use a focused duplication review. KISS means one graph builder and one route admission path, with no duplicated release authority.
+
+## Failure modes
+
+| Row | Invalid input | Missing dependency | Concurrency or race | Partial failure | Retry and idempotency | Timeout or limit | Authz boundary | Upgrade, migration, rollback |
+|---|---|---|---|---|---|---|---|---|
+| `RM-RELEASE-R010` | `RM-RELEASE-R010` (a Release with no declared required target refuses before any wait) | `RM-RELEASE-R010` (an engine that cannot answer the set read refuses the publish) | n/a: the wait only reads, and one stage runs per package | `RM-RELEASE-R010` (a set with one failed target stays incomplete and names it) | `RM-RELEASE-R010` (a rerun reads the set again and gives the same verdict for the same records) | `RM-RELEASE-R010` (the wait has a stated bound and refuses at it) | n/a: the tool holds no publishing credential | n/a: the wait step is additive to the executor |
