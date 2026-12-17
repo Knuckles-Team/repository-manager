@@ -12,4 +12,14 @@ One task per leaf row of `requirements.md`, producer first: census, graph and di
 - [ ] T006 [US2] RM-RELEASE-R006 One shared admission contract across release routes
 - [ ] T007 [US2] RM-RELEASE-R007 Per-stage receipts with retry and rollback evidence
 - [x] T008 [P] [US2] RM-RELEASE-R008 Publish this package only from version tags
-- [x] T009 [P] [US3] RM-RELEASE-R009 Deterministic, resumable dependency-floor rollout through PRs
+- [x] T009 [P] [US3] RM-RELEASE-R009 Deterministic, resumable version propagation: local validation, then a direct push behind a flag
+- [x] T010 [US3] RM-RELEASE-R010 The dependents come from the real workspace graph
+- [x] T011 [US3] RM-RELEASE-R011 The cheapest sufficient action per dependent
+- [x] T012 [US3] RM-RELEASE-R012 The preview prints the plan and writes nothing
+- [x] T013 [US3] RM-RELEASE-R013 Ranges follow the compatibility contract, not the minor
+- [x] T014 [US3] RM-RELEASE-R014 Every reference is counted and the drift report is empty when done
+- [x] T015 [US3] RM-RELEASE-R015 A declared per-repository preparation step
+- [x] T016 [US3] RM-RELEASE-R016 Each dependent is validated with its own tests, in parallel, in isolation
+- [x] T017 [US3] RM-RELEASE-R017 A re-run resumes and never bumps or publishes twice
+- [x] T018 [US3] RM-RELEASE-R018 A push of a version bump is a release, with one publisher per repository
+- [x] T019 [US3] RM-RELEASE-R019 The published release, not only main, decides what is behind

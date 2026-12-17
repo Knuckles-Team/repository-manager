@@ -41,17 +41,19 @@ The user is a recovery operator. The outcome is that no stage mutates anything w
 
 Independent test: the bound tests of `RM-RELEASE-R005` to `RM-RELEASE-R007`.
 
-### User Story 3 - Roll a dependency floor across the fleet (Priority: P2)
+### User Story 3 - Move a package version through everything that depends on it (Priority: P2)
 
-The user is a maintainer. The outcome is one auto-merging pull request per repository and a tag after merge.
+The user is a maintainer, or an arbora job acting for one. The outcome is that one command moves a new version of one package through its dependents, transitively and by level, at the lowest cost per repository, validated locally before anything is pushed.
 
 **Acceptance scenarios**
 
-1. **Given** a dependency and a floor, **When** the maintainer runs `rollout`, **Then** each selected repository gets one pull request with the floor, a verified relock, a patch bump, a changelog entry and regenerated spec status.
-2. **Given** a re-run, **When** a rollout pull request is open or merged, **Then** it is adopted and never duplicated.
-3. **Given** a merged pull request whose main meets the floor, **When** `release` runs, **Then** it tags once and skips an existing tag.
+1. **Given** a package and a version, **When** the maintainer runs `rollout preview`, **Then** each dependent shows its action, the references that change, its level and how a push of it reaches the index, and nothing is written.
+2. **Given** a range that already admits the version, **When** `apply` runs, **Then** the dependent is relocked only, with no new package version.
+3. **Given** a dependent that fails its own tests, **When** `apply` validates the fleet, **Then** that row fails with its cause and every other row proceeds.
+4. **Given** an interrupted run, **When** it is re-run, **Then** it resumes from the ledger and never bumps or publishes twice.
+5. **Given** a completed propagation, **When** `rollout drift` runs, **Then** it lists no reference behind the released version.
 
-Independent test: the bound tests of `RM-RELEASE-R009`.
+Independent test: the bound tests of `RM-RELEASE-R009` to `RM-RELEASE-R019`.
 
 ## Requirements
 
@@ -61,19 +63,28 @@ Independent test: the bound tests of `RM-RELEASE-R009`.
 - **FR-004**: Stages execute in order with trusted gating and receipts (`RM-RELEASE-R005`, `RM-RELEASE-R007`).
 - **FR-005**: All routes share one admission contract (`RM-RELEASE-R006`).
 - **FR-006**: Package publication happens only from version tags (`RM-RELEASE-R008`).
-- **FR-007**: The dependency-floor rollout is deterministic and resumable (`RM-RELEASE-R009`).
+- **FR-007**: A version propagation is deterministic, locally validated and resumable (`RM-RELEASE-R009`, `RM-RELEASE-R017`).
+- **FR-008**: The dependents, their levels and the cheapest action per dependent come from the real workspace graph (`RM-RELEASE-R010`, `RM-RELEASE-R011`, `RM-RELEASE-R019`).
+- **FR-009**: The preview writes nothing and states which pushes release (`RM-RELEASE-R012`, `RM-RELEASE-R018`).
+- **FR-010**: Ranges follow the compatibility contract (`RM-RELEASE-R013`).
+- **FR-011**: Every reference is counted and the drift report is empty when done (`RM-RELEASE-R014`).
+- **FR-012**: Preparation, validation and publication are declared commands (`RM-RELEASE-R015`, `RM-RELEASE-R016`, `RM-RELEASE-R018`).
 
 ## Success Criteria
 
 - **SC-001**: Permuted equivalent input yields one plan digest (`RM-RELEASE-R004`).
 - **SC-002**: A blocked predecessor leaves every dependent repository unmodified (`RM-RELEASE-R005`).
-- **SC-003**: Re-running a rollout opens no second pull request (`RM-RELEASE-R009`).
+- **SC-003**: Re-running a propagation bumps and publishes nothing twice (`RM-RELEASE-R017`).
+- **SC-004**: One failing dependent never blocks an unrelated one (`RM-RELEASE-R016`).
+- **SC-005**: After a completed propagation the drift report is empty (`RM-RELEASE-R014`).
 
 ## Edge Cases
 
 - A same-basename package in two repositories: identity is explicit and an ambiguous owner refuses.
 - A cargo plain version: read as a caret floor; a node tag or compound range fails closed.
-- A lock that resolves below the floor: the row fails and a re-run retries it.
+- A lock that resolves below the version: the row fails and a re-run retries it.
+- A repository added to the workspace manifest is included with no configuration; an archived repository is excluded.
+- A dependency whose published release is behind its main is released before its dependents.
 - The forge is unreachable during readiness: the check degrades to the wheel rule.
 
 ## Assumptions

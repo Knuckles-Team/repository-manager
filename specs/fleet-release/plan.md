@@ -47,7 +47,10 @@ repository_manager/development/workspace_release_plan.py existing: build_frozen_
 repository_manager/development/fleet_release_gate.py     existing: activation gate, stage permits
 repository_manager/development/fleet_evidence_provider.py existing: ReadOnlyFleetEvidenceProvider
 repository_manager/dependency_readiness.py               existing: wheel rule, phase direction
-repository_manager/rollout.py                            existing: Rollout, run_rollout_action
+repository_manager/rollout.py                            extended: Rollout (apply, validate, publish, push), run_rollout_action
+repository_manager/rollout_graph.py                      new: workspace graph, plan per dependent
+repository_manager/rollout_refs.py                       new: ranges by contract, reference census, drift
+repository_manager/rollout_index.py                      new: the published release and its requirements
 repository_manager/cli_commands/rollout.py               existing: run_rollout_cli
 repository_manager/mcp_tools/rollout.py                  existing: rm_rollout
 .github/workflows/connector.yml                          existing: tag-only publication
@@ -67,7 +70,7 @@ No unknowns that block planning; no `research.md`. The staged executor and the a
 6. **Diagnostics.** Unsupported formats, unknown aliases, cycle members, missing evidence, partial publish and rollback uncertainty are structured diagnostics and never an empty success plan.
 7. **Security.** Traversal, symlinks out of the selected root, URL-shaped identifiers and untrusted artifact evidence are rejected before any command runs; the public plan format is versioned and changes need a migration test.
 8. **Tag-only publication.** The repository calls the canonical connector pipeline, which publishes only for pushed `v*` tags with its frozen-source and conflicting-tag guard; source CI stays independent. The bumper creates the tag and its commit together after validation.
-9. **Rollout.** `repository_manager/rollout.py` is the one fleet dependency-floor executor; nothing pushes to main. It plans from the forge, keeps a ledger keyed by (dependency, floor, repository) for resume, works in per-repository worktrees off `origin/<default>`, verifies the relock, uses the repository's bumpversion config, regenerates spec status, opens pull requests with `--auto --rebase` and tags in a separate idempotent step.
+9. **Propagation.** `repository_manager/rollout.py` is the one executor for moving a package version through its dependents; the planner in `development/workspace_*.py` supplies the graph, the transitive dependents and the levels, fed by `rollout_graph.py` with the real workspace read at `origin/<default>`. The cheapest action per dependent, the range policy and the reference census are pure functions in `rollout_graph.py` and `rollout_refs.py`. The engine works in per-repository worktrees off `origin/<default>`, keeps a ledger keyed by (package, version, repository), validates each commit through the declared executor, optionally publishes through the declared command, and pushes directly to the default branch only with `--push`. There is no pull request. The bump is one function, `bump_version`, so the versioning tool behind it can change in one place. Executor, preparation, publication and relock commands are operator configuration (`propagation.yml`), never named in this public repository.
 
 Data entities are the existing frozen plan, census, order and permit types.
 
@@ -81,7 +84,7 @@ none
 
 ## Build contract
 
-- `uv run pytest tests/test_workspace_release_dag.py tests/test_workspace_release_plan.py tests/test_phase_direction.py tests/test_rollout.py tests/test_fleet_release_gate.py` passes; the repository `pytest` hook runs `tests` with `-m "not slow and not integration and not native"`.
+- `uv run pytest tests/test_workspace_release_dag.py tests/test_workspace_release_plan.py tests/test_phase_direction.py tests/test_rollout_propagation.py tests/test_rollout_refs.py tests/test_fleet_release_gate.py` passes; the repository `pytest` hook runs `tests` with `-m "not slow and not integration and not native"`.
 - The `complexity-staged` hook (`scripts/check_complexity_staged.py`) finds no new function over cyclomatic 10 or cognitive 15, and none regressed.
 - `ruff-check`, `ruff-format`, `mypy`, `bandit` and `vulture` pass without a suppression.
 - jscpd and dupehound are not configured repository hooks; record that gap.
@@ -90,7 +93,7 @@ none
 
 ## Production caller chain
 
-Planner: no CLI or MCP verb exists yet; the library chain is `capture_complete_manifest_census` (`repository_manager/development/fleet_manifest.py:418`), `build_dependency_graph` (`repository_manager/development/workspace_release.py:1967`), `build_frozen_release_plan` (`repository_manager/development/workspace_release_plan.py:4513`) and `prepare_fleet_release` (`repository_manager/development/fleet_release_gate.py:250`), reached through `ReadOnlyFleetEvidenceProvider` (`repository_manager/development/fleet_evidence_provider.py:33`). Legacy routes call `require_legacy_release_route` (`fleet_release_gate.py:38`). Rollout: `repository_manager/cli_commands/parser.py:46` to `run_rollout_cli` (`repository_manager/cli_commands/rollout.py:57`) and the MCP tool `rm_rollout` (`repository_manager/mcp_tools/rollout.py:23`) to `run_rollout_action` (`repository_manager/rollout.py:962`). Effects: pull requests and tags on the forge, a ledger file. Obsolete paths to delete: the legacy project-map and phase routes after the atomic route switch.
+Planner: no CLI or MCP verb exists yet; the library chain is `capture_complete_manifest_census` (`repository_manager/development/fleet_manifest.py:418`), `build_dependency_graph` (`repository_manager/development/workspace_release.py:1967`), `build_frozen_release_plan` (`repository_manager/development/workspace_release_plan.py:4513`) and `prepare_fleet_release` (`repository_manager/development/fleet_release_gate.py:250`), reached through `ReadOnlyFleetEvidenceProvider` (`repository_manager/development/fleet_evidence_provider.py:33`). Legacy routes call `require_legacy_release_route` (`fleet_release_gate.py:38`). Propagation: the console script's `rollout` subcommand (`repository_manager/cli_commands/parser.py`) to `run_rollout_cli` (`repository_manager/cli_commands/rollout.py`) and the MCP tool `rm_rollout` (`repository_manager/mcp_tools/rollout.py`) to `run_rollout_action` (`repository_manager/rollout.py`). Effects: local worktrees and commits, declared executor, preparation and publication commands, a direct push only with `--push`, a ledger file. Obsolete paths to delete: the legacy project-map and phase routes after the atomic route switch.
 
 ## Cross-repo seams
 
