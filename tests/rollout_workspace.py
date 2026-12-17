@@ -8,6 +8,7 @@ build the tests must not need (uv, pipelines-connector, pre-commit) are faked.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -121,6 +122,7 @@ class Workspace:
     def manifest(self) -> dict[str, Any]:
         return {
             "name": "fixture",
+            "path": "${REPOSITORY_MANAGER_WORKSPACE_ROOT}/.",
             "subdirectories": {
                 "arbora": {
                     "repositories": [
@@ -140,6 +142,12 @@ class Workspace:
         return git(self.origins / f"{name}.git", "show", f"main:{rel}")
 
 
+def _digest(*parts: str) -> str:
+    import hashlib
+
+    return "sha256:" + hashlib.sha256("/".join(parts).encode()).hexdigest()
+
+
 class FakeTools:
     """git is real; uv, pipelines-connector, pre-commit and the executor are fakes."""
 
@@ -149,11 +157,17 @@ class FakeTools:
             "svc-a": "2.0.1",
             "svc-c": "3.0.1",
             "svc-d": "4.0.1",
+            "rcore": "1.1.0",
+            "ncore": "1.1.0",
         }
         self.calls: list[tuple[list[str], str]] = []
         self.fail_tests: set[str] = set()
         self.fail_publish: set[str] = set()
         self.archived: list[str] = []
+        self.served: dict[str, str] = {}
+        self.order: list[tuple[str, str]] = []
+        self.imaged: list[str] = []
+        self.publishes_for: dict[str, str] = {}
         self.interrupt_on: str | None = None
         self.running = 0
         self.max_running = 0
@@ -175,9 +189,13 @@ class FakeTools:
             return self._git(argv, cwd)
         handler = {
             "uv": self._uv,
+            "cargo": self._cargo,
+            "npm": self._npm,
             "pipelines-connector": self._version,
             "run-tests": self._tests,
             "publish-it": self._publish,
+            "release-it": self._release,
+            "image-it": self._image,
         }.get(head)
         if handler:
             return handler(argv, cwd)
@@ -217,6 +235,40 @@ class FakeTools:
         (cwd / "uv.lock").write_text(out, encoding="utf-8")
         return Completed(0)
 
+    def _cargo(self, argv: list[str], cwd: Path | None) -> Completed:
+        """``cargo update``: ``--package X`` records the released X; ``--workspace`` the own version."""
+
+        assert cwd is not None and argv[:2] == ["cargo", "update"]
+        lock = cwd / "Cargo.lock"
+        text = lock.read_text(encoding="utf-8")
+        if argv[2] == "--workspace":
+            toml = (cwd / "Cargo.toml").read_text(encoding="utf-8")
+            own = re.search(r'name = "([^"]+)"\nversion = "([^"]+)"', toml)
+            assert own is not None
+            pkg, version = own.group(1), own.group(2)
+        else:
+            pkg, version = argv[3], self.released[argv[3]]
+        lock.write_text(
+            re.sub(rf'(name = "{pkg}"\nversion = )"[^"]+"', rf'\1"{version}"', text),
+            encoding="utf-8",
+        )
+        return Completed(0)
+
+    def _npm(self, argv: list[str], cwd: Path | None) -> Completed:
+        """``npm install --package-lock-only``: the lock follows the manifest's pins."""
+
+        assert cwd is not None and "--package-lock-only" in argv
+        manifest = json.loads((cwd / "package.json").read_text(encoding="utf-8"))
+        lock = json.loads((cwd / "package-lock.json").read_text(encoding="utf-8"))
+        for name, spec in (manifest.get("dependencies") or {}).items():
+            entry = lock["packages"].get(f"node_modules/{name}")
+            if entry is not None:
+                entry["version"] = self.released.get(name, spec)
+        (cwd / "package-lock.json").write_text(
+            json.dumps(lock, indent=2) + "\n", encoding="utf-8"
+        )
+        return Completed(0)
+
     def _version(self, argv: list[str], cwd: Path | None) -> Completed:
         root = Path(argv[argv.index("--root") + 1])
         path = root / "pyproject.toml"
@@ -240,10 +292,22 @@ class FakeTools:
         return Completed(0)
 
     def _publish(self, argv: list[str], cwd: Path | None) -> Completed:
-        return (
-            Completed(1, "", "upload refused")
-            if argv[1] in self.fail_publish
-            else Completed(0)
+        if argv[1] in self.fail_publish:
+            return Completed(1, "", "upload refused")
+        self.served.update([argv[1:3]] * (len(argv) > 2))  # the index serves it now
+        self.order.extend([("publish", argv[1])] * (len(argv) > 2))
+        return Completed(0)
+
+    def _release(self, argv: list[str], cwd: Path | None) -> Completed:
+        return Completed(
+            0, f"released {argv[1]} {argv[2]}\n{_digest(argv[1], argv[2])}\n"
+        )
+
+    def _image(self, argv: list[str], cwd: Path | None) -> Completed:
+        self.imaged.append(argv[1])
+        self.order.append(("image", argv[1]))
+        return Completed(
+            0, f"built {argv[1]}\n{_digest('image-' + argv[1], argv[2])}\n"
         )
 
     def _tests(self, argv: list[str], cwd: Path | None) -> Completed:

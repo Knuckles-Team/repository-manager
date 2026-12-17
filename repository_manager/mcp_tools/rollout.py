@@ -12,25 +12,20 @@ from pydantic import Field
 from repository_manager.mcp_tools.context import McpToolContext
 
 
-def _options(
-    action: str,
-    raise_floor: bool,
-    push: bool,
-    fetch: bool,
-    published: bool,
-    only: str | None,
-    jobs: int | None,
-    workspace: str | None,
-) -> dict[str, Any]:
-    options: dict[str, Any] = {"published": published}
+def _engine_options(given: dict[str, Any]) -> dict[str, Any]:
+    keys = ("raise_floor", "push", "fetch", "ecosystem", "step", "repo")
+    only = tuple(x.strip() for x in (given["only"] or "").split(",") if x.strip())
+    jobs = {"jobs": given["jobs"]} if given["jobs"] else {}
+    return {k: given[k] for k in keys} | {"only": only} | jobs
+
+
+def _options(action: str, given: dict[str, Any]) -> dict[str, Any]:
+    """The engine options of one call; ``drift`` takes only what it reads."""
+
+    options: dict[str, Any] = {"published": given["published"]}
     if action != "drift":
-        options |= {
-            "raise_floor": raise_floor,
-            "push": push,
-            "fetch": fetch,
-            "only": tuple(x.strip() for x in (only or "").split(",") if x.strip()),
-        }
-        options |= {"jobs": jobs} if jobs else {}
+        options |= _engine_options(given)
+    workspace = given["workspace"]
     return options | ({"workspace_root": Path(workspace)} if workspace else {})
 
 
@@ -47,7 +42,7 @@ def register_rollout_tools(
             description=(
                 "'preview' (the plan per dependent, writes nothing), 'apply' (commit, "
                 "validate and, with push, push), 'status' (the ledger), 'drift' "
-                "(references behind the released version)."
+                "(references behind the released version), 'step' (one step of one repository)."
             )
         ),
         package: str = Field(
@@ -67,6 +62,16 @@ def register_rollout_tools(
             default=None, description="Comma-separated repo names."
         ),
         jobs: int | None = Field(default=None, description="Bounded parallelism."),
+        step: str = Field(
+            default="",
+            description="With action 'step': commit, validate, publish, push, release or image.",
+        ),
+        repo: str = Field(
+            default="", description="With action 'step': the repository."
+        ),
+        ecosystem: str = Field(
+            default="python", description="'python', 'rust' or 'node'."
+        ),
         fetch: bool = Field(
             default=False, description="Fetch remote refs first (moves refs only)."
         ),
@@ -80,9 +85,7 @@ def register_rollout_tools(
     ) -> dict[str, Any]:
         from repository_manager.rollout import run_rollout_action
 
-        options = _options(
-            action, raise_floor, push, fetch, published, only, jobs, workspace
-        )
+        options = _options(action, locals())
         return await asyncio.to_thread(
             run_rollout_action,
             action,

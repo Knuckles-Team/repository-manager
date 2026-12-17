@@ -31,6 +31,7 @@ class Published:
     name: str
     version: str
     requires: tuple[str, ...]
+    digests: tuple[str, ...] = ()
 
     def range_of(self, package: str) -> str | None:
         """The specifier this release declares for ``package`` (runtime requirements only)."""
@@ -47,6 +48,19 @@ class Published:
 
 def _is_extra(req: Requirement) -> bool:
     return bool(req.marker and "extra" in str(req.marker))
+
+
+def _digests(document: dict[str, Any]) -> tuple[str, ...]:
+    """``sha256:<hex>`` of every file of the latest release, sorted."""
+
+    files = document.get("urls") or []
+    return tuple(
+        sorted(
+            f"sha256:{f['digests']['sha256']}"
+            for f in files
+            if (f.get("digests") or {}).get("sha256")
+        )
+    )
 
 
 Fetcher = Callable[[str], dict[str, Any]]
@@ -68,7 +82,8 @@ def fetch_published(
 
     def one(name: str) -> None:
         try:
-            info = fetch(f"{base}/{normalize(name)}/json")["info"]
+            document = fetch(f"{base}/{normalize(name)}/json")
+            info = document["info"]
         except urllib.error.HTTPError as exc:
             if exc.code != 404:
                 errors[name] = f"HTTP {exc.code}"
@@ -80,6 +95,7 @@ def fetch_published(
             normalize(name),
             str(info["version"]),
             tuple(info.get("requires_dist") or ()),
+            _digests(document),
         )
 
     with cf.ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:

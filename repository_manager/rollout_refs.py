@@ -66,6 +66,9 @@ def next_breaking(version: str, breaking: str) -> str:
     raise ValueError(f"breaking must be 'major' or 'minor', got {breaking!r}")
 
 
+_JOIN = {RUST: ", "}
+
+
 def contract_range(floor: str, breaking: str, ecosystem: str = PYTHON) -> str:
     """``>=<tested floor>,<<next breaking version>`` for the ecosystem's syntax."""
 
@@ -73,7 +76,7 @@ def contract_range(floor: str, breaking: str, ecosystem: str = PYTHON) -> str:
     if ecosystem == NODE:
         padded = ".".join((ceiling.split(".") + ["0", "0"])[:3])
         return f">={floor} <{padded}"
-    return f">={floor},<{ceiling}"
+    return f">={floor}{_JOIN.get(ecosystem, ',')}<{ceiling}"
 
 
 def _python_admits(spec: str, version: str) -> bool:
@@ -158,11 +161,20 @@ def admits(spec: str, version: str, ecosystem: str = PYTHON) -> bool:
 def new_spec(old: str, version: str, breaking: str, ecosystem: str = PYTHON) -> str:
     """The replacement for a reference that must move to ``version``."""
 
-    if old.strip().startswith("==") or (
-        ecosystem == NODE and old.strip()[:1].isdigit()
-    ):
-        return f"=={version}" if ecosystem == PYTHON else version
+    exact = _exact(old.strip(), ecosystem)
+    if exact is not None:
+        return exact.format(version=version)
     return contract_range(version, breaking, ecosystem)
+
+
+def _exact(old: str, ecosystem: str) -> str | None:
+    """The shape of an exact pin in the ecosystem's own syntax, or ``None`` for a range."""
+
+    if ecosystem == PYTHON:
+        return "=={version}" if old.startswith("==") else None
+    if ecosystem == RUST:
+        return "={version}" if old.startswith("=") else None
+    return "{version}" if old[:1].isdigit() else None
 
 
 # --------------------------------------------------------------------- references

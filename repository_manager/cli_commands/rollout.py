@@ -24,7 +24,7 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         formatter_class=argparse.RawTextHelpFormatter,
     )
-    p.add_argument("action", choices=["preview", "apply", "status", "drift"])
+    p.add_argument("action", choices=["preview", "apply", "status", "drift", "step"])
     p.add_argument("package", nargs="?", default="")
     p.add_argument("version", nargs="?", default="")
     p.add_argument(
@@ -46,6 +46,14 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["origin", "worktree"],
         default="origin",
         help="read each repository at origin/<default> or from its working tree",
+    )
+    p.add_argument("--step", default="", help="with action step: the one step to run")
+    p.add_argument("--repo", default="", help="with action step: the repository")
+    p.add_argument(
+        "--ecosystem",
+        choices=["python", "rust", "node"],
+        default="python",
+        help="ecosystem of the package being moved",
     )
     p.add_argument(
         "--fetch",
@@ -88,6 +96,9 @@ def _options(a: argparse.Namespace) -> dict[str, Any]:
             "push": a.push,
             "source": a.source,
             "fetch": a.fetch,
+            "ecosystem": a.ecosystem,
+            "step": a.step,
+            "repo": a.repo,
             "published": not a.no_published,
             "only": tuple(x.strip() for x in a.only.split(",") if x.strip()),
             "candidate": a.candidate,
@@ -120,6 +131,47 @@ def _line(row: dict) -> str:
     )
 
 
+FAILURES = {
+    "failed",
+    "validation_failed",
+    "publish_failed",
+    "release_failed",
+    "image_failed",
+    "stale",
+}
+
+
+def _print_text(a: argparse.Namespace, result: dict[str, Any]) -> None:
+    print(f"{a.action} {a.package} {a.version}".rstrip())
+    for row in result["rows"]:
+        print(_line(row))
+    for key, why in (result.get("unreadable") or {}).items():
+        print(f"  unreadable {key}: {why}")
+    print("summary:", json.dumps(result.get("counts", {})))
+    for line in _notes(result):
+        print(line)
+
+
+def _notes(result: dict[str, Any]) -> list[str]:
+    seed = result.get("seed")
+    notes = []
+    if seed and not seed["in_sync"]:
+        notes.append(
+            f"  packaged seed differs: {len(seed['missing_in_seed'])} missing, "
+            f"{len(seed['extra_in_seed'])} extra"
+        )
+    if "receipt" in result:
+        notes.append("receipt: " + json.dumps(result["receipt"], sort_keys=True))
+    return notes
+
+
+def _exit_code(action: str, result: dict[str, Any]) -> int:
+    failed = any(r.get("state") in FAILURES for r in result["rows"])
+    seed = result.get("seed")
+    behind = action == "drift" and (result["rows"] or (seed and not seed["in_sync"]))
+    return 1 if failed or behind else 0
+
+
 def run_rollout_cli(argv: Sequence[str]) -> int:
     a = build_parser().parse_args(list(argv))
     try:
@@ -137,12 +189,5 @@ def run_rollout_cli(argv: Sequence[str]) -> int:
     if a.json:
         print(json.dumps(result, indent=2, default=str))
     else:
-        print(f"{a.action} {a.package} {a.version}".rstrip())
-        for row in result["rows"]:
-            print(_line(row))
-        for key, why in (result.get("unreadable") or {}).items():
-            print(f"  unreadable {key}: {why}")
-        print("summary:", json.dumps(result.get("counts", {})))
-    bad = {"failed", "validation_failed", "publish_failed", "stale"}
-    failed = any(r.get("state") in bad for r in result["rows"])
-    return 1 if failed or (a.action == "drift" and result["rows"]) else 0
+        _print_text(a, result)
+    return _exit_code(a.action, result)

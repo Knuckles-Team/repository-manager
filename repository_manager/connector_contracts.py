@@ -1955,6 +1955,19 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
+                tool="rm_rollout_step",
+                params=("package", "version", "step", "repo", "manifest", "workspace"),
+                result=("receipt",),
+                refusals=(
+                    Refusal(
+                        "ACCESS_DENIED", "the credential lacks access to the operation"
+                    ),
+                    Refusal(
+                        "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                ),
+            ),
+            ToolStep(
                 tool="rm_rollout_drift",
                 params=("package", "manifest", "workspace"),
                 result=("rows",),
@@ -2462,6 +2475,7 @@ LINKS = (
             "rm_rollout_preview",
             "rm_rollout_apply",
             "rm_rollout_status",
+            "rm_rollout_step",
             "rm_rollout_drift",
         ),
         prompts=("repository-manager-operator", "repository-manager-release-engineer"),

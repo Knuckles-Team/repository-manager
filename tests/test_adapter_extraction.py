@@ -117,10 +117,11 @@ EXPECTED_TOOL_NAMES = (
     "rm_gates_phase_direction",
     "rm_gates_repos",
     "rm_gates_phase_direction_here",
-    "rm_rollout_plan",
+    "rm_rollout_preview",
     "rm_rollout_apply",
     "rm_rollout_status",
-    "rm_rollout_release",
+    "rm_rollout_drift",
+    "rm_rollout_step",
     "rm_workspace_list",
     "rm_workspace_list_branches",
     "rm_workspace_setup",
@@ -201,7 +202,8 @@ EXPECTED_TOOL_NAMES = (
 # Recomputed for the SDK 0.3.0 per-operation surface: every rm_* action is its own
 # rm_<group>_<action> tool, and the Git facade serves one
 # repository_manager_<operation> tool per method; no action-routed tool remains.
-# Recomputed for RM-RELEASE-R009: phased bump/push tools retired, rm_rollout_{plan,apply,status,release} added.
+# Recomputed for RM-RELEASE-R009: phased bump/push tools retired, rm_rollout_{preview,apply,status,drift,step} added.
+# Recomputed for RM-RELEASE-R020 to R023: rm_rollout gains step, repo, ecosystem, fetch and published.
 # Recomputed for scion-sdk 0.6.4: tool docstrings name scion-sdk.
 # Recomputed for RM-GOVERNANCE-R037: rm_worktree and rm_lane gain reflink and seed_artifacts.
 # Recomputed for CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005: destructive actions take confirm and carry the declared hint.
@@ -217,7 +219,7 @@ EXPECTED_TOOL_NAMES = (
 # authority they consumed never existed); the development_surfaces domain
 # keeps serving rm_remote_workers_*.
 BASELINE_CATALOG_SHA256 = (
-    "6300bc4850c30cebe7dfea24f65800dd535051c20e04b129af19da6335b41229"
+    "288816ae1dea64fa1adacb483cb0e4262dc4adda4b2dbabe772bf44ca07cbfc3"
 )
 
 

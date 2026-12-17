@@ -115,6 +115,7 @@
       "rm_rollout_drift",
       "rm_rollout_preview",
       "rm_rollout_status",
+      "rm_rollout_step",
       "rm_workspace_fleet_evidence_check",
       "rm_workspace_list",
       "rm_workspace_list_branches",

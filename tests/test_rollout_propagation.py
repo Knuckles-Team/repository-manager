@@ -24,7 +24,7 @@ from repository_manager.rollout_graph import (
     read_workspace_graph,
 )
 from repository_manager.rollout_index import Published
-from tests.rollout_workspace import FakeTools, Workspace, git
+from tests.rollout_workspace import FakeTools, Workspace, git, pyproject
 
 
 def OFFLINE(names):  # noqa: N802 - the index is not asked in these tests
@@ -34,6 +34,19 @@ def OFFLINE(names):  # noqa: N802 - the index is not asked in these tests
 @pytest.fixture
 def ws(tmp_path: Path) -> Workspace:
     return Workspace(tmp_path)
+
+
+def served_index(tools: FakeTools, published: dict | None):
+    """The package index: the given releases, then whatever the fake publisher served."""
+
+    def index(names):
+        served = {
+            n: Published(n, v, (), ("sha256:" + "a" * 64,))
+            for n, v in tools.served.items()
+        }
+        return {**(published or {}), **served}, {}
+
+    return index
 
 
 def engine(
@@ -47,15 +60,23 @@ def engine(
     raise_floor: bool = False,
     jobs: int = 4,
     published: dict | None = None,
+    package: str = "core-lib",
+    version: str = "1.2.0",
+    ecosystem: str = "python",
+    release: CommandSpec | None = None,
+    image: CommandSpec | None = None,
 ) -> Rollout:
     settings = PropagationConfig(
         executor=CommandSpec(("run-tests", "{name}")) if executor else None,
         prepare=prepare,
         publish=publish,
+        release=release,
+        image=image,
     )
     cfg = RolloutConfig(
-        package="core-lib",
-        version="1.2.0",
+        package=package,
+        version=version,
+        ecosystem=ecosystem,
         push=push,
         raise_floor=raise_floor,
         jobs=jobs,
@@ -68,7 +89,7 @@ def engine(
         ledger=Ledger(ws.tmp / "ledger.jsonl"),
         today=lambda: "2026-12-17",
         settings=settings,
-        index=lambda names: (published or {}, {}),
+        index=served_index(tools, published),
     )
 
 
@@ -99,7 +120,6 @@ def test_cascade_over_four_levels_orders_dependents_and_predicts_versions(
 
 
 def test_new_repository_is_picked_up_without_configuration(ws: Workspace) -> None:
-    from tests.rollout_workspace import pyproject
 
     ws.add(
         "svc-new",
@@ -406,7 +426,7 @@ def test_a_lock_only_row_is_never_published(ws: Workspace) -> None:
 def test_a_dependent_waits_for_a_dependency_that_is_released_in_this_propagation(
     ws: Workspace,
 ) -> None:
-    from tests.rollout_workspace import lock, pyproject
+    from tests.rollout_workspace import lock
 
     ws.add(
         "top",
@@ -429,8 +449,6 @@ def test_a_dependency_whose_published_release_is_behind_is_released_first(
     ws: Workspace,
 ) -> None:
     """tunnel-manager analogue: main admits the version, the published release does not."""
-
-    from tests.rollout_workspace import pyproject
 
     ws.add(
         "tun",
@@ -467,7 +485,6 @@ def test_a_dependency_whose_published_release_is_behind_is_released_first(
 def test_a_release_only_row_commits_a_bump_without_touching_the_ranges(
     ws: Workspace,
 ) -> None:
-    from tests.rollout_workspace import pyproject
 
     ws.add(
         "tun",
@@ -483,20 +500,27 @@ def test_a_release_only_row_commits_a_bump_without_touching_the_ranges(
     assert rec["state"] == "validated"
     toml = git(ws.path("tun"), "show", f"{rec['commit']}:pyproject.toml")
     assert 'version = "3.5.4"' in toml and '"core-lib>=1.0,<2"' in toml
+    subject = git(ws.path("tun"), "log", "-1", "--format=%s", rec["commit"])
+    assert subject.count("core-lib>=1.2.0") == 1, subject  # each move named once
 
 
-def test_main_ahead_of_the_index_needs_a_release_not_a_commit(ws: Workspace) -> None:
-    from tests.rollout_workspace import pyproject
-
+def test_main_ahead_of_the_index_is_validated_and_published_as_it_is(
+    ws: Workspace,
+) -> None:
     ws.add(
         "tun",
         {"pyproject.toml": pyproject("tun", "3.5.4", ["core-lib>=1.0,<2"])},
         "3.5.3",
     )
+    head = ws.origin_head("tun")
     behind = {"tun": Published("tun", "3.5.3", ("core-lib<1.1,>=1.0",))}
-    got = rows(engine(ws, FakeTools(), published=behind).apply(ws.manifest()))
-    assert got["tun"]["action"] == "release-only" and not got["tun"]["bump"]
-    assert got["tun"]["state"] == "unreleased"
+    tools = FakeTools()
+    eng = engine(ws, tools, push=True, publish=PUBLISH, published=behind)
+    got = rows(eng.apply(ws.manifest()))["tun"]
+    assert got["action"] == "release-only" and got["new_version"] == "3.5.4"
+    assert got["commit"] == head and got["state"] in {"released", "imaged"}, got
+    assert ws.origin_head("tun") == head  # nothing new reached main
+    assert tools.served["tun"] == "3.5.4"  # the version main declares went out
 
 
 def test_drift_separates_main_published_and_deployed(tmp_path: Path) -> None:
@@ -742,3 +766,320 @@ def test_one_batched_read_returns_what_single_reads_return(ws: Workspace) -> Non
     batched = tree.read_many(rels)
     assert batched["absent.txt"] is None
     assert all(batched[rel] == tree.read(rel) for rel in tree.files())
+
+
+def test_drift_names_a_packaged_seed_that_fell_behind(
+    ws: Workspace, tmp_path: Path
+) -> None:
+    import yaml
+
+    from repository_manager.rollout import seed_differences
+    from repository_manager.workspace_manifest import project_portable_seed
+
+    public = "https://github.com/Knuckles-Team/"
+    canonical = ws.manifest()
+    node = canonical["subdirectories"]["arbora"]
+    node["repositories"] = [{"url": f"{public}{n}.git"} for n in ws.names] + [
+        {"url": "https://git.internal.example/homelab/plans.git"}
+    ]
+    seed = tmp_path / "workspace.yml"
+    seed.write_text(yaml.safe_dump(project_portable_seed(canonical)), encoding="utf-8")
+    assert seed_differences(canonical, seed)["in_sync"]
+    stale = yaml.safe_load(seed.read_text(encoding="utf-8"))
+    kept = stale["subdirectories"]["arbora"]["repositories"]
+    stale["subdirectories"]["arbora"]["repositories"] = kept[1:] + [
+        {"url": f"{public}gone-repo.git"},
+        {"url": "${ARBORA_REPO_ORIGIN}/homelab/plans.git"},
+    ]
+    seed.write_text(yaml.safe_dump(stale), encoding="utf-8")
+    got = seed_differences(canonical, seed)
+    assert not got["in_sync"]
+    assert got["missing_in_seed"]
+    assert got["extra_in_seed"] == ["arbora/gone-repo", "arbora/plans"]
+    report = drift_report(canonical, ws.root, index=OFFLINE, run=FakeTools(), seed=seed)
+    assert report["seed"]["extra_in_seed"] == ["arbora/gone-repo", "arbora/plans"]
+
+
+def bump_cfg(version: str, file: str, key: str) -> str:
+    return (
+        f"[bumpversion]\ncurrent_version = {version}\n\n[bumpversion:file:{file}]\n"
+        f"search = {key}\nreplace = {key.replace('{current_version}', '{new_version}')}\n"
+    )
+
+
+def test_a_cargo_dependent_gets_its_exact_pin_lock_and_version_moved(
+    tmp_path: Path,
+) -> None:
+    ws = Workspace(tmp_path)
+    ws.add(
+        "rcore",
+        {"Cargo.toml": '[package]\nname = "rcore"\nversion = "1.1.0"\n'},
+        "1.1.0",
+    )
+    ws.add(
+        "rapp",
+        {
+            "Cargo.toml": '[package]\nname = "rapp"\nversion = "0.3.0"\n\n[dependencies]\nrcore = "=1.0.0"\n',
+            "Cargo.lock": '[[package]]\nname = "rapp"\nversion = "0.3.0"\n\n[[package]]\nname = "rcore"\nversion = "1.0.0"\n',
+            ".bumpversion.cfg": bump_cfg(
+                "0.3.0", "Cargo.toml", 'version = "{current_version}"'
+            ),
+        },
+        "0.3.0",
+    )
+    tools = FakeTools()
+    eng = engine(ws, tools, package="rcore", version="1.1.0", ecosystem="rust")
+    got = rows(eng.apply(ws.manifest()))
+    rec = got["rapp"]
+    assert rec["action"] == "range" and rec["state"] == "validated", rec
+    toml = git(ws.path("rapp"), "show", f"{rec['commit']}:Cargo.toml")
+    assert 'rcore = "=1.1.0"' in toml and 'version = "0.3.1"' in toml
+    lock = git(ws.path("rapp"), "show", f"{rec['commit']}:Cargo.lock")
+    assert 'name = "rcore"\nversion = "1.1.0"' in lock
+    assert 'name = "rapp"\nversion = "0.3.1"' in lock  # the bump reached the lock
+    assert ["cargo", "update", "--package", "rcore"] in tools.called("cargo")
+    assert ["cargo", "update", "--workspace"] in tools.called("cargo")
+
+
+def test_an_npm_dependent_gets_its_pin_lock_and_version_moved(tmp_path: Path) -> None:
+    ws = Workspace(tmp_path)
+    ws.add(
+        "ncore", {"package.json": '{"name": "ncore", "version": "1.1.0"}\n'}, "1.1.0"
+    )
+    manifest = {"name": "napp", "version": "2.0.0", "dependencies": {"ncore": "1.0.0"}}
+    lock = {
+        "name": "napp",
+        "lockfileVersion": 3,
+        "packages": {"": {"name": "napp"}, "node_modules/ncore": {"version": "1.0.0"}},
+    }
+    ws.add(
+        "napp",
+        {
+            "package.json": json.dumps(manifest, indent=2) + "\n",
+            "package-lock.json": json.dumps(lock, indent=2) + "\n",
+            ".bumpversion.cfg": bump_cfg(
+                "2.0.0", "package.json", '"version": "{current_version}"'
+            ),
+        },
+        "2.0.0",
+    )
+    tools = FakeTools()
+    eng = engine(ws, tools, package="ncore", version="1.1.0", ecosystem="node")
+    rec = rows(eng.apply(ws.manifest()))["napp"]
+    assert rec["action"] == "range" and rec["state"] == "validated", rec
+    shown = json.loads(git(ws.path("napp"), "show", f"{rec['commit']}:package.json"))
+    assert shown["dependencies"]["ncore"] == "1.1.0" and shown["version"] == "2.0.1"
+    locked = json.loads(
+        git(ws.path("napp"), "show", f"{rec['commit']}:package-lock.json")
+    )
+    assert locked["packages"]["node_modules/ncore"]["version"] == "1.1.0"
+
+
+def test_a_bump_that_leaves_the_version_unchanged_fails_the_row(tmp_path: Path) -> None:
+    ws = Workspace(tmp_path)
+    ws.add(
+        "ncore", {"package.json": '{"name": "ncore", "version": "1.1.0"}\n'}, "1.1.0"
+    )
+    compact = '{"name":"napp","version":"2.0.0","dependencies":{"ncore":"1.0.0"}}\n'
+    ws.add(
+        "napp",
+        {
+            "package.json": compact,
+            ".bumpversion.cfg": bump_cfg(
+                "2.0.0", "package.json", '"version": "{current_version}"'
+            ),
+        },
+        "2.0.0",
+    )
+    eng = engine(ws, FakeTools(), package="ncore", version="1.1.0", ecosystem="node")
+    rec = rows(eng.apply(ws.manifest()))["napp"]
+    assert rec["state"] == "failed" and "left a package at 2.0.0" in rec["error"], rec
+
+
+def test_a_main_version_the_index_does_not_serve_is_released_as_it_is(
+    tmp_path: Path,
+) -> None:
+    ws = Workspace(tmp_path)
+    admits = ("core-lib<2,>=1.0",)
+    published = {
+        "svc-a": Published("svc-a", "2.0.0", ("core-lib<1.1,>=1.0",)),
+        "svc-b": Published("svc-b", "2.0.9", admits),  # main declares 2.1.0
+    }
+    got = rows(engine(ws, FakeTools(), published=published).preview(ws.manifest()))
+    behind = got["svc-b"]
+    assert behind["action"] == "release-only" and not behind["bump"]
+    assert behind["new_version"] == "2.1.0" and behind["published"] == "2.0.9"
+    assert any("2.1.0" in p and "2.0.9" in p for p in behind["problems"])
+
+
+def test_a_connector_the_index_never_served_is_released_as_it_is(
+    tmp_path: Path,
+) -> None:
+    ws = Workspace(tmp_path)
+    published = {"svc-a": Published("svc-a", "2.0.0", ("core-lib<1.1,>=1.0",))}
+    got = rows(engine(ws, FakeTools(), published=published).preview(ws.manifest()))
+    fresh = got["svc-b"]
+    assert fresh["action"] == "release-only" and not fresh["bump"]
+    assert fresh["new_version"] == "2.1.0" and fresh["published"] is None
+
+
+def test_a_stale_requirements_file_is_never_edited(tmp_path: Path) -> None:
+    ws = Workspace(tmp_path)
+    ws.add(
+        "req-app",
+        {
+            "pyproject.toml": pyproject("req-app", "1.0.0", ["core-lib>=1.0,<2"]),
+            "requirements.txt": "core-lib>=1.0,<1.1\n",
+        },
+        "1.0.0",
+    )
+    got = rows(engine(ws, FakeTools()).preview(ws.manifest()))["req-app"]
+    assert got["action"] != "range" and not got["references"], got
+
+
+def test_the_own_version_relock_is_declared_per_ecosystem(tmp_path: Path) -> None:
+    path = tmp_path / "propagation.yml"
+    path.write_text(
+        "relock_self: {rust: [cargo, update, --offline]}\n", encoding="utf-8"
+    )
+    cfg = load_propagation_config(path)
+    assert cfg.relock_self["rust"] == ("cargo", "update", "--offline")
+    assert cfg.relock_self["python"] == ("uv", "lock")  # the default stays
+
+
+# ------------------------------------------- R020 and R021: release, image, cascade
+PUBLISH = CommandSpec(("publish-it", "{name}", "{new_version}"))
+IMAGE = CommandSpec(("image-it", "{name}", "{commit}"))
+
+
+def test_the_cascade_runs_every_level_in_one_run_and_binds_receipts(
+    ws: Workspace,
+) -> None:
+    tools = FakeTools()
+    got = rows(
+        engine(ws, tools, push=True, publish=PUBLISH, image=IMAGE).apply(ws.manifest())
+    )
+    for name in ("svc-a", "svc-c", "svc-d", "svc-e"):
+        rec = got[name]
+        assert rec["state"] == "imaged", (name, rec)
+    published = [n for kind, n in tools.order if kind == "publish"]
+    assert published == ["svc-a", "svc-c", "svc-d", "svc-e"]
+    imaged = [n for kind, n in tools.order if kind == "image"]
+    assert imaged.index("svc-a") < imaged.index("svc-c") < imaged.index("svc-e")
+    ledger = Ledger(ws.tmp / "ledger.jsonl").rows("core-lib", "1.2.0")
+    for name in ("svc-a", "svc-e"):
+        rec = ledger[name]
+        assert rec["release_receipt"]["commit"] == rec["commit"]
+        assert rec["image_receipt"]["commit"] == rec["commit"]
+        assert rec["image_receipt"]["digest"].startswith("sha256:")
+    assert "svc-a==2.0.1" in ws.origin_file("svc-c", "pyproject.toml").replace(" ", "")
+
+
+def test_a_lock_only_row_is_imaged_but_never_released(ws: Workspace) -> None:
+    tools = FakeTools()
+    got = rows(
+        engine(ws, tools, push=True, publish=PUBLISH, image=IMAGE).apply(ws.manifest())
+    )
+    assert got["svc-b"]["state"] == "imaged"
+    assert (
+        "release_receipt"
+        not in Ledger(ws.tmp / "ledger.jsonl").rows("core-lib", "1.2.0")["svc-b"]
+    )
+    assert ("publish", "svc-b") not in tools.order
+
+
+def test_a_version_the_index_does_not_serve_stops_the_rows_behind_it(
+    ws: Workspace,
+) -> None:
+    tools = FakeTools()
+    behind = {"svc-a": Published("svc-a", "2.0.0", ("core-lib<1.1,>=1.0",))}
+    eng = engine(ws, tools, push=True, image=IMAGE, published=behind)  # hosted push
+    got = rows(eng.apply(ws.manifest()))
+    assert (
+        got["svc-a"]["state"] == "pushed"
+        and "does not serve" in got["svc-a"]["awaiting"]
+    )
+    assert got["svc-c"]["state"] == "waiting"
+    assert "svc-a" not in tools.imaged
+    tools.served["svc-a"] = "2.0.1"  # the pipeline published it
+    again = rows(eng.apply(ws.manifest()))
+    assert again["svc-a"]["state"] == "imaged"
+    assert again["svc-c"]["state"] in {"pushed", "imaged"}
+
+
+def test_a_declared_release_reports_a_digest_or_the_step_fails(ws: Workspace) -> None:
+    from repository_manager.rollout_graph import RepoTree  # noqa: F401 - fixture parity
+
+    tools = FakeTools()
+    release = CommandSpec(("release-it", "{name}", "{new_version}"))
+    ws2 = ws
+    for repo in ("svc-a",):
+        git(ws2.path(repo), "rm", "-q", "--", ".github/workflows/ci.yml")
+        git(ws2.path(repo), "commit", "-q", "-m", "no hosted pipeline")
+        git(ws2.path(repo), "push", "-q", "origin", "main")
+    got = rows(engine(ws, tools, push=True, release=release).apply(ws.manifest()))
+    rec = Ledger(ws.tmp / "ledger.jsonl").rows("core-lib", "1.2.0")["svc-a"]
+    assert got["svc-a"]["state"] == "released"
+    assert rec["release_receipt"]["digest"].startswith("sha256:")
+    assert rec["release_receipt"]["commit"] == rec["commit"]
+
+
+def test_each_step_runs_alone_and_answers_with_a_typed_receipt(ws: Workspace) -> None:
+    from repository_manager.rollout_ops import StepRequest
+
+    tools = FakeTools()
+    eng = engine(ws, tools, push=True, publish=PUBLISH, image=IMAGE)
+    manifest = ws.manifest()
+    request = lambda step: StepRequest(step, "core-lib", "1.2.0", "svc-a")  # noqa: E731
+    committed = eng.run_step(request("commit"), manifest)
+    assert committed.state == "committed" and committed.commit
+    with pytest.raises(ValueError, match="cannot run from state committed"):
+        eng.run_step(request("push"), manifest)
+    validated = eng.run_step(request("validate"), manifest)
+    assert validated.state == "validated" and validated.commit == committed.commit
+    assert validated.exit == 0 and validated.command_sha256
+    assert eng.run_step(request("publish"), manifest).state == "published"
+    assert eng.run_step(request("push"), manifest).state == "pushed"
+    released = eng.run_step(request("release"), manifest)
+    assert released.state == "released" and released.digest
+    image = eng.run_step(request("image"), manifest)
+    assert image.state == "imaged" and image.digest and image.commit == committed.commit
+    assert image.to_dict()["step"] == "image"
+    with pytest.raises(ValueError, match="unknown step"):
+        StepRequest("deploy", "core-lib", "1.2.0", "svc-a")
+
+
+def test_the_planner_reads_cargo_exact_pre_releases_npm_aliases_and_versionless_manifests(
+    tmp_path: Path,
+) -> None:
+    from repository_manager.development.workspace_metadata import read_project_metadata
+
+    rust = tmp_path / "rust"
+    rust.mkdir()
+    (rust / "Cargo.toml").write_text(
+        '[package]\nname = "eng"\nversion = "3.3.5"\n\n[dependencies]\n'
+        'raft = "=0.10.0-alpha.26"\nserde = "1"\n',
+        encoding="utf-8",
+    )
+    record = read_project_metadata("arbora/eng", rust)
+    deps = {
+        d.target.name: d.floor.value for d in record.packages[0].dependencies if d.floor
+    }
+    assert deps["raft"] == "==0.10.0-alpha.26"
+
+    node = tmp_path / "node"
+    node.mkdir()
+    (node / "package.json").write_text(
+        json.dumps(
+            {
+                "name": "runtime",
+                "private": True,
+                "dependencies": {"physics": "npm:@scope/jolt@1.0.0"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    record = read_project_metadata("arbora/rt", node, fallback_version="0.1.2")
+    pkg = record.packages[0]
+    assert pkg.version.value == "0.1.2"
+    assert [d.target.name for d in pkg.dependencies] == ["@scope/jolt"]

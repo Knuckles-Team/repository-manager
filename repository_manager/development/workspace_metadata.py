@@ -19,7 +19,7 @@ import os
 import re
 import stat
 import tomllib
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -518,8 +518,27 @@ def _python_lower_bound(text: str) -> str:
     return bounds[0] if bounds else ""
 
 
+_CARGO_EXACT = re.compile(r"^=\s*(?!=)")
+
+
+def _cargo_exact(text: str) -> str:
+    """Cargo spells an exact requirement ``=1.2.3``."""
+
+    return _CARGO_EXACT.sub("==", text)
+
+
+def _unchanged(text: str) -> str:
+    return text
+
+
+_FLOOR_TEXT: dict[Ecosystem | None, Callable[[str], str]] = {
+    Ecosystem.PYTHON: _python_lower_bound,
+    Ecosystem.RUST: _cargo_exact,
+}
+
+
 def _floor_text(text: str, ecosystem: Ecosystem | None) -> str:
-    return _python_lower_bound(text) if ecosystem == Ecosystem.PYTHON else text
+    return _FLOOR_TEXT.get(ecosystem, _unchanged)(text)
 
 
 def _parse_floor(
@@ -600,6 +619,16 @@ def _split_node_package_and_range(requirement: str, text: str) -> tuple[str, str
     return requirement, ""
 
 
+def _unalias(package_name: str, range_value: str) -> tuple[str, str]:
+    """``"local": "npm:@scope/real@1.0.0"`` depends on the package it names."""
+
+    if not range_value.startswith("npm:"):
+        return package_name, range_value
+    target = range_value.removeprefix("npm:")
+    name, _, version = target.rpartition("@")
+    return (target, "") if not name or name.endswith("/") else (name, version)
+
+
 def _parse_node_requirement(
     value: object,
     source: str,
@@ -615,10 +644,11 @@ def _parse_node_requirement(
         package_name, range_value = _split_node_package_and_range(requirement, text)
     else:
         range_value = requirement
+    package_name, range_value = _unalias(package_name, range_value)
     if not _NODE_NAME.fullmatch(package_name):
         raise MetadataError(f"unsupported Node package name: {package_name!r}")
     if range_value.startswith(
-        ("workspace:", "file:", "link:", "git:", "git+", "npm:", "http:", "https:")
+        ("workspace:", "file:", "link:", "git:", "git+", "http:", "https:")
     ):
         raise MetadataError(
             f"non-versioned Node dependency requires an overlay: {text!r}"
@@ -871,16 +901,32 @@ def read_rust_metadata(
     )
 
 
+def _node_version(document: Mapping[str, object], fallback: str | None) -> object:
+    """A private manifest with no version takes the release its repository's tag names."""
+
+    return document.get("version") or fallback
+
+
 def read_node_metadata(
-    repository_id: str, path: Path, *, limits: MetadataLimits | None = None
+    repository_id: str,
+    path: Path,
+    *,
+    limits: MetadataLimits | None = None,
+    fallback_version: str | None = None,
 ) -> ProjectRecord:
-    """Read one Node ``package.json`` without resolving or installing packages."""
+    """Read one Node ``package.json`` without resolving or installing packages.
+
+    A private manifest that declares no version takes ``fallback_version``, the
+    release its repository's own tag names.
+    """
 
     active = limits or MetadataLimits()
     repository_id = _canonical_project_id(repository_id)
     document = _load_json(Path(path), active)
     name = _require_string(document.get("name"), "Node package name", active)
-    version = _metadata_version(document.get("version"), "Node package version", active)
+    version = _metadata_version(
+        _node_version(document, fallback_version), "Node package version", active
+    )
     package_key = _metadata_package_key(repository_id, Ecosystem.NODE, name)
     dependencies: list[DependencySpec] = []
     for section in (
@@ -951,7 +997,11 @@ def read_project_metadata(
     if cargo.exists():
         records.append(read_rust_metadata(repository_id, cargo, limits=active))
     if node.exists():
-        records.append(read_node_metadata(repository_id, node, limits=active))
+        records.append(
+            read_node_metadata(
+                repository_id, node, limits=active, fallback_version=fallback_version
+            )
+        )
     if sum(len(record.packages) for record in records) > active.max_packages:
         raise MetadataError("project metadata package count exceeds the bound")
     return _merge_project_records(records, repository_id)

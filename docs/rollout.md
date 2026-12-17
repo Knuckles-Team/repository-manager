@@ -11,7 +11,10 @@ repository-manager rollout apply   scion-sdk 0.17.1      # commit + validate loc
 repository-manager rollout apply   scion-sdk 0.17.1 --push
 repository-manager rollout status  scion-sdk 0.17.1
 repository-manager rollout drift                         # every reference behind a release
+repository-manager rollout step scion-sdk 0.17.1 --step image --repo svc-a   # one step, typed receipt
 ```
+
+`--ecosystem rust|node` moves a Cargo or npm package instead of a Python one.
 
 The same operations are the MCP tools `rm_rollout_preview`, `rm_rollout_apply`,
 `rm_rollout_status` and `rm_rollout_drift`.
@@ -27,8 +30,12 @@ Archived repositories (the forge's flag) are left out. For each dependent:
 |--------|---------|
 | `range` | a range excludes the version (or `--raise-floor`): edit the range, relock, bump, changelog |
 | `lock-only` | every range admits it; only the lock is behind: relock, no new package version |
-| `release-only` | the source admits it but the published release does not: bump and release |
+| `release-only` | the source admits it but the published release does not, or main declares a version the index does not serve (or never served): release that version, bumping only when the index already has it |
 | `unaffected` | nothing to do |
+
+A requirements file is a second list of dependencies: it is never edited, the preparation
+step deletes it when nothing reads it, and `drift` still counts it. A bump that leaves a package
+at its old version fails the row.
 
 Ranges follow the compatibility contract: `>=<floor>,<<next breaking version>`. A
 package states its promise with `[tool.compat] breaking = "major"` or `"minor"` in
@@ -48,15 +55,33 @@ commands that vary by operator; the public repository names none of them.
 ```yaml
 executor: {command: [run-tests, "{worktree}"], timeout: 3600}
 prepare:  {command: [prepare-it, "{worktree}"], file: /path/prepare-it, sha256: <digest>}
-publish:  {command: [publish-it, "{worktree}", "{version}"]}
+publish:  {command: [publish-it, "{worktree}", "{new_version}"]}
+release:  {command: [release-it, "{worktree}", "{new_version}"]}   # must print a sha256: digest
+image:    {command: [image-it, "{worktree}", "{commit}"]}          # must print a sha256: digest
 relock:   {python: [uv, lock, --upgrade-package, "{package}", --refresh]}
+relock_self: {rust: [cargo, update, --workspace]}   # after the bump: the lock records the repository's own version
 jobs: 8
 ```
 
-Placeholders: `{repo}`, `{name}`, `{lane}`, `{worktree}`, `{package}`, `{version}`,
+Placeholders: `{new_version}` (the repository's own new version), `{digest}`, `{repo}`, `{name}`, `{lane}`, `{worktree}`, `{package}`, `{version}`,
 `{candidate}`, `{commit}`, `{branch}`. A `file` with `sha256` refuses a command that
 changed after review. With `publish` declared, the validated artifact is published
 before the push, so the pipeline's auto-tag finds the version served and does nothing.
+
+## Release, image and the next level
+
+After the push a row is released and imaged. Where the shared pipeline releases a
+push, or the artifact went out before it, the release is confirmed by the index
+serving the new version, and the receipt carries the digest the index serves.
+Otherwise the declared `release` command runs on the pushed commit. The `image`
+command builds the pushed commit; a row that only relocks is imaged and never
+released. Each receipt names the commit and the digest. A version the index does
+not serve yet leaves the row `pushed` and the rows behind it `waiting`; nothing
+polls, and the next run continues. With `--push`, a released level lets the next
+one start in the same run.
+
+`step` runs exactly one of commit, validate, publish, push, release and image for
+one repository and prints its receipt, so a job runner can drive the steps.
 
 ## Resume and drift
 
@@ -66,4 +91,5 @@ a published row never republished, and a row whose default branch moved is recom
 
 `drift` lists every reference behind the latest release on three surfaces: `main`,
 `published` (what the latest published release requires) and `deployed` (image tags).
-It exits non-zero while anything is listed and is empty after a completed propagation.
+It exits non-zero while anything is listed, or while the packaged seed manifest
+differs from the public projection of the canonical one, and is empty after a completed propagation.

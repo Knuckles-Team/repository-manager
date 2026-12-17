@@ -50,6 +50,12 @@ from repository_manager.rollout_graph import (
     sought_names,
 )
 from repository_manager.rollout_index import Published, fetch_published
+from repository_manager.rollout_ops import (
+    StepReceipt,
+    StepRequest,
+    digest_of,
+    receipt_from,
+)
 from repository_manager.rollout_refs import (
     admits,
     drift_of,
@@ -74,6 +80,8 @@ PLACEHOLDERS = frozenset(
         "candidate",
         "commit",
         "branch",
+        "new_version",
+        "digest",
     }
 )
 LOCK_FILES = {"python": "uv.lock", "rust": "Cargo.lock", "node": "package-lock.json"}
@@ -82,7 +90,30 @@ DEFAULT_RELOCK: dict[str, tuple[str, ...]] = {
     "rust": ("cargo", "update", "--package", "{package}"),
     "node": ("npm", "install", "--package-lock-only", "--ignore-scripts"),
 }
-PUSHED = {"pushed", "released", "imaged"}
+DEFAULT_RELOCK_SELF: dict[str, tuple[str, ...]] = {
+    "python": ("uv", "lock"),
+    "rust": ("cargo", "update", "--workspace"),
+    "node": ("npm", "install", "--package-lock-only", "--ignore-scripts"),
+}
+REPORTED = (
+    "state",
+    "commit",
+    "error",
+    "receipt",
+    "awaiting",
+    "action",
+    "new_version",
+)
+MAX_ROUNDS = 32
+FAILED = {
+    "failed",
+    "validation_failed",
+    "publish_failed",
+    "release_failed",
+    "image_failed",
+    "stale",
+}
+PUSHED = {"pushed", "released", "imaged", "release_failed", "image_failed"}
 ADOPTABLE = {
     "committed",
     "validated",
@@ -133,20 +164,6 @@ def subprocess_runner(
 
 
 # ------------------------------------------------------------------- version helpers
-def project_version(pyproject_text: str) -> str | None:
-    try:
-        return (tomllib.loads(pyproject_text).get("project") or {}).get("version")
-    except tomllib.TOMLDecodeError:
-        return None
-
-
-def project_name(pyproject_text: str) -> str | None:
-    try:
-        return (tomllib.loads(pyproject_text).get("project") or {}).get("name")
-    except tomllib.TOMLDecodeError:
-        return None
-
-
 def locked_version(lock_text: str, dependency: str) -> str | None:
     try:
         data = tomllib.loads(lock_text)
@@ -176,15 +193,23 @@ def docker_pins(repo: Path, current: str, new: str, package: str | None) -> None
             docker.write_text(new_text, encoding="utf-8")
 
 
+def _pyproject_version_edit(
+    repo: Path, current: str, new: str
+) -> list[tuple[str, str, str]]:
+    """A Cargo or npm repository has no ``pyproject.toml`` version line to move."""
+
+    if not (repo / "pyproject.toml").is_file():
+        return []
+    return [("pyproject.toml", f'version = "{current}"', f'version = "{new}"')]
+
+
 def bump_files(repo: Path, current: str, new: str, package: str | None) -> list[str]:
     """Patch-bump per the repository's bumpversion config plus Dockerfile pins.
 
     Returns warnings. ``pyproject.toml`` is always bumped.
     """
     warnings: list[str] = []
-    edits: list[tuple[str, str, str]] = [
-        ("pyproject.toml", f'version = "{current}"', f'version = "{new}"')
-    ]
+    edits = _pyproject_version_edit(repo, current, new)
     for cfg_name in (".bumpversion.cfg", "setup.cfg"):
         cfg_path = repo / cfg_name
         if not cfg_path.is_file():
@@ -209,8 +234,7 @@ def bump_files(repo: Path, current: str, new: str, package: str | None) -> list[
         edits.append(
             (cfg_name, f"current_version = {current}", f"current_version = {new}")
         )
-    pyproject = tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))
-    bmv = (pyproject.get("tool") or {}).get("bumpversion") or {}
+    bmv = (_pyproject(repo).get("tool") or {}).get("bumpversion") or {}
     for entry in bmv.get("files", []) or []:
         fname = entry.get("filename")
         if fname:
@@ -342,8 +366,13 @@ class PropagationConfig:
     executor: CommandSpec | None = None
     prepare: CommandSpec | None = None
     publish: CommandSpec | None = None
+    release: CommandSpec | None = None
+    image: CommandSpec | None = None
     relock: Mapping[str, tuple[str, ...]] = field(
         default_factory=lambda: dict(DEFAULT_RELOCK)
+    )
+    relock_self: Mapping[str, tuple[str, ...]] = field(
+        default_factory=lambda: dict(DEFAULT_RELOCK_SELF)
     )
     jobs: int = DEFAULT_JOBS
 
@@ -381,22 +410,57 @@ def load_propagation_config(path: Path | None = None) -> PropagationConfig:
     if not target.is_file():
         return PropagationConfig()
     data = yaml.safe_load(target.read_text(encoding="utf-8")) or {}
-    unknown = set(data) - {"executor", "prepare", "publish", "relock", "jobs"}
+    unknown = set(data) - {
+        "executor",
+        "prepare",
+        "publish",
+        "release",
+        "image",
+        "relock",
+        "relock_self",
+        "jobs",
+    }
     if unknown:
         raise ValueError(f"{target}: unknown keys {sorted(unknown)}")
-    relock = {
-        **DEFAULT_RELOCK,
-        **{
-            str(e): tuple(str(p) for p in a)
-            for e, a in (data.get("relock") or {}).items()
-        },
-    }
     declared = {
         key: _command(data[key], key) if key in data else None
-        for key in ("executor", "prepare", "publish")
+        for key in ("executor", "prepare", "publish", "release", "image")
     }
     return PropagationConfig(
-        relock=relock, jobs=int(data.get("jobs", DEFAULT_JOBS)), **declared
+        relock=_relock_map(data, "relock", DEFAULT_RELOCK),
+        relock_self=_relock_map(data, "relock_self", DEFAULT_RELOCK_SELF),
+        jobs=int(data.get("jobs", DEFAULT_JOBS)),
+        **declared,
+    )
+
+
+def _relock_map(
+    data: Mapping[str, Any], key: str, default: Mapping[str, tuple[str, ...]]
+) -> dict[str, tuple[str, ...]]:
+    """The defaults per ecosystem, replaced where ``propagation.yml`` declares a command."""
+
+    given = {
+        str(eco): tuple(str(p) for p in argv)
+        for eco, argv in (data.get(key) or {}).items()
+    }
+    return {**default, **given}
+
+
+def _planned_state(row: PlanRow) -> str:
+    if row.action == "unaffected":
+        return "unaffected"
+    return "planned" if row.ready else "waiting"
+
+
+def _with_package(argv: Sequence[str], package: str) -> list[str]:
+    return [part.format(package=package) for part in argv]
+
+
+def _releases(rec: dict[str, Any]) -> bool:
+    """A row that changed source has a new version to release; a relock does not."""
+
+    return rec.get("action") in {"range", "release-only"} and bool(
+        rec.get("new_version")
     )
 
 
@@ -457,8 +521,12 @@ def _has_bumpversion_config(wt: Path) -> bool:
         cp.read(setup, encoding="utf-8")
         if cp.has_section("bumpversion"):
             return True
-    data = tomllib.loads((wt / "pyproject.toml").read_text(encoding="utf-8"))
-    return bool((data.get("tool") or {}).get("bumpversion"))
+    return bool((_pyproject(wt).get("tool") or {}).get("bumpversion"))
+
+
+def _pyproject(repo: Path) -> dict[str, Any]:
+    path = repo / "pyproject.toml"
+    return tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
 def archived_identifiers(
@@ -547,8 +615,19 @@ class Rollout:
             only=self.cfg.only,
             local_publish=self.settings.publish is not None,
             published=published,
+            completed=self._completed(),
         )
         return rows, wg
+
+    def _completed(self) -> dict[str, str]:
+        """Repositories whose new version the index is confirmed to serve."""
+
+        rows = self.ledger.rows(self.cfg.package, self.cfg.version)
+        return {
+            r["identifier"]: r["new_version"]
+            for r in rows.values()
+            if r.get("state") in {"released", "imaged"} and r.get("new_version")
+        }
 
     def preview(self, manifest: dict[str, Any]) -> dict[str, Any]:
         """The plan, annotated with the ledger. Writes nothing (``fetch`` only moves refs)."""
@@ -581,18 +660,104 @@ class Rollout:
             list(ex.map(one, trees))
 
     def apply(self, manifest: dict[str, Any]) -> dict[str, Any]:
-        """Commit, validate and (with ``push``) push every ready dependent."""
+        """Commit, validate and (with ``push``) push, release and image every ready dependent.
 
-        rows, wg = self.plan(manifest)
-        self.fetch([wg.trees[r.repo] for r in rows if r.action != "unaffected"])
-        rows, wg = self.plan(manifest)  # re-read at the fetched refs
-        prior = self.ledger.rows(self.cfg.package, self.cfg.version)
-        todo = [r for r in rows if r.action != "unaffected" and r.ready]
-        results = self._run_rows(todo, wg, prior)
+        With ``push`` a released level lets the next one start in the same run:
+        the plan is read again once the releases are confirmed, until a round
+        changes no row. A version the index does not serve yet ends the run
+        for the rows behind it; the next run continues from the ledger.
+        """
+
+        rows, wg = self._fetched_plan(manifest)
+        failed: set[str] = set()  # a failure is reported, not retried in this run
+        for _ in range(MAX_ROUNDS):
+            before = self._states()
+            self._round(rows, wg, failed)
+            failed |= self._failed()
+            if not self.cfg.push or self._states() == before:
+                break
+            rows, wg = self._fetched_plan(manifest)
         return {
-            "rows": [self._report(r, results.get(r.repo)) for r in rows],
+            "rows": self._rows_report(rows),
             "unreadable": wg.unreadable,
             "index_errors": {**self.index_errors, **self.archived_errors},
+        }
+
+    def _failed(self) -> set[str]:
+        return {n for n, st in self._states().items() if st.split("|")[0] in FAILED}
+
+    def _fetched_plan(
+        self, manifest: dict[str, Any]
+    ) -> tuple[list[PlanRow], WorkspaceGraph]:
+        rows, wg = self.plan(manifest)
+        self.fetch([wg.trees[r.repo] for r in rows if r.action != "unaffected"])
+        return self.plan(manifest)  # read again at the fetched refs
+
+    def _states(self) -> dict[str, str]:
+        rows = self.ledger.rows(self.cfg.package, self.cfg.version)
+        return {
+            n: f"{r.get('state')}|{bool(r.get('awaiting'))}" for n, r in rows.items()
+        }
+
+    def _round(self, rows: list[PlanRow], wg: WorkspaceGraph, failed: set[str]) -> None:
+        ledger = self.ledger.rows(self.cfg.package, self.cfg.version)
+        prior = {n: r for n, r in ledger.items() if n not in failed}
+        todo = [
+            r
+            for r in rows
+            if r.action != "unaffected"
+            and r.ready
+            and r.name not in failed
+            and not self._finished(prior.get(r.name))
+        ]
+        todo += self._pending({r.name for r in todo}, prior, wg)
+        self._run_rows(todo, wg, prior)
+
+    def _pending(
+        self, named: set[str], prior: dict[str, Any], wg: WorkspaceGraph
+    ) -> list[PlanRow]:
+        """Rows pushed in an earlier round or run that still wait for a release or image."""
+
+        return [
+            PlanRow(rec["identifier"], 0, action=rec["action"])
+            for name, rec in prior.items()
+            if name not in named
+            and rec.get("state") in PUSHED
+            and not self._finished(rec)
+            and rec["identifier"] in wg.trees
+        ]
+
+    def _finished(self, rec: dict[str, Any] | None) -> bool:
+        """No step is left for this row: the last one it needs has a receipt."""
+
+        if rec is None:
+            return False
+        state = rec.get("state")
+        if state in {"imaged"}:
+            return True
+        if self.settings.image is not None:
+            return False
+        return state == "released" or (state == "pushed" and not _releases(rec))
+
+    def _rows_report(self, rows: list[PlanRow]) -> list[dict[str, Any]]:
+        prior = self.ledger.rows(self.cfg.package, self.cfg.version)
+        report = [self._report(r, prior.get(r.name)) for r in rows]
+        planned = {r.name for r in rows}
+        report += [
+            self._ledger_item(rec)
+            for n, rec in sorted(prior.items())
+            if n not in planned
+        ]
+        return report
+
+    @staticmethod
+    def _ledger_item(rec: dict[str, Any]) -> dict[str, Any]:
+        keys = ("repo", "action", "state", "commit", "new_version", "awaiting", "error")
+        return {
+            "name": rec["repo"],
+            "repo": rec["identifier"],
+            "level": None,
+            **{k: rec.get(k) for k in keys if k != "repo"},
         }
 
     def _run_rows(
@@ -612,15 +777,9 @@ class Rollout:
 
     def _report(self, row: PlanRow, rec: dict[str, Any] | None) -> dict[str, Any]:
         item = row.to_dict()
-        if row.action == "unaffected":
-            item["state"] = "unaffected"
-        elif rec is None:
-            item["state"] = "waiting" if not row.ready else "planned"
-        else:
-            item.update(
-                {k: rec.get(k) for k in ("state", "commit", "error", "receipt")}
-            )
-        return item
+        if rec is not None:
+            return item | {k: rec[k] for k in REPORTED if k in rec}
+        return item | {"state": _planned_state(row)}
 
     def _safe(
         self, row: PlanRow, tree: RepoTree, prior: dict[str, Any] | None
@@ -644,6 +803,8 @@ class Rollout:
             "repo": row.repo.rsplit("/", 1)[-1],
             "identifier": row.repo,
             "action": row.action,
+            "release_path": row.release,
+            "packages": row.packages,
             "branch": self.cfg.branch,
             "at": self.today(),
         }
@@ -653,11 +814,32 @@ class Rollout:
     ) -> dict[str, Any]:
         """Run the stages a row has not completed; each stage records its receipt."""
 
-        if prior and prior.get("state") in PUSHED | {"unreleased"}:
+        rec = self._adopted(prior, tree) or self.commit_stage(row, tree)
+        for states, wanted, stage in self._stages(row, tree):
+            if wanted and rec["state"] in states:
+                rec = stage(rec)
+        return (
+            self.finish(rec, tree) if self.cfg.push and rec["state"] in PUSHED else rec
+        )
+
+    def _adopted(
+        self, prior: dict[str, Any] | None, tree: RepoTree
+    ) -> dict[str, Any] | None:
+        """The earlier record this run continues from, if there is one to continue."""
+
+        if not prior:
+            return None
+        if prior.get("state") in PUSHED:
             return prior
-        rec = prior if prior and self._resumable(prior, tree) else None
-        rec = rec or self.commit_stage(row, tree)
-        stages = (
+        return prior if self._resumable(prior, tree) else None
+
+    def _stages(
+        self, row: PlanRow, tree: RepoTree
+    ) -> list[tuple[set[str], bool, Callable[[dict[str, Any]], dict[str, Any]]]]:
+        """The stages from a commit to a push: start states, whether it runs, the stage."""
+
+        push = self.cfg.push
+        return [
             (
                 {"committed", "validation_failed"},
                 True,
@@ -665,18 +847,88 @@ class Rollout:
             ),
             (
                 {"validated", "publish_failed"},
-                self.cfg.push,
+                push,
                 lambda r: self.publish_stage(r, row, tree),
             ),
-            (
-                {"validated", "published"},
-                self.cfg.push,
-                lambda r: self.push_stage(r, tree),
+            ({"validated", "published"}, push, lambda r: self.push_stage(r, tree)),
+        ]
+
+    def run_step(self, request: StepRequest, manifest: dict[str, Any]) -> StepReceipt:
+        """Run exactly one step of one repository and answer with its typed receipt.
+
+        The step runs the same stage function ``apply`` runs, and only from the
+        state that stage follows; any other state is refused, so a job runner
+        can call the steps one by one without skipping or repeating a receipt.
+        """
+
+        rows, wg = self.plan(manifest)
+        name = request.repo.rsplit("/", 1)[-1]
+        tree = next((t for t in wg.trees.values() if t.name == name), None)
+        if tree is None:
+            raise ValueError(f"{request.repo} is not in the workspace graph")
+        if request.step == "commit":
+            return receipt_from(request, self._commit_step(rows, tree))
+        rec = self.ledger.rows(self.cfg.package, self.cfg.version).get(name)
+        stage, allowed = self._stage_of(request.step, tree)
+        if rec is None or rec.get("state") not in allowed:
+            have = rec.get("state") if rec else "no record"
+            raise ValueError(f"{request.step} cannot run from state {have}")
+        return receipt_from(request, stage(rec))
+
+    def _commit_step(self, rows: list[PlanRow], tree: RepoTree) -> dict[str, Any]:
+        row = next((r for r in rows if r.name == tree.name), None)
+        if row is None or row.action == "unaffected" or not row.ready:
+            raise ValueError(f"{tree.identifier} has nothing ready to commit")
+        return self.commit_stage(row, tree)
+
+    def act(
+        self, action: str, manifest: dict[str, Any], step: str = "", repo: str = ""
+    ) -> dict[str, Any]:
+        """One of preview, apply, status or step, as one result mapping."""
+
+        if action == "step":
+            request = StepRequest(step, self.cfg.package, self.cfg.version, repo)
+            return {"receipt": self.run_step(request, manifest).to_dict(), "rows": []}
+        runs = {"preview": self.preview, "apply": self.apply}
+        return runs.get(action, lambda m: self.status())(manifest)
+
+    def _stage_of(
+        self, step: str, tree: RepoTree
+    ) -> tuple[Callable[[dict[str, Any]], dict[str, Any]], set[str]]:
+        stub = lambda rec: PlanRow(rec["identifier"], 0, action=rec["action"])  # noqa: E731
+        table: dict[
+            str, tuple[Callable[[dict[str, Any]], dict[str, Any]], set[str]]
+        ] = {
+            "validate": (
+                lambda r: self.validate_stage(r, tree),
+                {"committed", "validation_failed"},
             ),
+            "publish": (
+                lambda r: self.publish_stage(r, stub(r), tree),
+                {"validated", "publish_failed"},
+            ),
+            "push": (lambda r: self.push_stage(r, tree), {"validated", "published"}),
+            "release": (
+                lambda r: self.release_stage(r, tree),
+                {"pushed", "release_failed"},
+            ),
+            "image": (
+                lambda r: self.image_stage(r, tree),
+                {"pushed", "released", "image_failed"},
+            ),
+        }
+        return table[step]
+
+    def finish(self, rec: dict[str, Any], tree: RepoTree) -> dict[str, Any]:
+        """After the push: the release is confirmed, then the image is built."""
+
+        if rec["state"] in {"pushed", "release_failed"} and _releases(rec):
+            rec = self.release_stage(rec, tree)
+        ready = rec["state"] == "released" or (
+            rec["state"] in {"pushed", "image_failed"} and not _releases(rec)
         )
-        for states, wanted, stage in stages:
-            if wanted and rec["state"] in states:
-                rec = stage(rec)
+        if ready and self.settings.image is not None:
+            rec = self.image_stage(rec, tree)
         return rec
 
     def _resumable(self, rec: dict[str, Any], tree: RepoTree) -> bool:
@@ -723,15 +975,6 @@ class Rollout:
         return tip.stdout.strip() if same_base else None
 
     def commit_stage(self, row: PlanRow, tree: RepoTree) -> dict[str, Any]:
-        if row.action == "release-only" and not row.bump:
-            # main already carries a newer version than the index serves: nothing to commit.
-            rec = {
-                **self._base_record(row),
-                "state": "unreleased",
-                "new_version": row.new_version,
-            }
-            self.ledger.record(rec)
-            return rec
         base = tree.default_branch()
         wt = self._worktree(tree)
         self._drop_worktree(tree, wt, branch=False)
@@ -751,7 +994,7 @@ class Rollout:
         self._git(tree, "branch", "-D", self.cfg.branch)
         self._add_worktree(tree, wt, base, existing=False)
         try:
-            rec = self._commit_in(row, tree, wt, base)
+            rec = self._commit_record(row, tree, wt, base)
         except Exception:
             self._drop_worktree(tree, wt, branch=True)
             raise
@@ -770,6 +1013,13 @@ class Rollout:
         if res.returncode:
             raise RuntimeError("worktree add: " + res.output[-400:])
 
+    def _commit_record(
+        self, row: PlanRow, tree: RepoTree, wt: Path, base: str
+    ) -> dict[str, Any]:
+        if row.action == "release-only" and not row.bump:
+            return self._as_is(row, wt, base)
+        return self._commit_in(row, tree, wt, base)
+
     def _commit_in(
         self, row: PlanRow, tree: RepoTree, wt: Path, base: str
     ) -> dict[str, Any]:
@@ -778,12 +1028,7 @@ class Rollout:
         if sourced:
             self._prepare(row, tree, wt)
         self._relock(row, wt)
-        new_version: str | None = None
-        warnings: list[str] = []
-        if sourced:
-            new_version, warnings = self._bump(row, wt)
-            self._relock_plain(wt)
-            self._spec_status(wt)
+        new_version, warnings = self._source_change(row, wt) if sourced else (None, [])
         self._hooks(wt)
         sha = self._commit(row, tree, wt, new_version)
         return {
@@ -791,9 +1036,34 @@ class Rollout:
             "state": "committed",
             "base": base,
             "commit": sha,
+            "commit_receipt": {"commit": sha, "exit": 0, "at": self.today()},
             "new_version": new_version,
             "warnings": warnings,
             "edits": [{**r.to_dict(), "new_spec": s} for r, s in row.edits],
+        }
+
+    def _source_change(self, row: PlanRow, wt: Path) -> tuple[str, list[str]]:
+        """The repository's own bump, its lock and its spec status."""
+
+        new_version, warnings = self._bump(row, wt)
+        self._relock_plain(row, wt)
+        self._spec_status(wt)
+        return new_version, warnings
+
+    def _as_is(self, row: PlanRow, wt: Path, base: str) -> dict[str, Any]:
+        """Main already carries a version the index does not serve: release it, change nothing."""
+
+        sha = self.run(["git", "rev-parse", "HEAD"], cwd=wt).stdout.strip()
+        return {
+            **self._base_record(row),
+            "state": "committed",
+            "base": base,
+            "commit": sha,
+            "commit_receipt": {"commit": sha, "exit": 0, "at": self.today()},
+            "new_version": row.new_version,
+            "as_is": True,
+            "warnings": [],
+            "edits": [],
         }
 
     def _apply_edits(self, row: PlanRow, wt: Path) -> None:
@@ -864,24 +1134,51 @@ class Rollout:
             )
 
     def _bump(self, row: PlanRow, wt: Path) -> tuple[str, list[str]]:
-        text = (wt / "pyproject.toml").read_text(encoding="utf-8")
-        current = project_version(text)
+        current = row.version
         if not current:
-            raise RuntimeError("no static [project].version in pyproject.toml to bump")
+            raise RuntimeError("the repository declares no version to bump from")
         new = patch_bump(current)
-        warnings = bump_version(self.run, wt, current, new, project_name(text))
-        what = ", ".join(f"`{m.package}` {m.version}" for m in row.moves)
+        name = _pyproject(wt).get("project", {}).get("name")
+        warnings = bump_version(self.run, wt, current, new, name)
+        self._verify_bumped(wt, current, new)
+        what = ", ".join(dict.fromkeys(f"`{m.package}` {m.version}" for m in row.moves))
         add_changelog_entry(
             wt, new, f"Follow {what}; ranges and `uv.lock` updated.", self.today()
         )
         return new, warnings
 
-    def _relock_plain(self, wt: Path) -> None:
-        # The bump changed the package's own version: relock (no upgrade) so uv.lock records it.
-        if (wt / "uv.lock").is_file():
-            res = self.run(["uv", "lock"], cwd=wt, timeout=1200)
+    @staticmethod
+    def _verify_bumped(wt: Path, current: str, new: str) -> None:
+        """A bump that left a package at its old version would release a taken version."""
+
+        from repository_manager.development.workspace_metadata import (
+            read_project_metadata,
+        )
+
+        record = read_project_metadata("repo:bumped", wt, fallback_version="0.0.0")
+        if any(p.version.value == current for p in record.packages):
+            raise RuntimeError(
+                f"the bump to {new} left a package at {current}: "
+                "the declared version files do not match its manifest"
+            )
+
+    def _relock_plain(self, row: PlanRow, wt: Path) -> None:
+        """The bump changed the package's own version: relock so the lock records it."""
+
+        for argv in self._self_relocks(wt):
+            res = self.run(_with_package(argv, row.name), cwd=wt, timeout=1200)
             if res.returncode:
-                raise RuntimeError("uv lock (post-bump) failed: " + res.output[-400:])
+                raise RuntimeError("relock after the bump failed: " + res.output[-400:])
+
+    def _self_relocks(self, wt: Path) -> list[tuple[str, ...]]:
+        """The declared own-version relock of every lock file the repository has."""
+
+        declared = (self.settings.relock_self.get(eco) for eco in LOCK_FILES)
+        return [
+            argv
+            for argv, lock in zip(declared, LOCK_FILES.values(), strict=True)
+            if argv and (wt / lock).is_file()
+        ]
 
     def _spec_status(self, wt: Path) -> None:
         if (wt / "specs").is_dir():
@@ -960,7 +1257,7 @@ class Rollout:
         return self.run(["git", "rev-parse", "HEAD"], cwd=wt).stdout.strip()
 
     def _message(self, row: PlanRow, new_version: str | None) -> str:
-        moves = ", ".join(f"{m.package}>={m.version}" for m in row.moves)
+        moves = ", ".join(dict.fromkeys(f"{m.package}>={m.version}" for m in row.moves))
         if row.action == "release-only":
             subject = f"chore: release for {moves} ({new_version})"
             body = f"The source admits {moves} but the published release does not; bump to {new_version}."
@@ -993,14 +1290,7 @@ class Rollout:
         row = PlanRow(rec["identifier"], 0)
         argv = spec.render(**self._values(row, tree, wt, commit=rec["commit"]))
         res = self.run(argv, cwd=wt, timeout=spec.timeout)
-        receipt = {
-            "commit": rec["commit"],
-            "command_sha256": hashlib.sha256(json.dumps(argv).encode()).hexdigest(),
-            "exit": res.returncode,
-            "at": self.today(),
-        }
-        if res.returncode:
-            receipt["cause"] = res.output[-1500:]
+        receipt = self._receipt(argv, rec["commit"], res)
         out = {
             **rec,
             "state": "validated" if res.returncode == 0 else "validation_failed",
@@ -1027,25 +1317,59 @@ class Rollout:
             return rec
         if rec.get("receipt", {}).get("commit") != rec["commit"]:
             raise RuntimeError("no validation receipt bound to this commit")
+        return self._declared(
+            spec, rec, tree, "publish_receipt", ("published", "publish_failed")
+        )
+
+    def _declared(
+        self,
+        spec: CommandSpec,
+        rec: dict[str, Any],
+        tree: RepoTree,
+        key: str,
+        states: tuple[str, str],
+        *,
+        digest: bool = False,
+    ) -> dict[str, Any]:
+        """Run one declared command in the validated worktree; the receipt binds the commit."""
+
         wt = self._ensure_worktree(rec, tree)
         spec.verify_reviewed()
-        argv = spec.render(**self._values(row, tree, wt, commit=rec["commit"]))
+        row = PlanRow(rec["identifier"], 0)
+        values = self._values(
+            row,
+            tree,
+            wt,
+            commit=rec["commit"],
+            new_version=str(rec.get("new_version") or ""),
+            digest=str((rec.get("release_receipt") or {}).get("digest") or ""),
+        )
+        argv = spec.render(**values)
         res = self.run(argv, cwd=wt, timeout=spec.timeout)
-        receipt = {
-            "commit": rec["commit"],
-            "command_sha256": hashlib.sha256(json.dumps(argv).encode()).hexdigest(),
+        receipt = self._receipt(argv, rec["commit"], res)
+        if digest:
+            receipt["digest"] = digest_of(res.stdout)
+        failed = res.returncode != 0 or (digest and not receipt["digest"])
+        if failed and not res.returncode:
+            receipt["cause"] = "the command reported no sha256 digest"
+        out = {**rec, "state": states[int(failed)], key: receipt}
+        self.ledger.record(out)
+        return out
+
+    def _receipt(
+        self, argv: Sequence[str], commit: str, res: Completed
+    ) -> dict[str, Any]:
+        receipt: dict[str, Any] = {
+            "commit": commit,
+            "command_sha256": hashlib.sha256(
+                json.dumps(list(argv)).encode()
+            ).hexdigest(),
             "exit": res.returncode,
             "at": self.today(),
         }
         if res.returncode:
             receipt["cause"] = res.output[-1500:]
-        out = {
-            **rec,
-            "state": "published" if res.returncode == 0 else "publish_failed",
-            "publish_receipt": receipt,
-        }
-        self.ledger.record(out)
-        return out
+        return receipt
 
     # ------------------------------------------------------------- push stage
     def push_stage(self, rec: dict[str, Any], tree: RepoTree) -> dict[str, Any]:
@@ -1076,10 +1400,77 @@ class Rollout:
         )
         if res.returncode:
             raise RuntimeError("push failed: " + res.output[-400:])
-        out = {**rec, "state": "pushed", "pushed_at": self.today()}
+        out = {
+            **rec,
+            "state": "pushed",
+            "pushed_at": self.today(),
+            "push_receipt": {"commit": rec["commit"], "exit": 0, "at": self.today()},
+        }
         self.ledger.record(out)
         self._drop_worktree(tree, wt, branch=False)
         return out
+
+    # ------------------------------------------------------------ release stage
+    def release_stage(self, rec: dict[str, Any], tree: RepoTree) -> dict[str, Any]:
+        """Confirm the version is out: the index serves it, bound to the commit.
+
+        Where the shared pipeline releases a push, or the artifact went out
+        before the push, the step only asks the index. Where neither does and
+        a ``release`` command is declared, that command releases the pushed
+        commit and reports the artifact digest. A version the index does not
+        serve yet leaves the row as pushed for the next run: nothing polls.
+        """
+
+        spec = self.settings.release
+        hosted = rec.get("release_path") == "hosted-on-push" or rec.get(
+            "publish_receipt"
+        )
+        if spec is not None and not hosted:
+            return self._declared(
+                spec,
+                rec,
+                tree,
+                "release_receipt",
+                ("released", "release_failed"),
+                digest=True,
+            )
+        served = self._served(rec)
+        if served is None:
+            out = {
+                **rec,
+                "awaiting": f"the index does not serve {rec['new_version']} yet",
+            }
+            self.ledger.record(out)
+            return out
+        receipt = {
+            "commit": rec["commit"],
+            "digest": served,
+            "exit": 0,
+            "at": self.today(),
+        }
+        out = {**rec, "state": "released", "release_receipt": receipt}
+        out.pop("awaiting", None)
+        self.ledger.record(out)
+        return out
+
+    def _served(self, rec: dict[str, Any]) -> str | None:
+        """The digest the index serves for the new version, or ``None`` when it does not."""
+
+        found, _ = self.index(list(rec.get("packages") or []))
+        for pub in found.values():
+            if pub.version == rec.get("new_version") and pub.digests:
+                return pub.digests[0]
+        return None
+
+    # ------------------------------------------------------------- image stage
+    def image_stage(self, rec: dict[str, Any], tree: RepoTree) -> dict[str, Any]:
+        """Build the image for the pushed commit through the declared command."""
+
+        spec = self.settings.image
+        assert spec is not None
+        return self._declared(
+            spec, rec, tree, "image_receipt", ("imaged", "image_failed"), digest=True
+        )
 
     # ----------------------------------------------------------------- status
     def status(self) -> dict[str, Any]:
@@ -1182,6 +1573,40 @@ def _count_by_surface(found: Sequence[Mapping[str, Any]]) -> dict[str, int]:
     return dict(sorted(counts.items()))
 
 
+def seed_differences(manifest: Mapping[str, Any], seed: Path) -> dict[str, Any]:
+    """How the packaged seed differs from the public projection of the canonical manifest.
+
+    Compared by repository identifier, so a seed that fell behind (a missing
+    repository, one that is gone) or carries a private entry is named instead
+    of drifting silently.
+    """
+
+    from repository_manager.workspace_manifest import (
+        _repository_entries,
+        project_portable_seed,
+    )
+
+    ours = {
+        e.identifier for e in _repository_entries(project_portable_seed(dict(manifest)))
+    }
+    theirs = {
+        e.identifier
+        for e in _repository_entries(load_manifest(seed) if seed.is_file() else {})
+    }
+    return {
+        "seed": str(seed.name),
+        "in_sync": ours == theirs,
+        "missing_in_seed": sorted(ours - theirs),
+        "extra_in_seed": sorted(theirs - ours),
+    }
+
+
+def _seed_report(
+    manifest: Mapping[str, Any], seed: Path | None
+) -> dict[str, Any] | None:
+    return seed_differences(manifest, seed) if seed else None
+
+
 def _drift_names(
     latest: Mapping[tuple[str, str], str],
     images: Mapping[str, str],
@@ -1201,6 +1626,7 @@ def drift_report(
         [Sequence[str]], tuple[dict[str, Published], dict[str, str]]
     ] = fetch_published,
     run: Runner = subprocess_runner,
+    seed: Path | None = None,
 ) -> dict[str, Any]:
     """References behind the latest release, on three surfaces.
 
@@ -1229,6 +1655,7 @@ def drift_report(
         "unreadable": wg.unreadable,
         "missing_checkouts": missing,
         "index_errors": {**index_errors, **archived_errors},
+        "seed": _seed_report(manifest, seed),
     }
 
 
@@ -1242,7 +1669,7 @@ def load_manifest(path: Path) -> dict[str, Any]:
     return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
 
 
-ROLLOUT_ACTIONS = ("preview", "apply", "status", "drift")
+ROLLOUT_ACTIONS = ("preview", "apply", "status", "drift", "step")
 
 
 def summarize(rows: list[dict[str, Any]]) -> dict[str, int]:
@@ -1260,6 +1687,12 @@ def _admit(action: str, version: str) -> None:
         )
     if action != "drift" and not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError(f"version must be MAJOR.MINOR.PATCH, got {version!r}")
+
+
+def _packaged_seed() -> Path:
+    from repository_manager.workspace_manifest import default_packaged_seed_path
+
+    return default_packaged_seed_path()
 
 
 def _default_manifest_path() -> Path:
@@ -1294,15 +1727,15 @@ def run_rollout_action(
             packages=[package] if package else [],
             index=index,
             run=runner,
+            seed=_packaged_seed(),
         )
         return {"action": action, **result}
     settings = load_propagation_config(config_path)
     options.setdefault("jobs", settings.jobs)
+    step, repo = options.pop("step", ""), options.pop("repo", "")
     cfg = RolloutConfig(package=normalize(package), version=version, **options)
     engine = Rollout(cfg, runner=runner, ledger=ledger, settings=settings, index=index)
-    result = {"preview": engine.preview, "apply": engine.apply}.get(
-        action, lambda m: engine.status()
-    )(manifest)
+    result = engine.act(action, manifest, step, repo)
     return {
         "action": action,
         "package": cfg.package,

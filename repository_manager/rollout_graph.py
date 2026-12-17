@@ -412,6 +412,11 @@ class PlanRow:
     release: str = "none"
     published: str | None = None
     bump: bool = True
+    packages: list[str] = field(default_factory=list)
+
+    @property
+    def name(self) -> str:
+        return self.repo.rsplit("/", 1)[-1]
 
     @property
     def ready(self) -> bool:
@@ -420,7 +425,7 @@ class PlanRow:
     def to_dict(self) -> dict[str, Any]:
         return {
             "repo": self.repo,
-            "name": self.repo.rsplit("/", 1)[-1],
+            "name": self.name,
             "level": self.level,
             "action": self.action,
             "ready": self.ready,
@@ -540,6 +545,16 @@ def _record(
             row.waits_for.append(move.source)
 
 
+def _plannable(ref: Reference, tree: RepoTree) -> bool:
+    """A reference of this repository that is not a requirements file.
+
+    A requirements file is a second list of dependencies: the preparation step
+    deletes it, the planner never edits it, and drift still counts it.
+    """
+
+    return ref.repo == tree.identifier and ref.kind != "requirements"
+
+
 def plan_repo(
     tree: RepoTree,
     level: int,
@@ -554,7 +569,7 @@ def plan_repo(
     seen: set[tuple[str, str, str, str, str | None]] = set()
     for ref in refs:
         move = moved.get((ref.ecosystem, ref.package))
-        if move is None or ref.repo != tree.identifier:
+        if move is None or not _plannable(ref, tree):
             continue
         ident = (ref.file, ref.kind, ref.package, ref.spec, ref.version)
         if ident in seen:  # one edit rewrites every identical occurrence in a file
@@ -567,10 +582,10 @@ def plan_repo(
 
 
 def _own_moves(
-    wg: WorkspaceGraph, repo: str, new_version: str
+    wg: WorkspaceGraph, repo: str, new_version: str, available: bool = False
 ) -> dict[tuple[str, str], Move]:
     return {
-        key: Move(key[1], key[0], new_version, repo, available=False)
+        key: Move(key[1], key[0], new_version, repo, available=available)
         for key in wg.packages_of(repo)
     }
 
@@ -604,6 +619,7 @@ def plan_propagation(
     only: Sequence[str] = (),
     local_publish: bool = False,
     published: Mapping[str, Any] | None = None,
+    completed: Mapping[str, str] | None = None,
 ) -> list[PlanRow]:
     """Dependents of ``package``, transitively, one row each, dependency-first.
 
@@ -611,7 +627,9 @@ def plan_propagation(
     are grouped, so it is changed once per propagation. A dependent that needs
     a source change becomes a moved package itself for the next level, at the
     version its own bump will produce; one that only relocks does not, so the
-    cascade stops where ranges already admit the new versions.
+    cascade stops where ranges already admit the new versions. A repository
+    that ``completed`` (its release is confirmed) moves its packages to the
+    released version as available, so the next level edits against it.
     """
 
     key = (ecosystem, normalize(package))
@@ -620,6 +638,7 @@ def plan_propagation(
         raise ValueError(f"{package} is not a package of any workspace repository")
     moved = {key: Move(key[1], ecosystem, version, owner, True, True)}
     breaking = {key[1]: breaking_policy(wg.trees.get(owner), version)}
+    published, completed = published or {}, completed or {}
     levels = dependents_by_level(wg, owner)
     names = _names_to_scan(wg, moved, [r for group in levels[1:] for r in group])
     rows: list[PlanRow] = []
@@ -629,12 +648,30 @@ def plan_propagation(
             row = plan_repo(
                 tree, level, scan_tree(tree, names), moved, breaking, raise_floor
             )
-            _mark_release_only(wg, row, moved[key], published or {})
-            _complete(wg, row, moved, breaking, tree, published or {})
+            _mark_release_only(wg, row, moved[key], published)
+            _complete(wg, row, moved, breaking, tree, published)
             row.release = release_path(tree, row, local_publish)
+            _register_released(wg, repo, completed.get(repo), moved, breaking, tree)
             rows.append(row)
     _wait_for_released_dependencies(wg, rows)
     return _only(rows, only)
+
+
+def _register_released(
+    wg: WorkspaceGraph,
+    repo: str,
+    version: str | None,
+    moved: dict[tuple[str, str], Move],
+    breaking: dict[str, str],
+    tree: RepoTree,
+) -> None:
+    """A repository whose release is confirmed moves its packages to that version."""
+
+    if version is None:
+        return
+    for key, move in _own_moves(wg, repo, version, available=True).items():
+        moved[key] = move
+        breaking[key[1]] = breaking_policy(tree, version)
 
 
 def _own_keys(wg: WorkspaceGraph, repo: str) -> list[str]:
@@ -676,13 +713,37 @@ def _mark_release_only(
             and spec is not None
             and not admits(spec, trigger.version, trigger.ecosystem)
         ):
-            row.action = "release-only"
-            row.published = pub.version
-            row.moves.append(trigger)
+            _release_only(row, trigger, pub.version)
             row.problems.append(
                 f"published {pub.version} requires {trigger.package}{spec}; main already admits it"
             )
             return
+    _mark_unpublished_main(wg, row, trigger, published)
+
+
+def _release_only(row: PlanRow, trigger: Move, served: str | None) -> None:
+    row.action = "release-only"
+    row.published = served
+    row.moves.append(trigger)
+
+
+def _mark_unpublished_main(
+    wg: WorkspaceGraph, row: PlanRow, trigger: Move, published: Mapping[str, Any]
+) -> None:
+    """Main declares a version the index does not serve (or never served at all)."""
+
+    own = [wg.versions.get(k) for k in _own_keys(wg, row.repo)]
+    main = next((v for v in own if v), None)
+    served = _served_version(wg, row.repo, published)
+    if (
+        main is None or not published
+    ):  # no version to release, or the index was not read
+        return
+    if served is None or parse_version(main) > parse_version(served):
+        _release_only(row, trigger, served)
+        row.problems.append(
+            f"main declares {main} but the index serves {served or 'nothing'}: release it"
+        )
 
 
 def _served_version(
@@ -692,6 +753,10 @@ def _served_version(
         (published[n].version for _, n in wg.packages_of(repo) if n in published),
         None,
     )
+
+
+def _python_names(wg: WorkspaceGraph, repo: str) -> list[str]:
+    return [n for e, n in wg.packages_of(repo) if e == PYTHON]
 
 
 def _decide_bump(row: PlanRow) -> None:
@@ -715,6 +780,7 @@ def _complete(
 ) -> None:
     """Predict the repository's own next version and register what it moves."""
 
+    row.packages = _python_names(wg, row.repo)
     declared = [wg.versions.get(k) for k in _own_keys(wg, row.repo)]
     row.version = next((v for v in declared if v), None)
     if row.action not in {"range", "release-only"}:
