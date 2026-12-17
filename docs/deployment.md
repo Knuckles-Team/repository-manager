@@ -126,6 +126,58 @@ required-vs-optional separation, is documented in
 [`.env.example`](https://github.com/Knuckles-Team/repository-manager/blob/main/.env.example).
 Copy it to `.env` and populate only what the operator use.
 
+### Optional settings
+
+Workspace and git operations:
+
+| Var | Default | Meaning |
+|---|---|---|
+| `REPOSITORY_MANAGER_WORKSPACE_ROOT` | _(unset)_ | Runtime-injected workspace root. Resolution order is `REPOSITORY_MANAGER_WORKSPACE`, then `WORKSPACE_PATH`, then this, then the current directory |
+| `WORKSPACE_YML` | `workspace.yml` | Workspace manifest filename |
+| `WORKSPACE_REPORTS` | _(unset)_ | Directory for generated reports, such as the VCS enumeration manifest |
+| `REPOSITORY_MANAGER_WORKTREE_ROOT` | _(unset)_ | Root directory for managed worktrees |
+| `REPOSITORY_MANAGER_DEFAULT_BRANCH` | `main` | Default branch name for git operations |
+| `REPOSITORY_MANAGER_THREADS` | `12` | Parallel threads for bulk git operations |
+| `REPOSITORY_MANAGER_CLONE_FILTER` | _(unset)_ | Partial-clone filter passed to `git clone`; only `blob:none` and `tree:0` are accepted, anything else is ignored |
+| `RM_GATE_BEFORE_PUSH` | `true` | Run the pre-commit gates (without the full pytest suite) before pushing; set `false` to bypass |
+| `RM_GATE_TIMEOUT_SECONDS` | per stage: `fast` 600, `heavy` 5400, `manual` 600 | Wall-clock ceiling in seconds for one pre-commit gate stage |
+
+Hosting-service credentials. Each has a legacy alias that is read when the primary is unset:
+
+| Var | Alias | Meaning |
+|---|---|---|
+| `GITLAB_URL` | `GITLAB_HOST` | GitLab base URL |
+| `GITLAB_TOKEN` | `GITLAB_PRIVATE_TOKEN` | GitLab access token |
+| `GITHUB_TOKEN` | `GH_TOKEN` | GitHub access token |
+
+Validation concurrency. The number of validation workers is the smaller of a CPU budget and a RAM budget:
+
+| Var | Default | Meaning |
+|---|---|---|
+| `RM_MAX_WORKERS` | _(auto)_ | Explicit worker count; skips the computation below |
+| `RM_CPU_FRACTION` | `0.20` | Fraction of logical cores to use |
+| `RM_RAM_FRACTION` | `0.20` | Fraction of host RAM to use |
+| `RM_WORKER_MEM_GB` | `1.5` | Assumed RAM per worker |
+| `RM_JOB_STALE_SECONDS` | `1800` | Seconds before an in-flight job is treated as stale and reaped |
+
+Dependency readiness and task ledger:
+
+| Var | Default | Meaning |
+|---|---|---|
+| `RM_DEPENDENCY_READINESS_OVERRIDE_REASON` | _(unset)_ | A non-empty reason bypasses a failing dependency-readiness check. The bypass is printed in a banner and appended to an audit log each time it fires |
+| `UV_INDEX_URL`, `UV_EXTRA_INDEX_URL`, `PIP_INDEX_URL`, `PIP_EXTRA_INDEX_URL` | _(unset)_ | Package indexes consulted by the artifact-availability check (extra-index values are space-separated) |
+| `RM_TASK_LEDGER_FLEET` | `unknown` | Caller identity recorded against a task-queue reservation |
+| `RM_TASK_LEDGER_SESSION` | _(empty)_ | Caller lane or session id recorded against a task-queue reservation |
+
+Lanes and identity:
+
+| Var | Default | Meaning |
+|---|---|---|
+| `AU_LANE_TEMP_ROOT` | `$HOME/.al` | Absolute path that replaces the per-lane temp root (pytest basetemp, `TMPDIR`, pre-commit store, cargo target directory). A blank or relative value is refused |
+| `MERISTEM_HOST_INVENTORY` | _(unset)_ | JSON document of host identities and capability roles for cross-host lane scoping; unset treats every host as unknown |
+| `COMMIT_IDENTITY_ALLOWLIST` | _(unset)_ | Path to the commit-identity allowlist JSON (`{"version": ..., "identities": [{"name": ..., "email": ...}]}`), shared with the pipelines commit gate and read by `repository-manager-governance history-identity` |
+| `CONNECTOR_CONFIG_DIR` | `~/.config/scion-sdk` | Directory searched for `inventory.yaml` when seeding remote-worker capacity |
+
 ## Docker Compose
 
 The repo ships [`docker/mcp.compose.yml`](https://github.com/Knuckles-Team/repository-manager/blob/main/docker/mcp.compose.yml).
