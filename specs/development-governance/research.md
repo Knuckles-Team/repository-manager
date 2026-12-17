@@ -70,3 +70,5 @@ Readiness notes for the workspace rows `RM-GOVERNANCE-R040` to `RM-GOVERNANCE-R0
 - R-9: The connector seam `repository-manager-checkout.md` names `repository`, `lease_id` and no fence token. Closed by: decided D-4
 - R-10: Arbora R995.1 routes every `workspace.*` call to the workspace host, so no row reaches `rm_workspace_vcs`. Closed by: decided D-5
 - R-11: Cited lines of `worktree.py`, `lane_registry.py`, `safe_commit.py` and `merge_queue.py` match the checkout. `PATH_ESCAPE` is absent from the manager code and is planned. Closed by: RM-GOVERNANCE-R040.1
+- R-12: The caller chain of R040.1 put arbora between the host and `rm_workspace_checkout`, and R040.2 named the host as its caller. The host calls `rm_workspace_checkout`, and arbora calls `rm_workspace_vcs` with the ids from the host tool `workspace_checkout_ref`. Closed by: RM-GOVERNANCE-R040.1 and RM-GOVERNANCE-R040.2
+- R-13: Reconcile check: the tool names `rm_workspace_checkout` and `rm_workspace_vcs`, their actions, `checkout_id` and `fence_token` match the connector contract and `ARBORA-OPS-R995.1`. Closed by: RM-GOVERNANCE-R040

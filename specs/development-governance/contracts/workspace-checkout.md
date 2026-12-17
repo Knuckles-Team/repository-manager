@@ -9,7 +9,7 @@ Provider: repository-manager RM-GOVERNANCE-R040.3
 Consumer: workspace-connector CONN-WORKSPACE-CONNECTOR-HOST-R001.2
 Consumer: arbora ARBORA-OPS-R995.1
 
-The workspace host never runs `git worktree` itself. Arbora serves the `workspace.vcs.*` operations and calls the tools below.
+The workspace host never runs `git worktree` itself. It calls `rm_workspace_checkout`. Arbora serves the `workspace.vcs.*` operations and calls `rm_workspace_vcs` through the fleet call path, with the ids that the host gives only to the door.
 
 ## Wire shape
 
@@ -23,7 +23,7 @@ The workspace host never runs `git worktree` itself. Arbora serves the `workspac
 | `rm_workspace_vcs` `commit` | `{checkout_id, fence_token, paths, message}` | `{commit, tree, gate_identity}` |
 | `rm_workspace_vcs` `branch`, `switch`, `push` | `{checkout_id, fence_token, name}` | the new branch, or the queue candidate id |
 
-`location` is one of `local`, `remote`, `container` and `cloud`. A tool serves only the location kind of its own setting. The fence token never reaches a page, a log or a trace; the answer to arbora is the only place it travels, and arbora keeps it server side. A retry of `allocate` with the same `idempotency_key` returns the same record.
+`location` is one of `local`, `remote`, `container` and `cloud`. A tool serves only the location kind of its own setting. The fence token never reaches a page, a log or a trace; the answer to the host and the host's reply to the door are the only places it travels, and arbora keeps it server side. A retry of `allocate` with the same `idempotency_key` returns the same record.
 
 ## Refusal codes
 
