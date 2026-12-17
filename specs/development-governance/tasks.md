@@ -40,3 +40,7 @@ One task per leaf row of `requirements.md`, producer first: the single authority
 - [ ] T044 [US1] RM-GOVERNANCE-R040.1 Allocate, lease and release a workspace checkout
 - [ ] T045 [US1] RM-GOVERNANCE-R040.2 Version control tools for a workspace checkout
 - [ ] T046 [US1] RM-GOVERNANCE-R040.3 Conflict state for the merge view
+- [ ] T047 [US1] RM-GOVERNANCE-R041.1 Write `lane_transition`, delete the two `_legal` tables and the second lane state enumeration
+- [ ] T048 [US1] RM-GOVERNANCE-R041.2 Write `require_live` and route every checkout write through it
+- [ ] T049 [US1] RM-GOVERNANCE-R041.3 Write `reservation_transition` and call it from both authorities
+- [ ] T050 [US1] RM-GOVERNANCE-R041.4 Write `finding_transition` and make `DurableJobView` a projection only
