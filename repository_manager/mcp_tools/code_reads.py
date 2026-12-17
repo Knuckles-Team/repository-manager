@@ -13,7 +13,7 @@ local-only downgrade.
 Each tool names the source that answered (``engine`` or ``clone``) so a
 caller can see exactly which side served the read.
 
-Ingest side of the row: ``repository_ingest_repositories`` submits every
+Ingest side of the row: ``rm_git_enumerate`` submits every
 listed repository through ``SourceIngest`` -- ``kg_ingest.ingest_repositories``
 maps the enumeration refs to typed records and submits them through
 ``KnowledgeIngest.submit``, whose transport is the SDK's
@@ -237,7 +237,7 @@ def register_code_read_tools(
         return SourceClient(make_transport())
 
     @mcp.tool(tags={"code_reads"}, annotations=_READ)
-    async def repository_file(
+    async def rm_code_file(
         repository: str = Field(description="Registered repository identity."),
         ref: str = Field(description="Branch, tag or revision to read at."),
         path: str = Field(description="Repository-relative file path."),
@@ -261,7 +261,7 @@ def register_code_read_tools(
         }
 
     @mcp.tool(tags={"code_reads"}, annotations=_READ)
-    async def repository_tree(
+    async def rm_code_tree(
         repository: str = Field(description="Registered repository identity."),
         ref: str = Field(description="Branch, tag or revision to read at."),
         path: str = Field(description="Path prefix whose subtree to list."),
@@ -284,7 +284,7 @@ def register_code_read_tools(
         }
 
     @mcp.tool(tags={"code_reads"}, annotations=_READ)
-    async def repository_blame(
+    async def rm_code_blame(
         repository: str = Field(description="Registered repository identity."),
         ref: str = Field(description="Branch, tag or revision to blame at."),
         path: str = Field(description="Repository-relative file path."),
@@ -307,7 +307,7 @@ def register_code_read_tools(
         }
 
     @mcp.tool(tags={"code_reads"}, annotations=_READ)
-    async def repository_search(
+    async def rm_code_search(
         repository: str = Field(description="Registered repository identity."),
         query: str = Field(
             description="Case-insensitive substring matched against paths."

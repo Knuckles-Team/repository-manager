@@ -124,7 +124,7 @@ def test_tree_and_blame_read_from_the_engine() -> None:
     server = _server(engine, clone=None)
 
     tree = _call(
-        server, "repository_tree", {"repository": "demo", "ref": "main", "path": "pkg"}
+        server, "rm_code_tree", {"repository": "demo", "ref": "main", "path": "pkg"}
     )
     assert tree["status"] == "ok"
     assert tree["source"] == "engine"
@@ -134,7 +134,7 @@ def test_tree_and_blame_read_from_the_engine() -> None:
 
     blame = _call(
         server,
-        "repository_blame",
+        "rm_code_blame",
         {"repository": "demo", "ref": "main", "path": "pkg/a.py"},
     )
     assert blame["status"] == "ok"
@@ -160,7 +160,7 @@ def test_absent_repository_falls_back_to_the_clone(tmp_path: Path) -> None:
 
     file = _call(
         server,
-        "repository_file",
+        "rm_code_file",
         {"repository": "clone", "ref": "HEAD", "path": "a.txt"},
     )
     assert file["status"] == "ok"
@@ -168,7 +168,7 @@ def test_absent_repository_falls_back_to_the_clone(tmp_path: Path) -> None:
     assert base64.b64decode(file["content_base64"]) == b"hello\n"
 
     tree = _call(
-        server, "repository_tree", {"repository": "clone", "ref": "HEAD", "path": ""}
+        server, "rm_code_tree", {"repository": "clone", "ref": "HEAD", "path": ""}
     )
     assert tree["status"] == "ok"
     assert tree["source"] == "clone"
@@ -176,7 +176,7 @@ def test_absent_repository_falls_back_to_the_clone(tmp_path: Path) -> None:
 
     blame = _call(
         server,
-        "repository_blame",
+        "rm_code_blame",
         {"repository": "clone", "ref": "HEAD", "path": "a.txt"},
     )
     assert blame["status"] == "ok"
@@ -184,7 +184,7 @@ def test_absent_repository_falls_back_to_the_clone(tmp_path: Path) -> None:
     assert blame["lines"][0]["line"] == 1
 
     search = _call(
-        server, "repository_search", {"repository": "clone", "query": "a.txt"}
+        server, "rm_code_search", {"repository": "clone", "query": "a.txt"}
     )
     assert search["status"] == "ok"
     assert search["source"] == "clone"
@@ -209,7 +209,7 @@ def test_unreachable_engine_reports_failure_without_fallback(
 
     result = _call(
         server,
-        "repository_file",
+        "rm_code_file",
         {"repository": "clone", "ref": "HEAD", "path": "a.txt"},
     )
     assert result["status"] == "refused"

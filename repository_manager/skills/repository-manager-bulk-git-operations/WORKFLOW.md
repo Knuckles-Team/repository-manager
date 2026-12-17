@@ -85,8 +85,6 @@ rm_git_enumerate(command="github", projects="my-org,another-org")
   live server ever disagree.
 
 ## Related
-- `repository_ingest_repositories` — the Wire-First native ingestion tool that enumerates a VCS and pushes
-  the repos into the knowledge graph as typed `:GitRepository` nodes (the same ingestion `enumerate` triggers).
 - `repository-manager-worktree-orchestration` for isolated session branches.
 - `repository-manager-development-lifecycle` — the governed entrypoint; this skill is the
   lower-level bulk verb surface underneath it, for many-repo fan-out rather than one lane's

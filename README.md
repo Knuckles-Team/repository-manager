@@ -63,7 +63,6 @@ This table is auto-generated from the live server — do not edit by hand.
 
 | MCP Tool | Toggle Env Var | Description |
 |----------|----------------|-------------|
-| `repository_ingest_repositories` | `MISCTOOL` | Natively ingest git repositories into medulla as typed :GitRepository nodes. |
 | `rm_build_*` | `PROJECT_MANAGEMENTTOOL` | Content-addressed build broker for ANY repository (CONCEPT:RM-TASK-LEDGER). |
 | `rm_docs_readiness_*` | `PROJECT_MANAGEMENTTOOL` | Preview/apply/verify artifacts after per-repository readiness setup. |
 | `rm_gates_*` | `PROJECT_MANAGEMENTTOOL` | Run and inspect the two-tier (fast/heavy) pre-commit gate across repos. |
@@ -82,46 +81,21 @@ This table is auto-generated from the live server — do not edit by hand.
 
 | MCP Tool | Toggle Env Var | Description |
 |----------|----------------|-------------|
-| `repository_manager_add_project` | `GITTOOL` | Stage all changes (git add -A) for a single Git project. |
-| `repository_manager_add_projects` | `GITTOOL` | Stage all changes for multiple projects in parallel. |
-| `repository_manager_build_projects` | `GITTOOL` | Build projects serially so compilation cannot exhaust the workstation. |
-| `repository_manager_bulk_bump` | `GITTOOL` | Bumps the version for all projects in the workspace in parallel. |
-| `repository_manager_bump_version` | `GITTOOL` | Bump the version of the project using bump2version. |
-| `repository_manager_cleanup_artifacts` | `GITTOOL` | Removes test artifacts and temporary files from the specified directory. |
-| `repository_manager_clone_projects` | `GITTOOL` | Clone all specified Git projects in parallel using multiple threads. |
-| `repository_manager_clone_repository` | `GITTOOL` | Clone a single Git repository to a specific target path. |
-| `repository_manager_commit_code_project` | `GITTOOL` | Stage ALL changes (git add -A), optionally gate on pre-commit, then commit. |
-| `repository_manager_commit_code_projects` | `GITTOOL` | Concurrently stage + pre-commit + commit feature code across projects. |
-| `repository_manager_commit_project` | `GITTOOL` | Commit staged changes (git commit -m "{message}") for a single Git project. |
-| `repository_manager_commit_projects` | `GITTOOL` | Commit staged changes for multiple projects in parallel. |
-| `repository_manager_create_project` | `GITTOOL` | Create a new project directory and initialize it as a git repository. |
-| `repository_manager_discover_projects` | `GITTOOL` | Scan self.path for immediate subdirectories containing a .git folder. |
-| `repository_manager_generate_markdown_summary` | `GITTOOL` | Generates a beautiful markdown summary of bulk operation results. |
-| `repository_manager_generate_workspace_template` | `GITTOOL` | Generates a workspace.yml template at the specified path. |
-| `repository_manager_get_consolidated_skill_paths` | `GITTOOL` | Returns absolute paths to the 15 specific building and documentation skills. |
-| `repository_manager_get_project_map` | `GITTOOL` | Returns the mapping of repository URLs to their local project paths. |
-| `repository_manager_get_readme` | `GITTOOL` | Get the content and path of the README.md file in the specified path. |
-| `repository_manager_get_workspace_projects` | `GITTOOL` | Returns a list of project basenames (e.g. 'genius-agent') defined in the workspace. |
-| `repository_manager_git_action` | `GITTOOL` | Execute a Git command in the specified directory. |
-| `repository_manager_install_project` | `GITTOOL` | Install a Python project using pip install -e .[extra]. |
-| `repository_manager_install_projects` | `GITTOOL` | Bulk installs Python and Node projects in the workspace. |
-| `repository_manager_list_branches` | `GITTOOL` | Returns a dictionary mapping project basenames to their current active git branch. |
-| `repository_manager_load_projects_from_yaml` | `GITTOOL` | Loads repository URLs from a YAML workspace file using Pydantic models. |
+| `rm_projects_bulk_bump` | `GITTOOL` | Bumps the version for all projects in the workspace in parallel. |
+| `rm_projects_bump_version` | `GITTOOL` | Bump the version of the project using bump2version. |
+| `rm_projects_cleanup_artifacts` | `GITTOOL` | Removes test artifacts and temporary files from the specified directory. |
+| `rm_git_clone_repository` | `GITTOOL` | Clone a single Git repository to a specific target path. |
+| `rm_workspace_create_project` | `GITTOOL` | Create a new project directory and initialize it as a git repository. |
+| `rm_workspace_discover_projects` | `GITTOOL` | Scan self.path for immediate subdirectories containing a .git folder. |
+| `rm_projects_generate_markdown_summary` | `GITTOOL` | Generates a beautiful markdown summary of bulk operation results. |
+| `rm_workspace_get_consolidated_skill_paths` | `GITTOOL` | Returns absolute paths to the 15 specific building and documentation skills. |
+| `rm_workspace_get_project_map` | `GITTOOL` | Returns the mapping of repository URLs to their local project paths. |
+| `rm_workspace_get_readme` | `GITTOOL` | Get the content and path of the README.md file in the specified path. |
+| `rm_workspace_load_projects_from_yaml` | `GITTOOL` | Loads repository URLs from a YAML workspace file using Pydantic models. |
 | `rm_rollout` | `ROLLOUTTOOL` | Roll a dependency floor across the fleet: `plan`, `apply`, `status`, `release`. |
-| `repository_manager_pre_commit` | `GITTOOL` | Execute pre-commit commands in the specified path. |
-| `repository_manager_pre_commit_projects` | `GITTOOL` | Execute pre-commit commands for all projects in parallel. |
-| `repository_manager_pull_project` | `GITTOOL` | Pull updates for a single Git project and optionally checkout the default branch. |
-| `repository_manager_pull_projects` | `GITTOOL` | Pull updates for multiple projects in parallel. |
-| `repository_manager_push_project` | `GITTOOL` | Atomically publish a clean checkout's exact current branch and release tag. |
-| `repository_manager_push_projects` | `GITTOOL` | Push updates for multiple projects in parallel. |
-| `repository_manager_save_workspace_config` | `GITTOOL` | Saves the current or provided WorkspaceConfig to a YAML file. |
-| `repository_manager_set_threads` | `GITTOOL` | Set the number of threads for parallel processing. |
-| `repository_manager_setup_from_yaml` | `GITTOOL` | Sets up the workspace structure from a YAML file. |
-| `repository_manager_test_projects` | `GITTOOL` | Execute pytests for the specified projects in parallel. |
-| `repository_manager_update_dependency` | `GITTOOL` | Update a package's pinned version in a deps file (pyproject OR requirements). |
-| `repository_manager_validate_and_release` | `GITTOOL` | Validate projects in parallel, optionally triggering a release if successful. |
-| `repository_manager_validate_single_project` | `GITTOOL` | Validates a single repository by running its FAST-tier gates. |
-| `repository_manager_worktree_hygiene` | `GITTOOL` | Audit (and optionally prune) session worktrees as a release-flow step. |
+| `rm_workspace_set_threads` | `GITTOOL` | Set the number of threads for parallel processing. |
+| `rm_projects_test_projects` | `GITTOOL` | Execute pytests for the specified projects in parallel. |
+| `rm_projects_update_dependency` | `GITTOOL` | Update a package's pinned version in a deps file (pyproject OR requirements). |
 | `rm_worktree__add` | `PROJECT_MANAGEMENTTOOL` | Manage git worktrees for concurrent multi-session development (CONCEPT:RM-WORKTREE). |
 | `rm_worktree__audit` | `PROJECT_MANAGEMENTTOOL` | Manage git worktrees for concurrent multi-session development (CONCEPT:RM-WORKTREE). |
 | `rm_worktree__bulk_add` | `PROJECT_MANAGEMENTTOOL` | Manage git worktrees for concurrent multi-session development (CONCEPT:RM-WORKTREE). |

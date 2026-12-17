@@ -1,6 +1,6 @@
 """CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R002: the served index tool.
 
-Drives the real ``index_repository`` tool through a built MCP server against a
+Drives the real ``rm_repository_index`` tool through a built MCP server against a
 disposable fixture repository: the first run indexes every tracked file, a
 second run after two edits lists those two files only, and a third unchanged
 run returns no pages at all (SC-002). The result's ``index_page`` is also fed
@@ -70,7 +70,7 @@ def test_tool_returns_changed_files_only(tmp_path: Path) -> None:
     repo = _fixture_repo(tmp_path)
 
     first = _call(
-        "index_repository",
+        "rm_repository_index",
         {"repository": "fixture", "repo_path": str(repo)},
     )
     assert first["status"] == "ok"
@@ -80,7 +80,7 @@ def test_tool_returns_changed_files_only(tmp_path: Path) -> None:
     (repo / "b.py").write_text("def beta():\n    return 22\n")
 
     second = _call(
-        "index_repository",
+        "rm_repository_index",
         {
             "repository": "fixture",
             "repo_path": str(repo),
@@ -93,7 +93,7 @@ def test_tool_returns_changed_files_only(tmp_path: Path) -> None:
 
     # SC-002: an unchanged repository yields no pages at all.
     third = _call(
-        "index_repository",
+        "rm_repository_index",
         {
             "repository": "fixture",
             "repo_path": str(repo),
@@ -120,7 +120,7 @@ def test_tool_refuses_an_unsupported_language(tmp_path: Path) -> None:
     _git(["commit", "-q", "-m", "base"], repo)
 
     result = _call(
-        "index_repository",
+        "rm_repository_index",
         {"repository": "docs-only", "repo_path": str(repo)},
     )
     assert result["status"] == "refused"
@@ -131,7 +131,7 @@ def test_tool_refuses_an_invalid_type_mode(tmp_path: Path) -> None:
     repo = _fixture_repo(tmp_path)
 
     result = _call(
-        "index_repository",
+        "rm_repository_index",
         {
             "repository": "fixture",
             "repo_path": str(repo),
@@ -145,12 +145,12 @@ def test_tool_refuses_an_invalid_type_mode(tmp_path: Path) -> None:
 def test_tool_refuses_a_state_from_another_repository(tmp_path: Path) -> None:
     repo = _fixture_repo(tmp_path)
     first = _call(
-        "index_repository",
+        "rm_repository_index",
         {"repository": "fixture", "repo_path": str(repo)},
     )
 
     result = _call(
-        "index_repository",
+        "rm_repository_index",
         {
             "repository": "other",
             "repo_path": str(repo),

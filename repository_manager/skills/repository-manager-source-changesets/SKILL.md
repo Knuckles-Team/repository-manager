@@ -44,14 +44,14 @@ The same engine that holds changesets is filled and read through these tools:
 
 | Tool | Effect | Key parameters |
 |---|---|---|
-| `index_repository` | read + ledger, writes nothing to the engine | `repository`, `index_state`, `semantic_mode`, `repo_path` |
+| `rm_repository_index` | read + ledger, writes nothing to the engine | `repository`, `index_state`, `semantic_mode`, `repo_path` |
 | `rm_repository_hydrate` | write, hydrates one revision into the engine through the SDK snapshot transport | `repository_id`, `ref` |
-| `repository_file` | read | `repository`, `ref`, `path` |
-| `repository_tree` | read | `repository`, `ref`, `path` |
-| `repository_blame` | read | `repository`, `ref`, `path` |
-| `repository_search` | read, case-insensitive path search | `repository`, `query`, `ref` |
+| `rm_code_file` | read | `repository`, `ref`, `path` |
+| `rm_code_tree` | read | `repository`, `ref`, `path` |
+| `rm_code_blame` | read | `repository`, `ref`, `path` |
+| `rm_code_search` | read, case-insensitive path search | `repository`, `query`, `ref` |
 
-`index_repository` returns the changed-file pages against the connector's
+`rm_repository_index` returns the changed-file pages against the connector's
 digest ledger (carry its `index_state` into the next run); `rm_repository_hydrate`
 pages every file of one immutable revision into the engine and reports the
 receipt's `revision`, `batch_count` and `manifest_digest`. The four code-read

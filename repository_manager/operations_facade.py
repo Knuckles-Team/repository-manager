@@ -42,11 +42,17 @@ def _stub(name: str, method: Any) -> Any:
     return stub
 
 
-def operations_facade(cls: type, name: str = "GitOperations") -> type:
-    """A class with ``cls``'s public methods minus their private parameters."""
+def operations_facade(
+    cls: type, name: str = "GitOperations", *, include: frozenset[str] | None = None
+) -> type:
+    """A class with ``cls``'s public methods minus their private parameters.
+
+    ``include`` limits the view to the named methods.
+    """
     members = {
         method_name: _stub(method_name, method)
         for method_name, method in inspect.getmembers(cls, inspect.isfunction)
         if not method_name.startswith("_")
+        and (include is None or method_name in include)
     }
     return type(name, (), members)

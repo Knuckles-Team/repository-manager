@@ -5,7 +5,7 @@ Consumer: scion-sdk SCION-SOURCE-INGEST-R004.15
 
 ## Wire shape
 
-The SDK worker passes the previous index state to the tool `index_repository` through `McpToolSourceAdapter.extract`; the tool returns index pages for changed files only, in `syntax` or `typed` mode, plus the new state. The connector owns Git access; the SDK owns state, paging and receipts. The state type name is owned by the SDK row.
+The SDK worker passes the previous index state to the tool `rm_repository_index` through `McpToolSourceAdapter.extract`; the tool returns index pages for changed files only, in `syntax` or `typed` mode, plus the new state. The connector owns Git access; the SDK owns state, paging and receipts. The state type name is owned by the SDK row.
 
 ## Refusal codes
 

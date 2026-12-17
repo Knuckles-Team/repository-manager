@@ -4,7 +4,7 @@
 request document and drives
 :class:`~repository_manager.materialization.service.MaterializationService`
 through :func:`repository_manager.materialization.wiring.run_materialize` --
-the same core the ``rm_materialize`` MCP tool marshals onto, so neither
+the same core the ``rm_proposal_materialize`` MCP tool marshals onto, so neither
 surface holds logic the other can drift from.
 """
 

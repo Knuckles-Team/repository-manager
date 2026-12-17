@@ -22,45 +22,20 @@ EXPECTED_REGISTRY = (
     ("materialization", "MATERIALIZATIONTOOL"),
 )
 EXPECTED_TOOL_NAMES = (
-    "repository_manager_add_project",
-    "repository_manager_add_projects",
-    "repository_manager_build_projects",
-    "repository_manager_bulk_bump",
-    "repository_manager_bump_version",
-    "repository_manager_cleanup_artifacts",
-    "repository_manager_clone_projects",
-    "repository_manager_clone_repository",
-    "repository_manager_commit_code_project",
-    "repository_manager_commit_code_projects",
-    "repository_manager_commit_project",
-    "repository_manager_commit_projects",
-    "repository_manager_create_project",
-    "repository_manager_discover_projects",
-    "repository_manager_generate_markdown_summary",
-    "repository_manager_generate_workspace_template",
-    "repository_manager_get_consolidated_skill_paths",
-    "repository_manager_get_project_map",
-    "repository_manager_get_readme",
-    "repository_manager_get_workspace_projects",
-    "repository_manager_git_action",
-    "repository_manager_install_project",
-    "repository_manager_install_projects",
-    "repository_manager_list_branches",
-    "repository_manager_load_projects_from_yaml",
-    "repository_manager_pre_commit",
-    "repository_manager_pre_commit_projects",
-    "repository_manager_pull_project",
-    "repository_manager_pull_projects",
-    "repository_manager_push_project",
-    "repository_manager_push_projects",
-    "repository_manager_save_workspace_config",
-    "repository_manager_set_threads",
-    "repository_manager_setup_from_yaml",
-    "repository_manager_test_projects",
-    "repository_manager_update_dependency",
-    "repository_manager_validate_and_release",
-    "repository_manager_validate_single_project",
-    "repository_manager_worktree_hygiene",
+    "rm_git_clone_repository",
+    "rm_projects_bulk_bump",
+    "rm_projects_bump_version",
+    "rm_projects_cleanup_artifacts",
+    "rm_projects_generate_markdown_summary",
+    "rm_projects_test_projects",
+    "rm_projects_update_dependency",
+    "rm_workspace_create_project",
+    "rm_workspace_discover_projects",
+    "rm_workspace_get_consolidated_skill_paths",
+    "rm_workspace_get_project_map",
+    "rm_workspace_get_readme",
+    "rm_workspace_load_projects_from_yaml",
+    "rm_workspace_set_threads",
     "rm_git_clone",
     "rm_git_enumerate",
     "rm_git_pull",
@@ -72,7 +47,6 @@ EXPECTED_TOOL_NAMES = (
     "rm_git_status",
     "rm_git_cancel",
     "rm_git_raw",
-    "repository_ingest_repositories",
     "rm_lane_start",
     "rm_lane_doctor",
     "rm_lane_heal",
@@ -146,13 +120,13 @@ EXPECTED_TOOL_NAMES = (
     "rm_source_revert",
     "rm_source_import",
     "rm_source_wave_step",
-    "index_repository",
+    "rm_repository_index",
     "rm_repository_hydrate",
-    "repository_file",
-    "repository_tree",
-    "repository_blame",
-    "repository_search",
-    "rm_materialize",
+    "rm_code_file",
+    "rm_code_tree",
+    "rm_code_blame",
+    "rm_code_search",
+    "rm_proposal_materialize",
 )
 
 # SHA-256 of the ordered, normalized FastMCP catalog.  This covers names,
@@ -208,16 +182,16 @@ EXPECTED_TOOL_NAMES = (
 # Recomputed for the merge of the meristem rename with the connector content tools.
 # Recomputed for RM-SCM-R003.1: the eight rm_source_* tools, rm_source_import and rm_source_wave_step.
 # Recomputed for CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R002/R003/R004,
-# RM-IDENTITY-R009 and RM-MATERIALIZE-R001: index_repository,
-# rm_repository_hydrate, the four code-read tools (repository_file,
-# repository_tree, repository_blame, repository_search), rm_merge_queue's
-# pause/resume actions, and rm_materialize join the served catalog.
+# RM-IDENTITY-R009 and RM-MATERIALIZE-R001: rm_repository_index,
+# rm_repository_hydrate, the four code-read tools (rm_code_file,
+# rm_code_tree, rm_code_blame, rm_code_search), rm_merge_queue's
+# pause/resume actions, and rm_proposal_materialize join the served catalog.
 # Recomputed for the removal of the dead central-concept-authority surface:
 # the eight rm_concepts_* tools left the served catalog (the RMDD-16 concept
 # authority they consumed never existed); the development_surfaces domain
 # keeps serving rm_remote_workers_*.
 BASELINE_CATALOG_SHA256 = (
-    "6300bc4850c30cebe7dfea24f65800dd535051c20e04b129af19da6335b41229"
+    "6367a769a1638a21f566f068fb844c53047f5d3f0f3432d8556530449ebe3693"
 )
 
 

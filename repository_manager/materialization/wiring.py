@@ -1,7 +1,7 @@
 """Production wiring and the one request core for the materialization adapters.
 
 RM-MATERIALIZE-R001's two adapters -- the CLI verb ``run_materialize_cli`` and
-the MCP tool ``rm_materialize`` -- marshal their arguments into
+the MCP tool ``rm_proposal_materialize`` -- marshal their arguments into
 :func:`run_materialize` here and drive
 :class:`~repository_manager.materialization.service.MaterializationService`
 through :func:`build_service`, so neither adapter holds a composition that can

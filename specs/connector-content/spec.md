@@ -34,7 +34,7 @@ The user is the connector worker or the arbora fleet caller. The outcome is chan
 
 **Acceptance scenarios**
 
-1. **Given** a fixture repository with two edited files and a previous index state, **When** the worker calls `index_repository`, **Then** the page lists those two files only.
+1. **Given** a fixture repository with two edited files and a previous index state, **When** the worker calls `rm_repository_index`, **Then** the page lists those two files only.
 2. **Given** a registered repository and a resolvable ref, **When** a caller calls `rm_repository_hydrate`, **Then** the receipt names the revision, the batch count and the manifest digest.
 3. **Given** an unregistered repository or an unresolvable ref, **When** a caller calls `rm_repository_hydrate`, **Then** the tool refuses with `REPOSITORY_UNKNOWN` or `REF_UNRESOLVED` and writes nothing.
 

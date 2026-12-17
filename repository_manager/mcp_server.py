@@ -970,12 +970,47 @@ def _wait_for_jobs_and_run(
 # ---------------------------------------------------------------------------
 
 
+#: The ``Git`` methods served as direct operation tools, by ``rm_<group>``. Every
+#: other ``Git`` operation is served once, by the routed ``rm_git``,
+#: ``rm_projects``, ``rm_workspace`` and ``rm_worktree`` tools.
+OPERATION_TOOL_GROUPS: dict[str, frozenset[str]] = {
+    "rm_git": frozenset({"clone_repository"}),
+    "rm_projects": frozenset(
+        {
+            "bump_version",
+            "bulk_bump",
+            "test_projects",
+            "update_dependency",
+            "cleanup_artifacts",
+            "generate_markdown_summary",
+        }
+    ),
+    "rm_workspace": frozenset(
+        {
+            "create_project",
+            "set_threads",
+            "get_readme",
+            "get_consolidated_skill_paths",
+            "get_project_map",
+            "load_projects_from_yaml",
+            "discover_projects",
+        }
+    ),
+}
+
+
 def _register_surface(mcp: Any) -> list[str]:
     """Register the operation tools and one typed tool per routed action."""
     registered_tags = register_tool_surface(
         mcp,
-        client_cls=operations_facade(Git),
-        get_client=lambda: Git(),
+        verbose_targets=[
+            {
+                "client_cls": operations_facade(Git, include=methods),
+                "get_client": lambda: Git(),
+                "prefix": prefix,
+            }
+            for prefix, methods in OPERATION_TOOL_GROUPS.items()
+        ],
         service="repository-manager",
     )
     registered_tags += register_split_action_tools(mcp, list(MCP_TOOL_REGISTRY))

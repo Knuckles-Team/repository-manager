@@ -170,19 +170,6 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_ingest_repositories",
-                params=("vcs", "scopes", "max_repos"),
-                result=("ingested",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
                 tool="rm_workspace_list",
                 params=("yml_path",),
                 result=("projects",),
@@ -202,21 +189,8 @@ CONTRACTS = (
         description="Clone one repository or a set of workspace projects and read their status.",
         steps=(
             ToolStep(
-                tool="repository_manager_clone_repository",
+                tool="rm_git_clone_repository",
                 params=("url", "target_path"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_clone_projects",
-                params=("projects",),
                 result=("result",),
                 refusals=(
                     Refusal(
@@ -278,32 +252,6 @@ CONTRACTS = (
         description="Pull one project or a set of projects and read the outcome.",
         steps=(
             ToolStep(
-                tool="repository_manager_pull_project",
-                params=("path",),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_pull_projects",
-                params=("project_dirs",),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
                 tool="rm_git_pull",
                 params=(
                     "command",
@@ -338,77 +286,6 @@ CONTRACTS = (
                     "summary",
                 ),
                 result=("status", "jobs"),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-        ),
-    ),
-    ToolUseContract(
-        task="commit-and-push-project",
-        description="Run pre-commit, commit and push one project.",
-        steps=(
-            ToolStep(
-                tool="repository_manager_pre_commit",
-                params=("run", "autoupdate", "path"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_commit_project",
-                params=("message", "path"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_commit_code_project",
-                params=("message", "run_precommit", "path"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_push_project",
-                params=("path",),
-                result=("status",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_git_action",
-                params=("command", "path", "quiet", "env", "timeout", "raw_output"),
-                result=("result",),
                 refusals=(
                     Refusal(
                         "ACCESS_DENIED", "the credential lacks access to the operation"
@@ -578,58 +455,6 @@ CONTRACTS = (
                     ),
                 ),
             ),
-            ToolStep(
-                tool="repository_manager_pre_commit_projects",
-                params=("run", "autoupdate", "projects"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_commit_projects",
-                params=("message", "project_dirs"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_commit_code_projects",
-                params=("message", "run_precommit", "project_dirs"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_push_projects",
-                params=("project_dirs",),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
         ),
     ),
     ToolUseContract(
@@ -695,20 +520,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_manager_get_workspace_projects",
-                params=(),
-                result=("projects",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_get_project_map",
+                tool="rm_workspace_get_project_map",
                 params=(),
                 result=("map",),
                 refusals=(
@@ -721,7 +533,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_manager_discover_projects",
+                tool="rm_workspace_discover_projects",
                 params=(),
                 result=("result",),
                 refusals=(
@@ -734,20 +546,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_manager_list_branches",
-                params=(),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_get_readme",
+                tool="rm_workspace_get_readme",
                 params=("path",),
                 result=("result",),
                 refusals=(
@@ -760,7 +559,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_manager_get_consolidated_skill_paths",
+                tool="rm_workspace_get_consolidated_skill_paths",
                 params=(),
                 result=("result",),
                 refusals=(
@@ -831,20 +630,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_manager_generate_workspace_template",
-                params=("target_path", "use_default"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_load_projects_from_yaml",
+                tool="rm_workspace_load_projects_from_yaml",
                 params=("yaml_path",),
                 result=("result",),
                 refusals=(
@@ -857,33 +643,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_manager_setup_from_yaml",
-                params=("yaml_path", "install"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_save_workspace_config",
-                params=("yaml_path", "config"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_add_project",
+                tool="rm_workspace_create_project",
                 params=("path",),
                 result=("result",),
                 refusals=(
@@ -896,33 +656,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_manager_add_projects",
-                params=("project_dirs",),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_create_project",
-                params=("path",),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_set_threads",
+                tool="rm_workspace_set_threads",
                 params=("threads",),
                 result=("result",),
                 refusals=(
@@ -993,46 +727,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_manager_install_project",
-                params=("path", "extra"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_install_projects",
-                params=("extra", "threads", "report"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_build_projects",
-                params=("threads",),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_test_projects",
+                tool="rm_projects_test_projects",
                 params=("targets", "progress_phase", "progress_dict"),
                 result=("result",),
                 refusals=(
@@ -1045,33 +740,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_manager_validate_single_project",
-                params=("repo_path",),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_validate_and_release",
-                params=("threads",),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_generate_markdown_summary",
+                tool="rm_projects_generate_markdown_summary",
                 params=("operation", "results"),
                 result=("result",),
                 refusals=(
@@ -1084,7 +753,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_manager_cleanup_artifacts",
+                tool="rm_projects_cleanup_artifacts",
                 params=("target_dir",),
                 result=("result",),
                 refusals=(
@@ -1103,7 +772,7 @@ CONTRACTS = (
         description="Bump one project's version, bump the fleet, and update a dependency pin.",
         steps=(
             ToolStep(
-                tool="repository_manager_bump_version",
+                tool="rm_projects_bump_version",
                 params=("part", "allow_dirty", "path", "dry_run", "verbose", "force"),
                 result=("old_version", "new_version"),
                 refusals=(
@@ -1116,7 +785,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_manager_bulk_bump",
+                tool="rm_projects_bulk_bump",
                 params=("part", "dry_run", "exclude", "verbose"),
                 result=("results",),
                 refusals=(
@@ -1129,7 +798,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_manager_update_dependency",
+                tool="rm_projects_update_dependency",
                 params=("file_path", "package_name", "new_version", "dry_run"),
                 result=("result",),
                 refusals=(
@@ -1281,19 +950,6 @@ CONTRACTS = (
             ToolStep(
                 tool="rm_worktree_prune",
                 params=("repo", "prune_merged"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_worktree_hygiene",
-                params=("prune", "base", "stale_days"),
                 result=("result",),
                 refusals=(
                     Refusal(
@@ -1958,7 +1614,7 @@ CONTRACTS = (
         description="Index a repository's changed files against the previous index state.",
         steps=(
             ToolStep(
-                tool="index_repository",
+                tool="rm_repository_index",
                 params=(
                     "repository",
                     "index_state",
@@ -2022,7 +1678,7 @@ CONTRACTS = (
         description="Read files, trees, blame and paths from the engine; the registered clone answers only what the engine does not hold yet.",
         steps=(
             ToolStep(
-                tool="repository_file",
+                tool="rm_code_file",
                 params=("repository", "ref", "path"),
                 result=("content_base64", "digest"),
                 refusals=(
@@ -2037,7 +1693,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_tree",
+                tool="rm_code_tree",
                 params=("repository", "ref", "path"),
                 result=("entries",),
                 refusals=(
@@ -2052,7 +1708,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_blame",
+                tool="rm_code_blame",
                 params=("repository", "ref", "path"),
                 result=("lines",),
                 refusals=(
@@ -2067,7 +1723,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="repository_search",
+                tool="rm_code_search",
                 params=("repository", "query", "ref"),
                 result=("matches",),
                 refusals=(
@@ -2088,7 +1744,7 @@ CONTRACTS = (
         description="Materialize one approved change proposal into a queued git candidate.",
         steps=(
             ToolStep(
-                tool="rm_materialize",
+                tool="rm_proposal_materialize",
                 params=("proposal", "approval", "idempotency_key", "path"),
                 result=("state", "commit_sha", "queue_accepted"),
                 refusals=(
@@ -2134,7 +1790,6 @@ LINKS = (
         task="enumerate-and-ingest-repositories",
         tools=(
             "rm_git_enumerate",
-            "repository_ingest_repositories",
             "rm_workspace_list",
         ),
         prompts=(
@@ -2149,8 +1804,7 @@ LINKS = (
     SurfaceLink(
         task="clone-repositories",
         tools=(
-            "repository_manager_clone_repository",
-            "repository_manager_clone_projects",
+            "rm_git_clone_repository",
             "rm_git_clone",
             "rm_git_status",
         ),
@@ -2163,25 +1817,8 @@ LINKS = (
     SurfaceLink(
         task="sync-repositories",
         tools=(
-            "repository_manager_pull_project",
-            "repository_manager_pull_projects",
             "rm_git_pull",
             "rm_git_status",
-        ),
-        prompts=(
-            "repository-manager-operator",
-            "repository-manager-repository-maintainer",
-        ),
-        skills=("repository-manager-bulk-git-operations",),
-    ),
-    SurfaceLink(
-        task="commit-and-push-project",
-        tools=(
-            "repository_manager_pre_commit",
-            "repository_manager_commit_project",
-            "repository_manager_commit_code_project",
-            "repository_manager_push_project",
-            "repository_manager_git_action",
         ),
         prompts=(
             "repository-manager-operator",
@@ -2199,10 +1836,6 @@ LINKS = (
             "rm_git_push",
             "rm_git_status",
             "rm_git_cancel",
-            "repository_manager_pre_commit_projects",
-            "repository_manager_commit_projects",
-            "repository_manager_commit_code_projects",
-            "repository_manager_push_projects",
         ),
         prompts=(
             "repository-manager-operator",
@@ -2227,12 +1860,10 @@ LINKS = (
         tools=(
             "rm_workspace_list",
             "rm_workspace_list_branches",
-            "repository_manager_get_workspace_projects",
-            "repository_manager_get_project_map",
-            "repository_manager_discover_projects",
-            "repository_manager_list_branches",
-            "repository_manager_get_readme",
-            "repository_manager_get_consolidated_skill_paths",
+            "rm_workspace_get_project_map",
+            "rm_workspace_discover_projects",
+            "rm_workspace_get_readme",
+            "rm_workspace_get_consolidated_skill_paths",
         ),
         prompts=(
             "repository-manager-operator",
@@ -2248,14 +1879,9 @@ LINKS = (
             "rm_workspace_setup",
             "rm_workspace_save",
             "rm_workspace_fleet_evidence_check",
-            "repository_manager_generate_workspace_template",
-            "repository_manager_load_projects_from_yaml",
-            "repository_manager_setup_from_yaml",
-            "repository_manager_save_workspace_config",
-            "repository_manager_add_project",
-            "repository_manager_add_projects",
-            "repository_manager_create_project",
-            "repository_manager_set_threads",
+            "rm_workspace_load_projects_from_yaml",
+            "rm_workspace_create_project",
+            "rm_workspace_set_threads",
         ),
         prompts=(
             "repository-manager-operator",
@@ -2273,14 +1899,9 @@ LINKS = (
             "rm_projects_build",
             "rm_projects_validate",
             "rm_projects_validate_status",
-            "repository_manager_install_project",
-            "repository_manager_install_projects",
-            "repository_manager_build_projects",
-            "repository_manager_test_projects",
-            "repository_manager_validate_single_project",
-            "repository_manager_validate_and_release",
-            "repository_manager_generate_markdown_summary",
-            "repository_manager_cleanup_artifacts",
+            "rm_projects_test_projects",
+            "rm_projects_generate_markdown_summary",
+            "rm_projects_cleanup_artifacts",
         ),
         prompts=("repository-manager-operator", "repository-manager-release-engineer"),
         skills=(
@@ -2291,9 +1912,9 @@ LINKS = (
     SurfaceLink(
         task="bump-versions",
         tools=(
-            "repository_manager_bump_version",
-            "repository_manager_bulk_bump",
-            "repository_manager_update_dependency",
+            "rm_projects_bump_version",
+            "rm_projects_bulk_bump",
+            "rm_projects_update_dependency",
         ),
         prompts=("repository-manager-operator", "repository-manager-release-engineer"),
         skills=("repository-manager-workspace-release",),
@@ -2324,7 +1945,6 @@ LINKS = (
             "rm_worktree_remove",
             "rm_worktree_reset_branch",
             "rm_worktree_prune",
-            "repository_manager_worktree_hygiene",
         ),
         prompts=(
             "repository-manager-operator",
@@ -2456,7 +2076,7 @@ LINKS = (
     ),
     SurfaceLink(
         task="index-repository-content",
-        tools=("index_repository",),
+        tools=("rm_repository_index",),
         prompts=(
             "repository-manager-operator",
             "repository-manager-repository-maintainer",
@@ -2478,10 +2098,10 @@ LINKS = (
     SurfaceLink(
         task="read-code-from-the-graph",
         tools=(
-            "repository_file",
-            "repository_tree",
-            "repository_blame",
-            "repository_search",
+            "rm_code_file",
+            "rm_code_tree",
+            "rm_code_blame",
+            "rm_code_search",
         ),
         prompts=(
             "repository-manager-operator",
@@ -2491,7 +2111,7 @@ LINKS = (
     ),
     SurfaceLink(
         task="materialize-approved-proposal",
-        tools=("rm_materialize",),
+        tools=("rm_proposal_materialize",),
         prompts=(
             "repository-manager-operator",
             "repository-manager-repository-maintainer",
@@ -2505,7 +2125,7 @@ LOCATIONS = (
         name="workspace-projects",
         holds=("GitRepository", "Project"),
         instance="REPOSITORY_MANAGER_WORKSPACE",
-        read_tool="repository_manager_get_workspace_projects",
+        read_tool="rm_workspace_list",
         federation_key="fullPath",
     ),
     DataLocation(
@@ -2525,7 +2145,6 @@ ROLES = (
             "enumerate-and-ingest-repositories",
             "clone-repositories",
             "sync-repositories",
-            "commit-and-push-project",
             "bulk-commit-and-push",
             "refuse-raw-git",
             "inspect-workspace",
@@ -2552,3 +2171,25 @@ ROLES = (
         ),
     ),
 )
+
+
+# Effects of the hand-written and reflected tools the SDK cannot classify by name.
+EFFECTS = {
+    "rm_code_blame": "read",
+    "rm_code_file": "read",
+    "rm_code_search": "read",
+    "rm_code_tree": "read",
+    "rm_git_clone_repository": "write",
+    "rm_projects_bulk_bump": "write",
+    "rm_projects_bump_version": "write",
+    "rm_projects_cleanup_artifacts": "write",
+    "rm_projects_generate_markdown_summary": "read",
+    "rm_projects_test_projects": "write",
+    "rm_projects_update_dependency": "write",
+    "rm_proposal_materialize": "write",
+    "rm_repository_index": "read",
+    "rm_workspace_create_project": "write",
+    "rm_workspace_discover_projects": "read",
+    "rm_workspace_load_projects_from_yaml": "read",
+    "rm_workspace_set_threads": "write",
+}

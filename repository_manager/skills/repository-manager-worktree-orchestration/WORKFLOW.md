@@ -97,6 +97,6 @@ rm_worktree_reset_branch(repo="scion-sdk", branch="feat/my-change", into="main")
 - **Fleet-scale waves and audits** → `repository-manager-fleet-scale-operations`.
 - **The governed lifecycle entrypoint** → `repository-manager-development-lifecycle`. These are the
   raw worktree verbs underneath it; prefer the lifecycle skill for one unit of work.
-- Enumerating + KG-ingesting repositories (`repository_ingest_repositories`) → the native ingestion tool.
+- Enumerating + KG-ingesting repositories (`rm_git_enumerate`) → the native ingestion tool.
 - **Composed by:** the universal-skills `workspace-validator` workflow uses these audits to decide which
   worktrees are safe to prune vs. in-flight.

@@ -10,6 +10,8 @@ Proof level: served tests enter through the MCP server built by `create_mcp_serv
 - `tests/test_destructive_declaration.py::test_destructive_actions_are_declared_and_take_confirm`. The four destructive tools carry the destructive hint and a `confirm` argument, no `allow_` argument exists, read tools do not carry the hint, and the audit tool, which can prune, is not served as read-only. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005)*
 - `tests/test_ontology_extends_core.py::test_pack_declares_no_core_term`. The packaged Turtle redeclares no core class or property. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R006)*
 - `tests/test_connector_declaration.py::test_the_declaration_names_only_what_the_connector_serves`. Every tool and parameter the declaration names is served. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R007)*
+- `tests/test_tool_naming_scheme.py::test_every_served_tool_is_in_the_rm_scheme`. Every served tool starts with `rm_`, no `repository_manager_*` tool is served and the survivors are. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R011)*
+- `tests/test_tool_naming_scheme.py::test_no_prompt_or_contract_names_a_first_generation_tool`. No prompt or contract names a removed tool. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R011)*
 
 ## Planned
 

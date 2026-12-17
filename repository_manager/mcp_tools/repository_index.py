@@ -1,7 +1,7 @@
 """Served repository index tool with incremental state.
 
 CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R002: the connector serves
-``index_repository``, which accepts the previous ``RepositoryIndexState`` and
+``rm_repository_index``, which accepts the previous ``RepositoryIndexState`` and
 returns index pages for changed files only, in ``syntax`` or ``typed`` mode.
 The connector owns Git access; the SDK owns state, paging and receipts.
 
@@ -284,10 +284,10 @@ def register_repository_index_tools(
     *,
     context: McpToolContext | None = None,
 ) -> None:
-    """Register the ``index_repository`` tool (R002)."""
+    """Register the ``rm_repository_index`` tool (R002)."""
 
     @mcp.tool(tags={"repository_index"})
-    async def index_repository(
+    async def rm_repository_index(
         repository: str = Field(
             description=(
                 "Registered workspace repository: a name resolved through the "

@@ -1,6 +1,6 @@
 """Materialization MCP adapter (RM-MATERIALIZE-R001).
 
-``rm_materialize`` is the planned MCP tool of the row: it takes the approved
+``rm_proposal_materialize`` is the planned MCP tool of the row: it takes the approved
 ``ChangeProposal/v1`` and ``ApprovalProof/v1`` documents and drives
 :class:`~repository_manager.materialization.service.MaterializationService`
 through :func:`repository_manager.materialization.wiring.run_materialize` --
@@ -42,10 +42,10 @@ def register_materialization_tools(
     context: McpToolContext | None = None,
     service_factory: ServiceFactory | None = None,
 ) -> None:
-    """Register the ``rm_materialize`` tool (R001)."""
+    """Register the ``rm_proposal_materialize`` tool (R001)."""
 
     @mcp.tool(tags={"materialization"}, annotations=_WRITE)
-    async def rm_materialize(
+    async def rm_proposal_materialize(
         proposal: str = Field(
             description=(
                 "ChangeProposal/v1 contract JSON: the reviewer-approved, "
