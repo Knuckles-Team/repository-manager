@@ -6,10 +6,10 @@ Provider: repository-manager RM-GOVERNANCE-R040
 Provider: repository-manager RM-GOVERNANCE-R040.1
 Provider: repository-manager RM-GOVERNANCE-R040.2
 Provider: repository-manager RM-GOVERNANCE-R040.3
-Consumer: workspace-connector CONN-WORKSPACE-CONNECTOR-HOST-R001.2
+Consumer: repository-manager RM-WORKSPACE-HOST-R001.2
 Consumer: arbora ARBORA-OPS-R996.1
 
-The workspace host never runs `git worktree` itself. It calls `rm_workspace_checkout`. Arbora serves the `workspace.vcs.*` operations and calls `rm_workspace_vcs` through the fleet call path, with the ids that the host gives only to the door.
+The workspace host is the separate distribution `glebe-connector` of this repository (`packages/workspace-host/`, `RM-WORKSPACE-HOST`). It never runs `git worktree` itself and imports nothing from `repository_manager` (`RM-WORKSPACE-HOST-R010.1`). It calls `rm_workspace_checkout` as a tool, and that checkout lease is its only seam to the manager. Arbora serves the `workspace.vcs.*` operations and calls `rm_workspace_vcs` through the fleet call path, with the ids that the host gives only to the door.
 
 ## Wire shape
 
@@ -40,6 +40,7 @@ The workspace host never runs `git worktree` itself. It calls `rm_workspace_chec
 ## Authoritative types
 
 - `LaneRecord` and the typed lane errors in `repository_manager/lane_record.py` and `repository_manager/lane_registry.py`.
+- `packages/workspace-host/glebe_connector/checkout.py::CheckoutPort` (planned) is the host side of `rm_workspace_checkout`; the wire fields are the ones of this contract, the fence token is a bearer credential and logs carry the first 8 hex characters of its SHA-256 only (`RM-WORKSPACE-HOST-R001.2`).
 - The commit result of `safe_commit` in `repository_manager/safe_commit.py`.
 
 ## Test vectors

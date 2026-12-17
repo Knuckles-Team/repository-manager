@@ -1,0 +1,42 @@
+# RM-WORKSPACE-PROCESSES — Implementation tasks
+
+Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requirements.md](requirements.md).
+
+- [ ] T001 [US6] RM-WORKSPACE-PROCESSES-R006.1 Write the channel spec table and the registration helper, and test the handshake.
+- [ ] T002 [US6] RM-WORKSPACE-PROCESSES-R006.2 Write the listener test and the import scan test.
+- [ ] T003 [US6] RM-WORKSPACE-PROCESSES-R006.3 Write the launcher, the start spec, the registry and the AST scan test.
+- [ ] T004 [US6] RM-WORKSPACE-PROCESSES-R006.4 Write the identity wrapper and apply it in each handler.
+- [ ] T005 [US1] RM-WORKSPACE-PROCESSES-R001.1 Write the terminal edge table and `transition` with a test for each edge and each illegal pair.
+- [ ] T006 [US1] RM-WORKSPACE-PROCESSES-R001.2 Implement PTY spawn through the launcher, the frame reader and writer, the pause on a full queue and the resize call.
+- [ ] T007 [US1] RM-WORKSPACE-PROCESSES-R001.3 Implement the scrollback ring, the atomic snapshot and subscribe, the replay frames and the retention timer.
+- [ ] T008 [US1] RM-WORKSPACE-PROCESSES-R001.4 Implement the per-workspace count, the kill escalation, the exit status record and the detach timeout.
+- [ ] T009 [US1] RM-WORKSPACE-PROCESSES-R001.5 Build the terminal start spec, the shell catalog entry and the secret-absence test.
+- [ ] T010 [US1] RM-WORKSPACE-PROCESSES-R001.6 Add the memory-only guard, the source scan test and the secret-bearing channel mark.
+- [ ] T011 [US1] RM-WORKSPACE-PROCESSES-R001.7 Register the terminal kind at connector start and test the handshake listing.
+- [ ] T012 [US1] RM-WORKSPACE-PROCESSES-R001.8 Write the terminal journey test and name its command in quickstart.md.
+- [ ] T013 [US2] RM-WORKSPACE-PROCESSES-R002.1 Write the catalog loader, the entry schema, the resolution with the override, and the source scan test, plus `PackStore.locate` with the re-hash and the pack refusal test.
+- [ ] T014 [US2] RM-WORKSPACE-PROCESSES-R002.2 Implement `ByteRelay`, the chunk loop, the pause on backpressure and the import scan test.
+- [ ] T015 [US2] RM-WORKSPACE-PROCESSES-R002.3 Write the relay-process machine, the backoff timer, the memory sampler and the state frame.
+- [ ] T016 [US2] RM-WORKSPACE-PROCESSES-R002.4 Register the lsp kind after the catalog load and test the stop on a bad catalog.
+- [ ] T017 [US2] RM-WORKSPACE-PROCESSES-R002.5 Write the language server journey test and fixture, and name its command in quickstart.md.
+- [ ] T018 [US6] RM-WORKSPACE-PROCESSES-R006.5 Add the handler inspection test.
+- [ ] T019 [US6] RM-WORKSPACE-PROCESSES-R006.6 Write the boundary journey test and name its command in quickstart.md.
+- [ ] T020 [US6] RM-WORKSPACE-PROCESSES-R007.1 Write the latency gate with the tunnel delay proxy and the p95 calculation.
+- [ ] T021 [US6] RM-WORKSPACE-PROCESSES-R007.2 Write the footprint gate and the first-output measurement.
+- [ ] T022 [US6] RM-WORKSPACE-PROCESSES-R007.3 Add the perf job and the harness wiring test.
+- [ ] T023 [US6] RM-WORKSPACE-PROCESSES-R007.4 Write the regression-catch test.
+- [ ] T024 [US3] RM-WORKSPACE-PROCESSES-R004.1 Write the manifest scanners, the id scheme, the limits and the catalog task templates.
+- [ ] T025 [US3] RM-WORKSPACE-PROCESSES-R004.2 Write the task machine edges, the runner, the slot limits, the timeout and the cancel escalation.
+- [ ] T026 [US3] RM-WORKSPACE-PROCESSES-R004.3 Write the JUnit and SARIF parsers, the record builder, the limits and the contract vectors.
+- [ ] T027 [US3] RM-WORKSPACE-PROCESSES-R004.4 Add the revision check and the cache-keeping rule to the run path.
+- [ ] T028 [US3] RM-WORKSPACE-PROCESSES-R004.5 Write the check store, the pager, the filters and the retention sweep.
+- [ ] T029 [US3] RM-WORKSPACE-PROCESSES-R004.6 Register the task kind and the five task and check tools and test the listing.
+- [ ] T030 [US3] RM-WORKSPACE-PROCESSES-R004.7 Write the task journey test and fixture project and name its command in quickstart.md.
+- [ ] T031 [US4] RM-WORKSPACE-PROCESSES-R005.1 Write the detector, the forward table, the limit and the trust and audit calls.
+- [ ] T032 [US4] RM-WORKSPACE-PROCESSES-R005.2 Store the principal and visibility, filter the list and the target by principal.
+- [ ] T033 [US4] RM-WORKSPACE-PROCESSES-R005.3 Register the ports tools and test the listing.
+- [ ] T034 [US4] RM-WORKSPACE-PROCESSES-R005.4 Write the port journey test and name its command in quickstart.md.
+- [ ] T035 [US5] RM-WORKSPACE-PROCESSES-R003.1 Implement the debug adapter open, the shared relay call and the session cap, and the pack refusal test.
+- [ ] T036 [US5] RM-WORKSPACE-PROCESSES-R003.2 Add the target check against the process registry and the port set, and the attach template.
+- [ ] T037 [US5] RM-WORKSPACE-PROCESSES-R003.3 Register the dap kind and test the handshake listing.
+- [ ] T038 [US5] RM-WORKSPACE-PROCESSES-R003.4 Write the debug journey test and name its command in quickstart.md.

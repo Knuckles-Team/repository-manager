@@ -106,4 +106,4 @@ The workspace tools enter at `rm_workspace_checkout` and `rm_workspace_vcs` (pla
 ## Cross-repo seams
 
 - Meristem run loop and repository operations: `MERISTEM-RUN-R016`, provider row `RM-GOVERNANCE-R001`, contract in `contracts/meristem-repository-manager.md`.
-- Workspace checkouts and version control: `RM-GOVERNANCE-R040.1` and `RM-GOVERNANCE-R040.2` provide. `CONN-WORKSPACE-CONNECTOR-HOST-R001.2` and `ARBORA-OPS-R996.1` consume. Contract in `contracts/workspace-checkout.md`.
+- Workspace checkouts and version control: `RM-GOVERNANCE-R040.1` and `RM-GOVERNANCE-R040.2` provide. `RM-WORKSPACE-HOST-R001.2` and `ARBORA-OPS-R996.1` consume. Contract in `contracts/workspace-checkout.md`.
