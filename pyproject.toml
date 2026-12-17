@@ -33,7 +33,7 @@ test = [
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     "pytest-timeout>=2.4.0",
-    "tunnel-manager>=3.5.3,<4"
+    "tunnel-manager>=3.6.0,<4"
 ]
 
 # P0.7 — several docstrings in this package (`remote_worker_actions.py`,
@@ -46,7 +46,7 @@ test = [
 # every module that imports it degrades honestly, never an ImportError, when
 # this extra is not installed.
 remote = [
-    "tunnel-manager>=3.5.3,<4"
+    "tunnel-manager>=3.6.0,<4"
 ]
 
 [project.scripts]
