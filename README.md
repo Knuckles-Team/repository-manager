@@ -1,634 +1,94 @@
 # Repository Manager
-## CLI or API | MCP | Agent
 
-![PyPI - Version](https://img.shields.io/pypi/v/repository-manager)
-![MCP Server](https://badge.mcpx.dev?type=server 'MCP Server')
-![PyPI - Downloads](https://img.shields.io/pypi/dd/repository-manager)
-![GitHub Repo stars](https://img.shields.io/github/stars/Knuckles-Team/repository-manager)
-![GitHub forks](https://img.shields.io/github/forks/Knuckles-Team/repository-manager)
-![GitHub contributors](https://img.shields.io/github/contributors/Knuckles-Team/repository-manager)
-![PyPI - License](https://img.shields.io/pypi/l/repository-manager)
-![GitHub](https://img.shields.io/github/license/Knuckles-Team/repository-manager)
-![GitHub last commit (by committer)](https://img.shields.io/github/last-commit/Knuckles-Team/repository-manager)
-![GitHub pull requests](https://img.shields.io/github/issues-pr/Knuckles-Team/repository-manager)
-![GitHub closed pull requests](https://img.shields.io/github/issues-pr-closed/Knuckles-Team/repository-manager)
-![GitHub issues](https://img.shields.io/github/issues/Knuckles-Team/repository-manager)
-![GitHub top language](https://img.shields.io/github/languages/top/Knuckles-Team/repository-manager)
-![GitHub language count](https://img.shields.io/github/languages/count/Knuckles-Team/repository-manager)
-![GitHub repo size](https://img.shields.io/github/repo-size/Knuckles-Team/repository-manager)
-![GitHub repo file count (file type)](https://img.shields.io/github/directory-file-count/Knuckles-Team/repository-manager)
-![PyPI - Wheel](https://img.shields.io/pypi/wheel/repository-manager)
-![PyPI - Implementation](https://img.shields.io/pypi/implementation/repository-manager)
+[Pages](https://knuckles-team.github.io/repository-manager/) | [Canopy](https://knuckles-team.github.io/architecture/#repo=repository-manager) | [Organization](https://knuckles-team.github.io/)
 
-> **Documentation** — Installation, deployment, and usage across the API, CLI, MCP,
-> and A2A agent interfaces are maintained in the
-> [official documentation](https://knuckles-team.github.io/repository-manager/).
+[![PyPI](https://img.shields.io/pypi/v/repository-manager)](https://pypi.org/project/repository-manager/) [![License](https://img.shields.io/pypi/l/repository-manager)](LICENSE) [![CI](https://github.com/Knuckles-Team/repository-manager/actions/workflows/connector.yml/badge.svg)](https://github.com/Knuckles-Team/repository-manager/actions/workflows/connector.yml)
 
----
+Clone, update, gate, commit, build and release a whole workspace of git repositories, each change on its own worktree and through a serialized merge queue.
 
-## Overview
+## What you can ask
 
-**Repository Manager** is a production-grade Agent and Model Context Protocol (MCP) server designed to interface directly with Manage the operator's git projects.
+- Which repositories are in my workspace, and which branch is each one on?
+- Run the fast pre-commit gate across every repository I changed and tell me which ones fail.
+- Start an isolated lane for this fix, and queue it for merge when the gate is green.
 
----
-
-## Key Features
-
-- **Consolidated Action-Routed MCP Tools:** Minimizes token overhead and eliminates tool bloat in LLM contexts by grouping methods into optimized, togglable tool modules.
-- **Enterprise-Grade Security:** Complete support for Eunomia policies, OIDC token delegation, and granular execution context tracking.
-- **Integrated Graph Agent:** Built-in Pydantic AI agent supporting the Agent Control Protocol (ACP) and standard Web interfaces (AG-UI).
-- **Native Telemetry & Tracing:** Out-of-the-box OpenTelemetry exports and native Langfuse tracing.
-
----
-
-## CLI or API
-
-This agent wraps the Manage the operator's git projects API. The operator can interact with it programmatically or via its integrated execution entrypoints.
-
-Detailed instructions on how to use the underlying API wrappers, extended schema bindings, and developer SDK references are maintained in [docs/index.md](docs/index.md).
-
----
-
-## MCP
-
-This server use dynamic Action-Routed tools to optimize token overhead and maximize IDE compatibility.
-
-### Available MCP Tools
-
-This table is auto-generated from the live server — do not edit by hand.
-
-<!-- MCP-TOOLS-TABLE:START -->
-
-#### Condensed action-routed tools (`MCP_TOOL_MODE=condensed`)
-
-| MCP Tool | Toggle Env Var | Description |
-|----------|----------------|-------------|
-| `rm_build_*` | `PROJECT_MANAGEMENTTOOL` | Content-addressed build broker for ANY repository (CONCEPT:RM-TASK-LEDGER). |
-| `rm_docs_readiness_*` | `PROJECT_MANAGEMENTTOOL` | Preview/apply/verify artifacts after per-repository readiness setup. |
-| `rm_gates_*` | `PROJECT_MANAGEMENTTOOL` | Run and inspect the two-tier (fast/heavy) pre-commit gate across repos. |
-| `rm_git_*` | `GIT_OPERATIONSTOOL` | Typed bulk Git operations; arbitrary host commands are prohibited. |
-| `rm_lane_*` | `PROJECT_MANAGEMENTTOOL` | The lane lifecycle for concurrent agents and humans (CONCEPT:RM-LANE-DOCTOR). |
-| `rm_merge_queue_*` | `PROJECT_MANAGEMENTTOOL` | Serialized merge queue for ANY git repository (CONCEPT:RM-MERGE-QUEUE). |
-| `rm_projects_*` | `PROJECT_MANAGEMENTTOOL` | Bulk install, build, and validate Python projects. |
-| `rm_remote_workers_*` | `DEVELOPMENT_SURFACESTOOL` | Remote worker registry, immutable source staging, and artifact transport. |
-| `rm_workspace_*` | `WORKSPACE_MANAGEMENTTOOL` | Core workspace organization, configuration, and maintenance. |
-| `rm_worktree_*` | `PROJECT_MANAGEMENTTOOL` | Manage git worktrees for concurrent multi-session development (CONCEPT:RM-WORKTREE). |
-
-#### Verbose 1:1 API-mapped tools (`MCP_TOOL_MODE=verbose` or `both`)
-
-<details>
-<summary>51 per-operation tools — one per public API method (click to expand)</summary>
-
-| MCP Tool | Toggle Env Var | Description |
-|----------|----------------|-------------|
-| `rm_projects_bulk_bump` | `GITTOOL` | Bumps the version for all projects in the workspace in parallel. |
-| `rm_projects_bump_version` | `GITTOOL` | Bump the version of the project using bump2version. |
-| `rm_projects_cleanup_artifacts` | `GITTOOL` | Removes test artifacts and temporary files from the specified directory. |
-| `rm_git_clone_repository` | `GITTOOL` | Clone a single Git repository to a specific target path. |
-| `rm_workspace_create_project` | `GITTOOL` | Create a new project directory and initialize it as a git repository. |
-| `rm_workspace_discover_projects` | `GITTOOL` | Scan self.path for immediate subdirectories containing a .git folder. |
-| `rm_projects_generate_markdown_summary` | `GITTOOL` | Generates a beautiful markdown summary of bulk operation results. |
-| `rm_workspace_get_consolidated_skill_paths` | `GITTOOL` | Returns absolute paths to the 15 specific building and documentation skills. |
-| `rm_workspace_get_project_map` | `GITTOOL` | Returns the mapping of repository URLs to their local project paths. |
-| `rm_workspace_get_readme` | `GITTOOL` | Get the content and path of the README.md file in the specified path. |
-| `rm_workspace_load_projects_from_yaml` | `GITTOOL` | Loads repository URLs from a YAML workspace file using Pydantic models. |
-| `rm_rollout` | `ROLLOUTTOOL` | Roll a dependency floor across the fleet: `plan`, `apply`, `status`, `release`. |
-| `rm_workspace_set_threads` | `GITTOOL` | Set the number of threads for parallel processing. |
-| `rm_projects_test_projects` | `GITTOOL` | Execute pytests for the specified projects in parallel. |
-| `rm_projects_update_dependency` | `GITTOOL` | Update a package's pinned version in a deps file (pyproject OR requirements). |
-| `rm_worktree__add` | `PROJECT_MANAGEMENTTOOL` | Manage git worktrees for concurrent multi-session development (CONCEPT:RM-WORKTREE). |
-| `rm_worktree__audit` | `PROJECT_MANAGEMENTTOOL` | Manage git worktrees for concurrent multi-session development (CONCEPT:RM-WORKTREE). |
-| `rm_worktree__bulk_add` | `PROJECT_MANAGEMENTTOOL` | Manage git worktrees for concurrent multi-session development (CONCEPT:RM-WORKTREE). |
-| `rm_worktree__list` | `PROJECT_MANAGEMENTTOOL` | Manage git worktrees for concurrent multi-session development (CONCEPT:RM-WORKTREE). |
-| `rm_worktree__merge` | `PROJECT_MANAGEMENTTOOL` | Manage git worktrees for concurrent multi-session development (CONCEPT:RM-WORKTREE). |
-| `rm_worktree__prune` | `PROJECT_MANAGEMENTTOOL` | Manage git worktrees for concurrent multi-session development (CONCEPT:RM-WORKTREE). |
-| `rm_worktree__remove` | `PROJECT_MANAGEMENTTOOL` | Manage git worktrees for concurrent multi-session development (CONCEPT:RM-WORKTREE). |
-| `rm_worktree__reset_branch` | `PROJECT_MANAGEMENTTOOL` | Manage git worktrees for concurrent multi-session development (CONCEPT:RM-WORKTREE). |
-| `rm_worktree__sync` | `PROJECT_MANAGEMENTTOOL` | Manage git worktrees for concurrent multi-session development (CONCEPT:RM-WORKTREE). |
-
-</details>
-
-_12 action-routed tool(s) · 51 verbose 1:1 tool(s). Each is enabled unless its `<DOMAIN>TOOL` toggle is set false; `MCP_TOOL_MODE` selects the surface (**`intent` default** — the six verb-tools, granular set loaded on demand · `condensed` action-routed · `verbose` 1:1 · `both`). Auto-generated — do not edit._
-<!-- MCP-TOOLS-TABLE:END -->
-
-Detailed tool schemas, parameter shapes, and validation constraints are preserved in [docs/usage.md](docs/usage.md).
-
-### Dynamic Tool Selection & Visibility
-
-This MCP server supports dynamic toolset selection and visibility filtering at runtime. This allows the operator to restrict the set of exposed tools to prevent blowing up the LLM's context window.
-
-The operator can configure tool filtering via multiple input channels:
-
-- **CLI Arguments:** Pass `--tools` or `--toolsets` (or their disabled counterparts `--disabled-tools` and `--disabled-toolsets`) during startup.
-- **Environment Variables:** Define standard environment variables:
-  - `MCP_ENABLED_TOOLS` / `MCP_DISABLED_TOOLS`
-  - `MCP_ENABLED_TAGS` / `MCP_DISABLED_TAGS`
-- **HTTP SSE Request Headers:** Pass custom headers during transport initialization:
-  - `x-mcp-enabled-tools` / `x-mcp-disabled-tools`
-  - `x-mcp-enabled-tags` / `x-mcp-disabled-tags`
-- **HTTP SSE Request Query Parameters:** Append query parameters directly to the operator's transport connection URL:
-  - `?tools=tool1,tool2`
-  - `?tags=tag1`
-
-When query strings or parameters are provided, an LLM-free **Knowledge Graph resolution layer** (using `DynamicToolOrchestrator`) matches query intents against known tool tags, names, or descriptions, with safe fallback and automated 24-hour background cache refreshing.
-
----
-
-### MCP Configuration Examples
-
-<!-- MCP-CONFIG-EXAMPLES:START -->
-
-> **Install the connector-focused `[mcp]` extra.** Examples use `repository-manager[mcp]` to add
-> FastMCP / FastAPI through `scion-sdk`; the required Scion SDK core
-> still carries `medulla[full]`. The `[agent-runtime]` extra additionally
-> enables model orchestration.
-
-#### stdio Transport (local IDEs — Cursor, Claude Desktop, VS Code)
-
-```json
-{
-  "mcpServers": {
-    "repository-manager-mcp": {
-      "command": "uvx",
-      "args": [
-        "--from",
-        "repository-manager[mcp]",
-        "repository-manager-mcp"
-      ],
-      "env": {
-        "MCP_TOOL_MODE": "intent",
-        "BUILDTOOL": "True",
-        "DEVELOPMENT_SURFACESTOOL": "True",
-        "DOCS_READINESSTOOL": "True",
-        "GATESTOOL": "True",
-        "ROLLOUTTOOL": "True",
-        "GH_TOKEN": "your_github_token_here",
-        "GITHUB_TOKEN": "your_github_token_here",
-        "GITLAB_HOST": "https://gitlab.com",
-        "GITLAB_PRIVATE_TOKEN": "your_gitlab_token_here",
-        "GITLAB_TOKEN": "your_gitlab_token_here",
-        "GITLAB_URL": "https://gitlab.com",
-        "GIT_OPERATIONSTOOL": "True",
-        "LANETOOL": "True",
-        "MERGE_QUEUETOOL": "True",
-        "MERGE_QUEUE_DRAIN_DEADLINE_SECONDS": "180",
-        "MERGE_QUEUE_GLOBAL_DEADLINE_SECONDS": "3600",
-        "MERGE_QUEUE_HEAVY_DEADLINE_SECONDS": "18000",
-        "MERGE_QUEUE_LEASE_TTL_SECONDS": "14400",
-        "MERGE_QUEUE_MAX_AGE_SECONDS": "86400",
-        "MISCTOOL": "True",
-        "PROJECTTOOL": "True",
-        "PROJECT_MANAGEMENTTOOL": "True",
-        "REMOTE_WORKERSTOOL": "True",
-        "REPOSITORY_MANAGER_DEFAULT_BRANCH": "main",
-        "REPOSITORY_MANAGER_THREADS": "12",
-        "RM_CPU_FRACTION": "0.20",
-        "RM_GATE_BEFORE_PUSH": "true",
-        "RM_GATE_TIMEOUT_SECONDS": "1800",
-        "RM_JOB_STALE_SECONDS": "1800",
-        "RM_MAX_WORKERS": "8",
-        "RM_RAM_FRACTION": "0.20",
-        "RM_WORKER_MEM_GB": "1.5",
-        "WORKSPACE_MANAGEMENTTOOL": "True",
-        "WORKSPACE_YML": "workspace.yml",
-        "WORKTREETOOL": "True"
-      }
-    }
-  }
-}
-```
-
-Runtime references require an alias-aware launcher such as Arbora. Other
-launchers must omit those entries and inject the resolved values through their
-own runtime secret boundary.
-
-#### Streamable-HTTP Transport (networked / production)
-
-```json
-{
-  "mcpServers": {
-    "repository-manager-mcp": {
-      "command": "uvx",
-      "args": [
-        "--from",
-        "repository-manager[mcp]",
-        "repository-manager-mcp",
-        "--transport",
-        "streamable-http",
-        "--port",
-        "8000"
-      ],
-      "env": {
-        "TRANSPORT": "streamable-http",
-        "HOST": "127.0.0.1",
-        "PORT": "8000",
-        "MCP_TOOL_MODE": "intent",
-        "BUILDTOOL": "True",
-        "DEVELOPMENT_SURFACESTOOL": "True",
-        "DOCS_READINESSTOOL": "True",
-        "GATESTOOL": "True",
-        "ROLLOUTTOOL": "True",
-        "GH_TOKEN": "your_github_token_here",
-        "GITHUB_TOKEN": "your_github_token_here",
-        "GITLAB_HOST": "https://gitlab.com",
-        "GITLAB_PRIVATE_TOKEN": "your_gitlab_token_here",
-        "GITLAB_TOKEN": "your_gitlab_token_here",
-        "GITLAB_URL": "https://gitlab.com",
-        "GIT_OPERATIONSTOOL": "True",
-        "LANETOOL": "True",
-        "MERGE_QUEUETOOL": "True",
-        "MERGE_QUEUE_DRAIN_DEADLINE_SECONDS": "180",
-        "MERGE_QUEUE_GLOBAL_DEADLINE_SECONDS": "3600",
-        "MERGE_QUEUE_HEAVY_DEADLINE_SECONDS": "18000",
-        "MERGE_QUEUE_LEASE_TTL_SECONDS": "14400",
-        "MERGE_QUEUE_MAX_AGE_SECONDS": "86400",
-        "MISCTOOL": "True",
-        "PROJECTTOOL": "True",
-        "PROJECT_MANAGEMENTTOOL": "True",
-        "REMOTE_WORKERSTOOL": "True",
-        "REPOSITORY_MANAGER_DEFAULT_BRANCH": "main",
-        "REPOSITORY_MANAGER_THREADS": "12",
-        "RM_CPU_FRACTION": "0.20",
-        "RM_GATE_BEFORE_PUSH": "true",
-        "RM_GATE_TIMEOUT_SECONDS": "1800",
-        "RM_JOB_STALE_SECONDS": "1800",
-        "RM_MAX_WORKERS": "8",
-        "RM_RAM_FRACTION": "0.20",
-        "RM_WORKER_MEM_GB": "1.5",
-        "WORKSPACE_MANAGEMENTTOOL": "True",
-        "WORKSPACE_YML": "workspace.yml",
-        "WORKTREETOOL": "True"
-      }
-    }
-  }
-}
-```
-
-Alternatively, connect to a pre-deployed Streamable-HTTP instance by `url`:
-
-```json
-{
-  "mcpServers": {
-    "repository-manager-mcp": {
-      "url": "http://localhost:8000/repository-manager-mcp/mcp"
-    }
-  }
-}
-```
-
-Run a reviewed container image as a least-privilege stdio child (no
-listener or published port):
+## Use it through Arbora
 
 ```bash
-docker run -i --rm \
-  --read-only \
-  --cap-drop=ALL \
-  --security-opt=no-new-privileges \
-  --pids-limit=256 \
-  --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m \
-  -e TRANSPORT=stdio \
-  -e MCP_TOOL_MODE=intent \
-  -e BUILDTOOL=True \
-  -e DEVELOPMENT_SURFACESTOOL=True \
-  -e DOCS_READINESSTOOL=True \
-  -e GATESTOOL=True \
-  -e ROLLOUTTOOL=True \
-  -e GH_TOKEN=your_github_token_here \
-  -e GITHUB_TOKEN=your_github_token_here \
-  -e GITLAB_HOST=https://gitlab.com \
-  -e GITLAB_PRIVATE_TOKEN=your_gitlab_token_here \
-  -e GITLAB_TOKEN=your_gitlab_token_here \
-  -e GITLAB_URL=https://gitlab.com \
-  -e GIT_OPERATIONSTOOL=True \
-  -e LANETOOL=True \
-  -e MERGE_QUEUETOOL=True \
-  -e MERGE_QUEUE_DRAIN_DEADLINE_SECONDS=180 \
-  -e MERGE_QUEUE_GLOBAL_DEADLINE_SECONDS=3600 \
-  -e MERGE_QUEUE_HEAVY_DEADLINE_SECONDS=18000 \
-  -e MERGE_QUEUE_LEASE_TTL_SECONDS=14400 \
-  -e MERGE_QUEUE_MAX_AGE_SECONDS=86400 \
-  -e MISCTOOL=True \
-  -e PROJECTTOOL=True \
-  -e PROJECT_MANAGEMENTTOOL=True \
-  -e REMOTE_WORKERSTOOL=True \
-  -e REPOSITORY_MANAGER_DEFAULT_BRANCH=main \
-  -e REPOSITORY_MANAGER_THREADS=12 \
-  -e RM_CPU_FRACTION=0.20 \
-  -e RM_GATE_BEFORE_PUSH=true \
-  -e RM_GATE_TIMEOUT_SECONDS=1800 \
-  -e RM_JOB_STALE_SECONDS=1800 \
-  -e RM_MAX_WORKERS=8 \
-  -e RM_RAM_FRACTION=0.20 \
-  -e RM_WORKER_MEM_GB=1.5 \
-  -e WORKSPACE_MANAGEMENTTOOL=True \
-  -e WORKSPACE_YML=workspace.yml \
-  -e WORKTREETOOL=True \
-  registry.example.invalid/repository-manager@sha256:<digest> repository-manager-mcp
+arbora plugin install --harness <harness>
 ```
 
-For containerized network HTTP, supply an authenticated TLS ingress (or
-direct server TLS), exact `MCP_ALLOWED_HOSTS`, and an exact trusted-proxy
-CIDR policy through the operator-owned deployment profile. The generator
-does not emit an unauthenticated non-loopback listener.
+`<harness>` is one of `claude-code`, `opencode`, `codex`, `grok`. Then ask your harness to find the tools: `find(intent="Repository Manager tools")`. Arbora serves this connector as the fleet server `repository-manager`.
 
-_Auto-generated from the code-read env surface (`MCP_TOOL_MODE` + package vars) — do not edit._
-<!-- MCP-CONFIG-EXAMPLES:END -->
+If `find` does not list the tools, the connector is not enabled in your Arbora yet. Ask the operator of your Arbora to enable `repository-manager`, or start it yourself as below.
 
-<!-- BEGIN GENERATED: additional-deployment-options -->
-### Additional Deployment Options
-
-`repository-manager` can run as a local stdio process or container, or behind a remote
-network boundary. The
-[Deployment guide](https://knuckles-team.github.io/repository-manager/deployment/) carries
-the detailed transport contract.
-
-- **Local container** — launch a reviewed immutable image as a least-privilege
-  stdio child with no listener or published port.
-- **Remote URL** — connect through an operator-supplied authenticated HTTPS
-  ingress. Keep its URL, outbound identity references, trust profile, and exact
-  `MCP_ALLOWED_HOSTS` in `AgentConfig`.
-<!-- END GENERATED: additional-deployment-options -->
-
----
-
-## Security & Governance
-
-Built directly upon the enterprise-ready [Scion SDK](https://github.com/Knuckles-Team/scion-sdk) core, standard security parameters are fully supported:
-
-### Access Control & Policy Enforcement
-- **Eunomia Policies:** Fine-grained, policy-driven tool authorization. Supports `none`, local `embedded` (`mcp_policies.json`), or centralized `remote` modes.
-- **OIDC Token Delegation:** Compliant with RFC 8693 token exchange for flowing authenticating user credentials from Web UI / ACP → Agent → MCP.
-- **Scoped Credentials:** Execution context runs restricted to the specific caller identity.
-
-### Runtime Security Grid
-| Feature | Feature | Enablement |
-|---------|---------------|------------|
-| **Tool Guard** | Sensitivity inspection with human-in-the-loop validation | Enabled by default |
-| **Prompt Injection Defense** | Input scanning, repetition monitoring, and recursive loop blocks | Enabled by default |
-| **Context Safety Guard** | Stuck-loop detectors and contextual overflow preemptive alerts | Enabled by default |
-
----
-
-## Environment Variables
-
-<!-- ENV-VARS-TABLE:START -->
-
-#### Package environment variables
-
-| Variable | Example | Description |
-|----------|---------|-------------|
-| `HOST` | `0.0.0.0` |  |
-| `PORT` | `8000` |  |
-| `TRANSPORT` | `stdio` | options: stdio, streamable-http, sse |
-| `ENABLE_OTEL` | `True` |  |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://localhost:8080/api/public/otel` |  |
-| `OTEL_EXPORTER_OTLP_PUBLIC_KEY_REF` | `secret://observability/otlp-public-key` |  |
-| `OTEL_EXPORTER_OTLP_SECRET_KEY_REF` | `secret://observability/otlp-secret-key` |  |
-| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf` |  |
-| `EUNOMIA_TYPE` | `none` | options: none, embedded, remote |
-| `EUNOMIA_POLICY_FILE` | `mcp_policies.json` |  |
-| `EUNOMIA_REMOTE_URL` | `http://eunomia-server:8000` |  |
-| `CONNECTOR_CONFIG_DIR` | — | override of ~/.config/scion-sdk for the capacity-seed inventory.yaml lookup |
-| `REPOSITORY_MANAGER_WORKSPACE_ROOT` | — | runtime-injected root; never persist a machine path |
-| `REPOSITORY_MANAGER_WORKSPACE` | — | optional override of REPOSITORY_MANAGER_WORKSPACE_ROOT |
-| `WORKSPACE_PATH` | — | compatibility workspace-root override |
-| `WORKSPACE_YML` | `workspace.yml` | prefer the XDG scion-sdk copy at runtime |
-| `WORKSPACE_REPORTS` | — | optional report directory; defaults beneath the workspace root |
-| `REPOSITORY_MANAGER_WORKTREE_ROOT` | — | optional worktree root; injected at runtime |
-| `REPOSITORY_MANAGER_DEFAULT_BRANCH` | `main` | default branch name for git operations |
-| `REPOSITORY_MANAGER_THREADS` | `12` | parallel threads for git operations |
-| `RM_MAX_WORKERS` | `8` | explicit worker-count override (skips auto-sizing from CPU count) |
-| `RM_JOB_STALE_SECONDS` | `1800` | seconds before an in-flight job is treated as stale by the watchdog |
-| `RM_GATE_BEFORE_PUSH` | `true` | run the pre-commit gate before pushing (set false to bypass) |
-| `RM_TASK_LEDGER_FLEET` | — | optional: caller identity (claude/codex/human/vllm) recorded against a task_queue reservation |
-| `RM_TASK_LEDGER_SESSION` | — | optional: caller's lane/session id recorded against a task_queue reservation |
-| `RM_DEPENDENCY_READINESS_OVERRIDE_REASON` | — | optional: non-empty human reason bypasses the dependency-readiness gate |
-| `UV_INDEX_URL` | — | optional: package index consulted by the dependency-readiness artifact-availability check |
-| `UV_EXTRA_INDEX_URL` | — | optional: space-separated extra package indexes for the dependency-readiness check |
-| `PIP_INDEX_URL` | — | optional: pip fallback index consulted by the dependency-readiness artifact-availability check |
-| `PIP_EXTRA_INDEX_URL` | — | optional: space-separated pip fallback extra indexes for the dependency-readiness check |
-| `REPOSITORY_MANAGER_CLONE_FILTER` | — | optional git clone filter: blob:none or tree:0 |
-| `CODE_ENHANCER_SCRIPTS_DIR` | — | optional code-enhancer helper scripts directory |
-| `COMMIT_IDENTITY_ALLOWLIST` | — | path to the fleet commit-identity allowlist JSON (shared with pipelines_hooks' commit gate); read by `repository-manager-governance history-identity` |
-| `GITLAB_URL` | `https://gitlab.com` | GitLab base URL (alias: GITLAB_HOST) |
-| `GITLAB_HOST` | `https://gitlab.com` | legacy alias for GITLAB_URL |
-| `GITLAB_TOKEN` | secret-injected | GitLab access token (alias: GITLAB_PRIVATE_TOKEN) |
-| `GITLAB_PRIVATE_TOKEN` | secret-injected | legacy alias for GITLAB_TOKEN |
-| `GITHUB_TOKEN` | secret-injected | GitHub access token (alias: GH_TOKEN) |
-| `GH_TOKEN` | secret-injected | legacy alias for GITHUB_TOKEN |
-| `GIT_OPERATIONSTOOL` | `True` | These names match the authoritative "Toggle Env Var" column in the README MCP tools table (condensed action-routed surface). |
-| `PROJECT_MANAGEMENTTOOL` | `True` |  |
-| `WORKSPACE_MANAGEMENTTOOL` | `True` |  |
-| `MISCTOOL` | `True` |  |
-| `DEVELOPMENT_SURFACESTOOL` | `True` |  |
-| `LANETOOL` | `True` |  |
-| `WORKTREETOOL` | `True` |  |
-| `MERGE_QUEUETOOL` | `True` |  |
-| `BUILDTOOL` | `True` |  |
-| `PROJECTTOOL` | `True` |  |
-| `GATESTOOL` | `True` |  |
-| `ROLLOUTTOOL` | `True` | Enables `rm_rollout` (dependency floor rollout). |
-| `REMOTE_WORKERSTOOL` | `True` |  |
-| `AUTH_TYPE` | `bearer` | authentication type (e.g. bearer, none) |
-| `MCP_URL` | `http://localhost:8000` |  |
-| `DOCS_READINESSTOOL` | `True` |  |
-| `RM_GATE_TIMEOUT_SECONDS` | `1800` | Wall-clock ceiling, in seconds, for one pre-commit gate stage (repository_manager/gates.py). Unset uses the per-stage built-in default. |
-| `MERGE_QUEUE_DRAIN_DEADLINE_SECONDS` | `180` | per-repository fast queue drain wall-clock deadline |
-| `MERGE_QUEUE_GLOBAL_DEADLINE_SECONDS` | `3600` | whole fast queue invocation wall-clock deadline |
-| `MERGE_QUEUE_MAX_AGE_SECONDS` | `86400` | queued-record age limit before fail-closed omission |
-| `MERGE_QUEUE_LEASE_TTL_SECONDS` | `14400` | repo-scoped queue lease; must exceed the drain deadline |
-| `RM_CPU_FRACTION` | `0.20` | fraction of logical cores budgeted for validation workers |
-| `RM_RAM_FRACTION` | `0.20` | fraction of host RAM budgeted for validation workers |
-| `RM_WORKER_MEM_GB` | `1.5` | assumed RAM per validation worker for auto-sizing |
-| `REPOSITORY_MANAGER_COMMAND` | — | optional executable used by the queue runner |
-| `REPOSITORY_MANAGER_MCP_IMAGE` | — | Set to an image@sha256:<digest>. |
-| `MERISTEM_HOST_INVENTORY` | — | Canonical host identities and capability roles for cross-host lane/concept scoping, as a JSON document; unset uses no inventory (every host treated as unknown). See repository_manager/governance/lanes.py's _host_inventory(). |
-| `AU_LANE_TEMP_ROOT` | — | Absolute override for the per-lane temp root (pytest basetemp / TMPDIR / pre-commit store / cargo target dir); unset uses the default $HOME/.al/<token> root. See lanes.py's _configured_lane_temp_root(). |
-| `CARGO_TARGET_DIR` | — | Cargo's own target-dir override. lane_guard.py's cargo-target-override check reads this to refuse a shared/global CARGO_TARGET_DIR that would both serialize and corrupt concurrent lane builds; it is not set by this package. |
-
-#### Inherited scion-sdk variables (apply to every connector)
-
-| Variable | Example | Description |
-|----------|---------|-------------|
-| `MCP_TOOL_MODE` | `intent` | Tool surface: `intent` \| `condensed` \| `verbose` \| `both` |
-| `MCP_ENABLED_TOOLS` | — | Comma-separated tool allow-list |
-| `MCP_DISABLED_TOOLS` | — | Comma-separated tool deny-list |
-| `MCP_ENABLED_TAGS` | — | Comma-separated tag allow-list |
-| `MCP_DISABLED_TAGS` | — | Comma-separated tag deny-list |
-| `MCP_CLIENT_AUTH` | — | Outbound MCP child auth: `oidc-client-credentials` \| `basic` \| `none` |
-| `OIDC_CLIENT_ID` | — | OIDC client id (service-account auth) |
-| `OIDC_CLIENT_SECRET_REF` | `secret://identity/oidc-client-secret` | Runtime secret reference for the OIDC service account |
-| `MCP_BASIC_AUTH_USERNAME` | — | HTTP Basic username (`MCP_CLIENT_AUTH=basic`) |
-| `MCP_BASIC_AUTH_PASSWORD_REF` | `secret://identity/mcp-basic-password` | Runtime secret reference for HTTP Basic auth (`MCP_CLIENT_AUTH=basic`) |
-| `DEBUG` | `False` | Verbose logging |
-| `PYTHONUNBUFFERED` | `1` | Unbuffered stdout (recommended in containers) |
-| `PROVIDER` | — | Operator-configured LLM provider for the agent |
-| `MODEL_ID` | — | Operator-configured model id for the agent |
-| `ENABLE_WEB_UI` | `True` | Serve the AG-UI web interface |
-
-_69 package + 15 inherited variable(s). Auto-generated from `.env.example` + the shared scion-sdk set — do not edit._
-<!-- ENV-VARS-TABLE:END -->
-
-
-Every variable the server and agent read, sourced from [`.env.example`](.env.example).
-
-### MCP server / transport
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `TRANSPORT` | `stdio`, `streamable-http`, or `sse` | `stdio` |
-| `HOST` | Bind host (HTTP transports) | `0.0.0.0` |
-| `PORT` | Bind port (HTTP transports) | `8000` |
-| `MCP_TOOL_MODE` | Tool surface: `condensed`, `verbose`, or `both` | `condensed` |
-| `MCP_ENABLED_TOOLS` / `MCP_DISABLED_TOOLS` | Comma-separated tool allow/deny list | — |
-| `MCP_ENABLED_TAGS` / `MCP_DISABLED_TAGS` | Comma-separated tag allow/deny list | — |
-| `PYTHONUNBUFFERED` | Unbuffered stdout (recommended in containers) | `1` |
-
-### Workspace & repository management
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `REPOSITORY_MANAGER_WORKSPACE` | Root directory of the git workspace to manage | deployment-provided |
-| `WORKSPACE_PATH` | Fallback workspace root when `REPOSITORY_MANAGER_WORKSPACE` is unset | deployment-provided |
-| `WORKSPACE_YML` | Workspace manifest filename (resolved under the workspace root) | `workspace.yml` |
-| `WORKSPACE_REPORTS` | Directory where generated reports are written | — |
-| `REPOSITORY_MANAGER_WORKTREE_ROOT` | Root directory for managed git worktrees | deployment-provided |
-| `REPOSITORY_MANAGER_DEFAULT_BRANCH` | Default branch name for git operations | `main` |
-| `REPOSITORY_MANAGER_THREADS` | Parallel threads for git operations | `12` |
-
-### Operations & gating
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `RM_MAX_WORKERS` | Explicit worker-count override (skips auto-sizing from CPU count) | — |
-| `RM_JOB_STALE_SECONDS` | Seconds before an in-flight job is treated as stale by the watchdog | `1800` |
-| `RM_GATE_BEFORE_PUSH` | Run the pre-commit gate before pushing (set `false` to bypass) | `true` |
-
-### Version-control provider credentials
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `GITLAB_URL` | GitLab base URL (alias: `GITLAB_HOST`) | — |
-| `GITLAB_TOKEN` | GitLab access token (alias: `GITLAB_PRIVATE_TOKEN`) | — |
-| `GITHUB_TOKEN` | GitHub access token (alias: `GH_TOKEN`) | — |
-
-### Tool toggles
-Each action-routed tool can be disabled individually via its toggle env var (set to `false`).
-The full list is in the [Available MCP Tools](#available-mcp-tools) table above.
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `GIT_OPERATIONSTOOL` | Enable bulk Git operations (`rm_git`) | `True` |
-| `PROJECT_MANAGEMENTTOOL` | Enable project + worktree management (`rm_projects` / `rm_worktree`) | `True` |
-| `WORKSPACE_MANAGEMENTTOOL` | Enable workspace organization (`rm_workspace`) | `True` |
-
-### Telemetry & governance
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `ENABLE_OTEL` | Enable OpenTelemetry export | `True` |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP collector endpoint | — |
-| `OTEL_EXPORTER_OTLP_PUBLIC_KEY` / `OTEL_EXPORTER_OTLP_SECRET_KEY` | OTLP auth keys | — |
-| `OTEL_EXPORTER_OTLP_PROTOCOL` | OTLP protocol (e.g. `http/protobuf`) | — |
-| `EUNOMIA_TYPE` | Authorization mode: `none`, `embedded`, `remote` | `none` |
-| `EUNOMIA_POLICY_FILE` | Embedded policy file | `mcp_policies.json` |
-| `EUNOMIA_REMOTE_URL` | Remote Eunomia server URL | — |
-
-----------|-------------|---------|
-| `MCP_URL` | URL of the MCP server the agent connects to | `http://localhost:8000/mcp` |
-| `PROVIDER` | LLM provider (e.g. `openai`) | `openai` |
-| `MODEL_ID` | Model id (e.g. `gpt-4o`) | `gpt-4o` |
-| `ENABLE_WEB_UI` | Serve the AG-UI web interface | `True` |
-
----
-
-## Installation
-
-Pick the extra that matches what the operator want to run:
-
-| Extra | Installs | Use when |
-|-------|----------|----------|
-| `repository-manager[mcp]` | Connector-focused MCP server (`scion-sdk` — FastMCP/FastAPI + `medulla[full]`) | The operator only run the **MCP server** (smallest install / image) |
-| `repository-manager[all]` | `mcp` plus `pre-commit` / `bump2version` | Development |
+Without Arbora, install the package and start the server yourself:
 
 ```bash
-# Connector-focused MCP server (includes the shared graph engine)
-uv pip install "repository-manager[mcp]"
-
-# Everything (development)
-uv pip install "repository-manager[all]"      # or: python -m pip install "repository-manager[all]"
+pip install repository-manager
+repository-manager --transport stdio
 ```
 
-### Container image (`:mcp`)
+## Example
 
-`docker/Dockerfile` builds the MCP-server image (`--target mcp`):
+Returns the current branch of every project in the workspace; nothing is changed.
 
-| Image tag | Build target | Contents | Entrypoint |
-|-----------|--------------|----------|------------|
-| `example/repository-manager:mcp` | `--target mcp` | `repository-manager[mcp]` — **connector-focused**, includes `medulla[full]`; no model-orchestration stack | `repository-manager-mcp` |
+```python
+act(
+    op="fleet.call",
+    params={
+        "server": "repository-manager",
+        "tool": "rm_workspace_list_branches",
+        "arguments": {},
+    },
+)
+```
+
+## Tools by purpose
+
+105 tools; 44 only read and change nothing. The last column names every tool that changes or removes data.
+
+| Purpose | What you can do | Tools that change or remove data |
+|---|---|---|
+| Git across repositories | Clone, pull, push, stage, commit and run pre-commit on many repositories as tracked jobs you can poll or cancel, and list a hosting service's repositories into the knowledge graph. | `rm_git_add`, `rm_git_cancel`, `rm_git_clone`, `rm_git_clone_repository`, `rm_git_commit`, `rm_git_commit_code`, `rm_git_pre_commit`, `rm_git_pull`, `rm_git_push`, `rm_git_raw` |
+| Workspace | List the workspace's projects and branches, read a README or the project map, and set up, save or template the workspace file. | `rm_workspace_create_project`, `rm_workspace_save`, `rm_workspace_set_threads`, `rm_workspace_setup`, `rm_workspace_template` |
+| Lanes | Start, check, repair and finish an isolated lane of work for an agent or a person. | `rm_lane_finish`, `rm_lane_heal`, `rm_lane_start` |
+| Worktrees | Add, list, sync, merge, audit, prune and remove linked worktrees without touching the shared checkout. | `rm_worktree_add`, `rm_worktree_audit`, `rm_worktree_bulk_add`, `rm_worktree_merge`, `rm_worktree_prune`, `rm_worktree_remove`, `rm_worktree_reset_branch`, `rm_worktree_sync` |
+| Merge queue | Queue a branch for merge, run, pause, resume and withdraw the queue, and read its status. | `rm_merge_queue_enqueue`, `rm_merge_queue_pause`, `rm_merge_queue_resume`, `rm_merge_queue_run`, `rm_merge_queue_withdraw` |
+| Projects | Install, build, test and validate projects in bulk, bump versions, update a dependency, clean up artifacts and summarize results. | `rm_projects_build`, `rm_projects_bulk_bump`, `rm_projects_bump_version`, `rm_projects_cleanup_artifacts`, `rm_projects_install`, `rm_projects_test_projects`, `rm_projects_update_dependency`, `rm_projects_validate` |
+| Gates | Run and re-run the fast and heavy pre-commit gates across repositories and read why one failed. | `rm_gates_retest`, `rm_gates_run`, `rm_gates_xdist_apply` |
+| Builds | Request a content-addressed build, follow it, list its artifacts, explain it and clear old builds. | `rm_build_gc`, `rm_build_request` |
+| Dependency rollout | Plan, apply, check and release a dependency floor across the repositories that use it. | `rm_rollout_apply`, `rm_rollout_plan`, `rm_rollout_release` |
+| Documentation readiness | Preview, apply and verify the documentation artifacts a repository needs before release. | `rm_docs_readiness_apply` |
+| Remote workers | Register build hosts, stage immutable source on them, dispatch builds and receive the artifacts. | `rm_remote_workers_dispatch_build`, `rm_remote_workers_host_loss_reconcile`, `rm_remote_workers_receive_artifact`, `rm_remote_workers_register_worker`, `rm_remote_workers_seed_from_inventory`, `rm_remote_workers_stage_source` |
+| Source changesets | Read trees, files, diffs, history and blame from the engine and commit, land, revert or import changesets. | `rm_source_commit`, `rm_source_import`, `rm_source_land`, `rm_source_revert`, `rm_source_wave_step` |
+| Code reads and indexing | Read a file, tree, blame or path search at a revision from the engine, and index or load a repository revision into it. | `rm_repository_hydrate` |
+| Approved proposals | Turn one approved proposal into a queued git candidate. | `rm_proposal_materialize` |
+
+## Settings
+
+| Setting | Required | What it does |
+|---|---|---|
+| `REPOSITORY_MANAGER_WORKSPACE` | no | Root folder of the workspace; normally injected by the runtime. |
+| `WORKSPACE_YML` | no | The workspace file that lists your repositories. |
+| `GITHUB_TOKEN` | no | Token for listing and pushing GitHub repositories. |
+| `GITLAB_URL` | no | Address of your GitLab instance when you list its repositories. |
+| `GITLAB_PRIVATE_TOKEN` | no | Token for listing and pushing GitLab repositories. |
+| `REPOSITORY_MANAGER_DEFAULT_BRANCH` | no | Branch the tools treat as the default. |
+| `REPOSITORY_MANAGER_THREADS` | no | How many repositories are processed in parallel. |
+| `RM_MAX_WORKERS` | no | Upper limit of background workers. |
+
+Transport, port, TLS profile and telemetry settings that every connector shares come from the SDK (`SCION_*` and `MCP_*`; see the scion-sdk documentation). Secrets are never written to logs.
+
+## Development
 
 ```bash
-docker build --target mcp   -t example/repository-manager:mcp    docker/   # connector-focused MCP server
+scripts/bootstrap.sh
+uv run pytest
 ```
 
-`docker/mcp.compose.yml` runs the connector-focused `:mcp` server.
+Architecture and the full environment-variable reference are in [`docs/`](docs/).
 
-### Knowledge-graph database (`medulla`)
+## License
 
-The `[mcp]` extra carries the **medulla** engine through the required
-Scion SDK core dependency (`medulla[full]`). The `[mcp]` extra keeps
-the server connector-focused. Local
-deployments can use the bundled engine. For production or shared state, run
-**medulla as a dedicated database service** and configure the runtime to use it.
-Deployment recipes (single-node + Raft HA), connection configuration, and architecture
-diagrams are documented in the
-[medulla deployment guide](https://knuckles-team.github.io/medulla/deployment/).
-
----
-
-## Documentation
-
-The complete documentation is published as the
-[official documentation site](https://knuckles-team.github.io/repository-manager/) and
-is the recommended reference for installation, deployment, and day-to-day operation.
-
-| Page | Contents |
-|---|---|
-| [Installation](https://knuckles-team.github.io/repository-manager/installation/) | pip, source, extras, prebuilt Docker image |
-| [Deployment](https://knuckles-team.github.io/repository-manager/deployment/) | run the MCP and agent servers, Compose, Caddy + Technitium, env config |
-| [Usage](https://knuckles-team.github.io/repository-manager/usage/) | the MCP tools, the `Git` client, the CLI |
-| [Overview](https://knuckles-team.github.io/repository-manager/overview/) | ecosystem role, enterprise readiness, architecture |
-| [Dependency rollout](https://knuckles-team.github.io/repository-manager/rollout/) | roll a dependency floor across the fleet through PRs |
-| [Concepts](https://knuckles-team.github.io/repository-manager/concepts/) | concept registry (`CONCEPT:RM-*`) |
-
-`AGENTS.md` is the canonical contributor/agent guidance.
-
----
-
-## Repository Owners
-
-<img width="100%" height="180em" src="https://github-readme-stats.vercel.app/api?username=example&show_icons=true&hide_border=true&&count_private=true&include_all_commits=true" />
-
-![GitHub followers](https://img.shields.io/github/followers/example)
-![GitHub User's stars](https://img.shields.io/github/stars/example)
-
----
-
-## Contribute
-
-Contributions are welcome! Please ensure code quality by running local checks before submitting pull requests:
-- Format code using `ruff format .`
-- Lint code using `ruff check .`
-- Validate type-safety with `mypy .`
-- Ran test suites using `pytest`
-
-<!-- GOVERNED-CAPABILITY:START -->
-## Governed capability contract
-
-This package ships a compact canonical skill surface with specialist procedures
-kept as referenced workflows. The current MCP tools, skill metadata,
-`connector_manifest.yml`, ontology, mappings, shapes, fixtures, migrations,
-tool-schema fingerprints, and certification metadata form one versioned
-capability contract. Validate them together; do not rely on stale tool names or
-historical per-task skill wrappers.
-
-Runtime endpoints, credentials, certificate trust, tenant identity, retention,
-and observability policy are deployment inputs and are never packaged values.
-See [Configuration, trust, and privacy](docs/configuration.md) before enabling a
-network transport, connector ingestion, Arbora delegation, or trace export.
-<!-- GOVERNED-CAPABILITY:END -->
+MIT. See [LICENSE](LICENSE).
