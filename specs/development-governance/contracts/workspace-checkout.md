@@ -15,22 +15,24 @@ The workspace host never runs `git worktree` itself. Arbora serves the `workspac
 
 | Tool and action | Request | Answer |
 |---|---|---|
-| `rm_workspace_checkout` `allocate` | `{tenant, principal, repo, branch, base, location, lease_ttl_s}` | `{checkout_id, path, branch, fence_token, lease_expires_at, checkout}` |
+| `rm_workspace_checkout` `allocate` | `{tenant, principal, repository, branch, base, location, lease_ttl_s, idempotency_key}` | `{checkout_id, path, branch, fence_token, lease_expires_at, checkout}` |
 | `rm_workspace_checkout` `heartbeat` | `{checkout_id, fence_token}` | `{lease_expires_at}` |
 | `rm_workspace_checkout` `release` | `{checkout_id, fence_token}` | `{removed, recovery_anchor?}` |
-| `rm_workspace_vcs` `status` | `{checkout_id, fence_token}` | files with hunks `{id, header, lines}` |
-| `rm_workspace_vcs` `stage_hunks`, `unstage_hunks` | `{checkout_id, fence_token, hunk_ids}` | the updated status |
+| `rm_workspace_vcs` `status` | `{checkout_id, fence_token}` | files with hunks `{id, header, lines}`, and `conflicts` |
+| `rm_workspace_vcs` `stage_hunks`, `unstage_hunks` | `{checkout_id, fence_token, hunk_ids}` or `{checkout_id, fence_token, paths}` | the updated status |
 | `rm_workspace_vcs` `commit` | `{checkout_id, fence_token, paths, message}` | `{commit, tree, gate_identity}` |
 | `rm_workspace_vcs` `branch`, `switch`, `push` | `{checkout_id, fence_token, name}` | the new branch, or the queue candidate id |
 
-`location` is one of `local`, `remote`, `container` and `cloud`. A tool serves only checkouts on its own host.
+`location` is one of `local`, `remote`, `container` and `cloud`. A tool serves only the location kind of its own setting. The fence token never reaches a page, a log or a trace; the answer to arbora is the only place it travels, and arbora keeps it server side. A retry of `allocate` with the same `idempotency_key` returns the same record.
 
 ## Refusal codes
 
-- `WORKSPACE_STATE_ILLEGAL`: the branch is held by another lane, or the checkout is dirty for a switch.
+- `WORKSPACE_STATE_ILLEGAL`: the branch is held by another lane, the checkout is dirty for a switch, or a staged path still holds conflict regions.
 - `WORKSPACE_FORBIDDEN`: the principal or fence token does not match the lane.
 - `LANE_QUOTA_EXCEEDED`: a count or disk quota refuses the allocation.
-- `PATH_ESCAPES_ROOT`: the checkout path leaves the tenant root.
+- `PATH_ESCAPE`: the checkout path leaves the tenant root.
+- `WORKSPACE_NOT_FOUND`: the checkout id is unknown or belongs to another tenant.
+- `HUNK_STALE`: a hunk id is in neither the staged nor the unstaged diff.
 - `WORKSPACE_LOCATION_UNREACHABLE`: the location is not this host.
 - `VCS_GATES_FAILED`: the declared gate is red, and nothing is committed.
 - `PATH_NOT_REVIEWED`: the index holds a path outside the reviewed list.

@@ -44,7 +44,10 @@ Readiness notes for the workspace rows `RM-GOVERNANCE-R040` to `RM-GOVERNANCE-R0
 ## Decisions
 
 - D-1: Hunk staging builds a patch from one `git diff` pass. The tool holds no second diff.
-- D-2: Each tool serves only checkouts on its own host. A remote workspace runs its own copy of the tools.
+- D-2: Each tool serves only checkouts of its own location kind. A remote workspace runs its own copy of the tools.
+- D-3: `LANE_QUOTA_EXCEEDED` is the stable code of the existing `LaneQuotaError`. The workspace taxonomy adopts it, and arbora passes it through.
+- D-4: The manager names win on the wire: `repository`, `checkout_id`, `fence_token` and `idempotency_key`. The connector seam follows them.
+- D-5: Arbora reaches `rm_workspace_vcs` through the fleet call path with the checkout id and fence token. The fence token never reaches a page.
 
 ## Alternatives
 
@@ -55,5 +58,15 @@ Readiness notes for the workspace rows `RM-GOVERNANCE-R040` to `RM-GOVERNANCE-R0
 ## Review
 
 - Author: spec author agent IDE-RM
-- Reviewer: pending-cross-review
-- R-1: pending the cross-review phase. Closed by: RM-GOVERNANCE-R040
+- Reviewer: reviewer-repository-manager
+- R-1: R040.1 refused `PATH_ESCAPES_ROOT`, but the canonical code is `PATH_ESCAPE`. Closed by: RM-GOVERNANCE-R040.1
+- R-2: `allocate` repeated "with the same checkout_id", but the request carried no such input. It now takes `idempotency_key`. Closed by: RM-GOVERNANCE-R040.1
+- R-3: A hunk id over the header changed when other hunks were staged, and a stale id had no refusal. The id now follows the engine recipe, and `HUNK_STALE` covers a missing hunk. Closed by: RM-GOVERNANCE-R040.2
+- R-4: `resolve_hunks` of R040.3 had no served operation, and its trigger had no production source. The merge view now writes with `workspace.files.write` and stages by path. Closed by: RM-GOVERNANCE-R040.3
+- R-5: The fence token is a bearer credential with no secret rule. Closed by: RM-GOVERNANCE-R040.1
+- R-6: The effect of an expired lease on a dirty checkout was not stated. Closed by: RM-GOVERNANCE-R040.1
+- R-7: An unknown or foreign `checkout_id` had no refusal. Closed by: RM-GOVERNANCE-R040.2
+- R-8: `LANE_QUOTA_EXCEEDED` is outside the workspace taxonomy. Closed by: decided D-3
+- R-9: The connector seam `repository-manager-checkout.md` names `repository`, `lease_id` and no fence token. Closed by: decided D-4
+- R-10: Arbora R995.1 routes every `workspace.*` call to the workspace host, so no row reaches `rm_workspace_vcs`. Closed by: decided D-5
+- R-11: Cited lines of `worktree.py`, `lane_registry.py`, `safe_commit.py` and `merge_queue.py` match the checkout. `PATH_ESCAPE` is absent from the manager code and is planned. Closed by: RM-GOVERNANCE-R040.1
