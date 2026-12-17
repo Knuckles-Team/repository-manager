@@ -336,6 +336,7 @@ def test_configuration_is_strict_about_keys_and_placeholders(tmp_path: Path) -> 
 
 
 # -------------------------------------------------------------------- bump step
+@pytest.mark.spec("RM-RELEASE-R009")
 def test_bump_moves_every_place_that_carries_the_version(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -355,6 +356,7 @@ def test_bump_moves_every_place_that_carries_the_version(tmp_path: Path) -> None
     assert "x==1.0.1" in (repo / "Dockerfile").read_text(encoding="utf-8")
 
 
+@pytest.mark.spec("RM-RELEASE-R024")
 def test_bump_refuses_a_repository_whose_places_disagree(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()
