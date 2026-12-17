@@ -21,7 +21,7 @@ Example agent prompts that map onto these tools:
 
 - *"List every project in the workspace."* → `workspace_management list`
 - *"Pull the latest changes for all repositories."* → `git_operations pull`
-- *"Roll scion-sdk 0.6.4 to every connector."* → `rm_rollout` (`plan`, `apply`, `status`, `release`)
+- *"Roll scion-sdk 0.6.4 to every connector."* → `rm_rollout_preview`, then `rm_rollout_apply`
 
 ## As a Python API
 
@@ -80,17 +80,17 @@ repository-manager --pull
 
 `--validate` runs a full pre-release validation across the workspace.
 
-To roll a dependency floor across the fleet (one pull request per repository,
-auto-merge, resumable ledger, tag after merge), use the `rollout` command:
+To move a new package version through everything that depends on it (local
+validation, then a direct push behind `--push`, resumable ledger), use `rollout`:
 
 ```bash
-repository-manager rollout --dependency scion-sdk --floor 0.6.4 --dry-run
-repository-manager rollout --dependency scion-sdk --floor 0.6.4
-repository-manager rollout status --dependency scion-sdk --floor 0.6.4
-repository-manager rollout release --dependency scion-sdk --floor 0.6.4
+repository-manager rollout preview scion-sdk 0.17.1
+repository-manager rollout apply scion-sdk 0.17.1
+repository-manager rollout status scion-sdk 0.17.1
+repository-manager rollout drift
 ```
 
-See [Dependency rollout](rollout.md).
+See [Version propagation](rollout.md).
 
 ### Lane lifecycle (`CONCEPT:RM-LANE-DOCTOR`)
 

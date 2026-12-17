@@ -25,7 +25,7 @@ this catalog only points to them — skill discovery itself walks the package fo
 ## Validation and release
 - [repository-manager-gate-execution](../../repository-manager-gate-execution/SKILL.md): Run and inspect the two-tier (fast/heavy) pre-commit gate via `rm_gates_*` — `run` to populate the durable gate ledger, `retest` to narrow a re-run to only what the ledger last recorded failing (auto-escalating to a full wave on an all-pass), `profile` to find the slow hooks. Use this instead of re-running a whole heavy wave to validate one fix.
 - [repository-manager-workspace-validation](../../repository-manager-workspace-validation/WORKFLOW.md): Install, build, and validate the managed projects of a workspace — pre-commit + pytest validation per project, install/build ecosystems.
-- [repository-manager-workspace-release](../../repository-manager-workspace-release/SKILL.md): Roll a dependency floor across the fleet deterministically (`rm_rollout` / `repository-manager rollout`: plan, apply through PRs with auto-merge, status, tag after merge) and manage the `workspace.yml` manifest.
+- [repository-manager-workspace-release](../../repository-manager-workspace-release/SKILL.md): Move one package version through its dependents deterministically (`rm_rollout` / `repository-manager rollout`: preview, apply with local validation, status, drift) and manage the `workspace.yml` manifest.
 
 ## Remote workers
 - [repository-manager-worker-operations](../../repository-manager-worker-operations/SKILL.md): Register a remote host's weighted capacity, run the dispatch-time entitlement recheck, stage/verify an immutable source commit, stream artifacts/logs, and reconcile a lost host. ⚠ `recheck` without tunnel-manager and `host_loss_reconcile` refuse honestly today.

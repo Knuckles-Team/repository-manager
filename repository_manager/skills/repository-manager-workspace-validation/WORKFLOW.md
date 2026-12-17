@@ -1,13 +1,13 @@
 # Repository Manager Workspace Validation
 
-Install, build, and validate the managed projects of a workspace via the repository-manager MCP server — run pre-commit + pytest validation per project and install/build ecosystems. Use when the agent must ensure all projects are valid, fix project errors, or run the validation suite. To raise a dependency floor across the fleet use `rm_rollout` / `repository-manager rollout` (repository-manager-workspace-release). Do NOT use for isolated session worktrees (repository-manager-worktree-orchestration) or bulk clone/pull/push (repository-manager-bulk-git-operations).
+Install, build, and validate the managed projects of a workspace via the repository-manager MCP server — run pre-commit + pytest validation per project and install/build ecosystems. Use when the agent must ensure all projects are valid, fix project errors, or run the validation suite. To move a package version through its dependents use `rm_rollout` / `repository-manager rollout` (repository-manager-workspace-release). Do NOT use for isolated session worktrees (repository-manager-worktree-orchestration) or bulk clone/pull/push (repository-manager-bulk-git-operations).
 
 # Repository Manager — Workspace Validation
 
 Install, build and validate the managed **projects** of a workspace over the
 repository-manager MCP server. Validation runs each project's pre-commit hooks and pytest
 suite and returns a structured pass/fail report. Version bumps and dependency-floor raises
-are not done here: they land through pull requests via `rm_rollout` (see
+are not done here: they go through `rm_rollout` (see
 `repository-manager-workspace-release`).
 
 ## When to use
@@ -57,9 +57,9 @@ Validate only two projects:
 ```
 rm_projects_validate(repositories="scion-sdk,gitlab-api")
 ```
-Preview a dependency-floor rollout across the agents group (no mutation):
+Preview a version propagation (no mutation):
 ```
-rm_rollout(action="plan", dependency="scion-sdk", floor="0.6.4")
+rm_rollout(action="preview", package="scion-sdk", version="0.17.1")
 ```
 List all workspace projects:
 ```
@@ -76,8 +76,8 @@ rm_workspace_list()
 
 ## Related
 - `repository-manager-worktree-orchestration` to audit which projects have unmerged/unpushed work.
-- `repository-manager-workspace-release` for the dependency-floor rollout (`rm_rollout`:
-  plan → apply → status → release), which lands every change through a pull request.
+- `repository-manager-workspace-release` for the version propagation (`rm_rollout`:
+  preview → apply → status → drift), validated locally before any push.
 - `repository-manager-development-lifecycle` — the governed entrypoint; per-repo validation is one
   step of that larger lifecycle, not a replacement for it.
 - The universal-skills `workspace-validator` workflow composes these `validate` calls to fix all

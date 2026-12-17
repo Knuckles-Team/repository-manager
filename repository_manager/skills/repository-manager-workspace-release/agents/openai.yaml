@@ -1,4 +1,4 @@
 interface:
   display_name: "Repository Manager Workspace Release"
-  short_description: "Roll a dependency floor across the fleet through PRs, then tag"
-  default_prompt: "Use $repository-manager-workspace-release to plan a dependency-floor rollout with rm_rollout action=plan, then apply, track status, and release (tag) once PRs merge."
+  short_description: "Move a package version through its dependents with local validation"
+  default_prompt: "Use $repository-manager-workspace-release to preview a version propagation with rm_rollout action=preview, then apply, track status and read the drift."

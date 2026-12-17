@@ -101,13 +101,13 @@ This table is auto-generated from the live server — do not edit by hand.
 | `repository_manager_get_consolidated_skill_paths` | `GITTOOL` | Returns absolute paths to the 15 specific building and documentation skills. |
 | `repository_manager_get_project_map` | `GITTOOL` | Returns the mapping of repository URLs to their local project paths. |
 | `repository_manager_get_readme` | `GITTOOL` | Get the content and path of the README.md file in the specified path. |
-| `repository_manager_get_workspace_projects` | `GITTOOL` | Returns a list of project basenames (e.g. 'genius-agent') defined in the workspace. |
+| `repository_manager_get_workspace_projects` | `GITTOOL` | Returns a list of project basenames (e.g. 'gitlab-api') defined in the workspace. |
 | `repository_manager_git_action` | `GITTOOL` | Execute a Git command in the specified directory. |
 | `repository_manager_install_project` | `GITTOOL` | Install a Python project using pip install -e .[extra]. |
 | `repository_manager_install_projects` | `GITTOOL` | Bulk installs Python and Node projects in the workspace. |
 | `repository_manager_list_branches` | `GITTOOL` | Returns a dictionary mapping project basenames to their current active git branch. |
 | `repository_manager_load_projects_from_yaml` | `GITTOOL` | Loads repository URLs from a YAML workspace file using Pydantic models. |
-| `rm_rollout` | `ROLLOUTTOOL` | Roll a dependency floor across the fleet: `plan`, `apply`, `status`, `release`. |
+| `rm_rollout` | `ROLLOUTTOOL` | Propagate a package version through its dependents: `preview`, `apply`, `status`, `drift` (`rm_rollout_*`). |
 | `repository_manager_pre_commit` | `GITTOOL` | Execute pre-commit commands in the specified path. |
 | `repository_manager_pre_commit_projects` | `GITTOOL` | Execute pre-commit commands for all projects in parallel. |
 | `repository_manager_pull_project` | `GITTOOL` | Pull updates for a single Git project and optionally checkout the default branch. |
@@ -453,7 +453,7 @@ Built directly upon the enterprise-ready [Scion SDK](https://github.com/Knuckles
 | `BUILDTOOL` | `True` |  |
 | `PROJECTTOOL` | `True` |  |
 | `GATESTOOL` | `True` |  |
-| `ROLLOUTTOOL` | `True` | Enables `rm_rollout` (dependency floor rollout). |
+| `ROLLOUTTOOL` | `True` | Enables `rm_rollout` (version propagation). |
 | `REMOTE_WORKERSTOOL` | `True` |  |
 | `AUTH_TYPE` | `bearer` | authentication type (e.g. bearer, none) |
 | `MCP_URL` | `http://localhost:8000` |  |
@@ -619,7 +619,7 @@ is the recommended reference for installation, deployment, and day-to-day operat
 | [Deployment](https://knuckles-team.github.io/repository-manager/deployment/) | run the MCP and agent servers, Compose, Caddy + Technitium, env config |
 | [Usage](https://knuckles-team.github.io/repository-manager/usage/) | the MCP tools, the `Git` client, the CLI |
 | [Overview](https://knuckles-team.github.io/repository-manager/overview/) | ecosystem role, enterprise readiness, architecture |
-| [Dependency rollout](https://knuckles-team.github.io/repository-manager/rollout/) | roll a dependency floor across the fleet through PRs |
+| [Version propagation](https://knuckles-team.github.io/repository-manager/rollout/) | move a package version through its dependents, validated locally |
 | [Concepts](https://knuckles-team.github.io/repository-manager/concepts/) | concept registry (`CONCEPT:RM-*`) |
 
 `AGENTS.md` is the canonical contributor/agent guidance.

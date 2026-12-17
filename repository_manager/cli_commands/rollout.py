@@ -1,4 +1,4 @@
-"""``repository-manager rollout`` CLI adapter (RM-RELEASE-R009)."""
+"""``repository-manager rollout`` CLI adapter (RM-RELEASE-R009, R012, R014)."""
 
 from __future__ import annotations
 
@@ -7,42 +7,67 @@ import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
-from repository_manager.rollout import DEFAULT_GROUP, DEFAULT_JOBS, run_rollout_action
+from repository_manager.rollout import DEFAULT_JOBS, run_rollout_action
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="repository-manager rollout",
         description=(
-            "Roll a dependency floor across a fleet through auto-merging PRs.\n"
-            "  rollout --dependency D --floor X [--dry-run]   plan + apply\n"
-            "  rollout plan|status|release --dependency D --floor X"
+            "Move one package version through everything that depends on it.\n"
+            "  rollout preview PACKAGE VERSION          the plan; writes nothing\n"
+            "  rollout apply PACKAGE VERSION [--push]   commit, validate, push\n"
+            "  rollout status PACKAGE VERSION           the ledger\n"
+            "  rollout drift [PACKAGE]                  references behind the released version"
         ),
         formatter_class=argparse.RawTextHelpFormatter,
     )
+    p.add_argument("action", choices=["preview", "apply", "status", "drift"])
+    p.add_argument("package", nargs="?", default="")
+    p.add_argument("version", nargs="?", default="")
     p.add_argument(
-        "action",
-        nargs="?",
-        default="apply",
-        choices=["plan", "apply", "status", "release"],
+        "--raise-floor",
+        action="store_true",
+        help="the floor must rise for every dependent, even where the range admits the version",
     )
-    p.add_argument("--dependency", required=True)
     p.add_argument(
-        "--floor", required=True, help="MAJOR.MINOR.PATCH; written as >=X,<next-minor"
-    )
-    p.add_argument("--extra", default=None, help="ensure this extra on the requirement")
-    p.add_argument(
-        "--group",
-        default=DEFAULT_GROUP,
-        help="workspace.yml selector or subdirectory prefix",
+        "--push",
+        action="store_true",
+        help="push validated commits to the default branch (off by default)",
     )
     p.add_argument("--only", default="", help="comma-separated repository names")
-    p.add_argument("--jobs", type=int, default=DEFAULT_JOBS)
-    p.add_argument("--dry-run", action="store_true")
+    p.add_argument(
+        "--jobs", type=int, default=None, help=f"parallelism (default {DEFAULT_JOBS})"
+    )
+    p.add_argument(
+        "--source",
+        choices=["origin", "worktree"],
+        default="origin",
+        help="read each repository at origin/<default> or from its working tree",
+    )
+    p.add_argument(
+        "--fetch",
+        action="store_true",
+        help="fetch each repository's default branch first (moves refs only)",
+    )
+    p.add_argument(
+        "--no-published",
+        action="store_true",
+        help="do not read the package index (offline)",
+    )
     p.add_argument("--manifest", "-f", default=None, help="workspace.yml path")
     p.add_argument(
         "--workspace", "-w", default=None, help="workspace root (local checkouts)"
+    )
+    p.add_argument(
+        "--config",
+        default=None,
+        help="propagation.yml path (executor, prepare, relock)",
+    )
+    p.add_argument(
+        "--candidate", default="", help="candidate artifact handed to the executor"
     )
     p.add_argument(
         "--spec", default="none (dependency rollout)", help="Spec: trailer value"
@@ -50,30 +75,61 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--trailer", action="append", default=[], help="extra commit trailer line"
     )
-    p.add_argument("--json", action="store_true", help="print full JSON rows")
+    p.add_argument("--json", action="store_true", help="print the full result as JSON")
     return p
+
+
+def _options(a: argparse.Namespace) -> dict[str, Any]:
+    if a.action == "drift":
+        out: dict[str, Any] = {"source": a.source, "published": not a.no_published}
+    else:
+        out = {
+            "raise_floor": a.raise_floor,
+            "push": a.push,
+            "source": a.source,
+            "fetch": a.fetch,
+            "published": not a.no_published,
+            "only": tuple(x.strip() for x in a.only.split(",") if x.strip()),
+            "candidate": a.candidate,
+            "spec": a.spec,
+            "trailers": tuple(a.trailer),
+        }
+        if a.jobs:
+            out["jobs"] = a.jobs
+    if a.workspace:
+        out["workspace_root"] = Path(a.workspace)
+    return out
+
+
+def _line(row: dict) -> str:
+    if "reference" in row or "released" in row:
+        return (
+            f"  [{row.get('surface', 'main')}] {row['repo']:<40} {row['file']}:{row['line']} {row['package']} "
+            f"{row.get('spec') or row.get('version')} -> {row['released']} ({row['reason']})"
+        )
+    refs = "; ".join(
+        f"{r['file']} {r['package']} {r.get('spec') or r.get('version')} -> {r['new_spec']}"
+        for r in row.get("references", [])
+    )
+    wait = f" waits for {','.join(row['waits_for'])}" if row.get("waits_for") else ""
+    if row.get("release") not in {None, "none"}:
+        wait += f" [release: {row['release']}]"
+    return (
+        f"  L{row.get('level', '?')} {row.get('name', row.get('repo')):<30} "
+        f"{row.get('action', ''):<10} {row.get('state', ''):<10}{wait} {refs}".rstrip()
+    )
 
 
 def run_rollout_cli(argv: Sequence[str]) -> int:
     a = build_parser().parse_args(list(argv))
-    options = {
-        "extra": a.extra,
-        "group": a.group,
-        "only": tuple(x.strip() for x in a.only.split(",") if x.strip()),
-        "jobs": a.jobs,
-        "dry_run": a.dry_run,
-        "spec": a.spec,
-        "trailers": tuple(a.trailer),
-    }
-    if a.workspace:
-        options["workspace_root"] = Path(a.workspace)
     try:
         result = run_rollout_action(
             a.action,
-            dependency=a.dependency,
-            floor=a.floor,
+            package=a.package,
+            version=a.version,
             manifest_path=Path(a.manifest) if a.manifest else None,
-            **options,
+            config_path=Path(a.config) if a.config else None,
+            **_options(a),
         )
     except (ValueError, RuntimeError) as exc:
         print(f"rollout: {exc}", file=sys.stderr)
@@ -81,28 +137,12 @@ def run_rollout_cli(argv: Sequence[str]) -> int:
     if a.json:
         print(json.dumps(result, indent=2, default=str))
     else:
-        print(
-            f"{result['action']} {result['dependency']}{result['range']} "
-            f"branch={result['branch']} dry_run={result['dry_run']} ledger={result['ledger']}"
-        )
+        print(f"{a.action} {a.package} {a.version}".rstrip())
         for row in result["rows"]:
-            state = row.get("status") or row.get("state")
-            extra = (
-                row.get("pr")
-                or row.get("reason")
-                or row.get("error")
-                or row.get("tag")
-                or ""
-            )
-            checks = ",".join(row.get("failing_checks", []))
-            print(
-                f"  {row['repo']:<32} {state:<10} floor={row.get('current_floor')} "
-                f"v={row.get('version')} {extra} {checks}".rstrip()
-            )
-        print("summary:", json.dumps(result["counts"]))
-    bad = {"failed", "failing", "tag-failed"}
-    return (
-        1
-        if any((r.get("status") or r.get("state")) in bad for r in result["rows"])
-        else 0
-    )
+            print(_line(row))
+        for key, why in (result.get("unreadable") or {}).items():
+            print(f"  unreadable {key}: {why}")
+        print("summary:", json.dumps(result.get("counts", {})))
+    bad = {"failed", "validation_failed", "publish_failed", "stale"}
+    failed = any(r.get("state") in bad for r in result["rows"])
+    return 1 if failed or (a.action == "drift" and result["rows"]) else 0

@@ -112,8 +112,8 @@
       "rm_remote_workers_stage_source",
       "rm_remote_workers_verify_source",
       "rm_rollout_apply",
-      "rm_rollout_plan",
-      "rm_rollout_release",
+      "rm_rollout_drift",
+      "rm_rollout_preview",
       "rm_rollout_status",
       "rm_workspace_fleet_evidence_check",
       "rm_workspace_list",
@@ -167,7 +167,6 @@
         "rm_git_cancel",
         "rm_git_push",
         "rm_rollout_apply",
-        "rm_rollout_release",
         "rm_worktree_prune",
         "rm_worktree_remove",
         "rm_worktree_reset_branch"

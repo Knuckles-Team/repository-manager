@@ -55,11 +55,11 @@ Examples:
   # Standard setup (clones all missing repos in parallel)
   repository-manager --clone
 
-  # Roll a dependency floor across the fleet (PRs, auto-merge, resumable)
-  repository-manager rollout --dependency scion-sdk --floor 0.6.4 --dry-run
+  # Move a package version through everything that depends on it (preview first)
+  repository-manager rollout preview scion-sdk 0.17.1
 
   # Selective operations
-  repository-manager --repositories "genius-agent, gitlab-api" --pull
+  repository-manager --repositories "github-agent, gitlab-api" --pull
   """,
     )
 

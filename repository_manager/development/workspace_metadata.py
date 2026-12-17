@@ -279,7 +279,7 @@ def _bound_value(value: object, limits: MetadataLimits, *, depth: int = 0) -> No
         _bound_sequence_value(value, limits, depth=depth)
         return
     if isinstance(value, str):
-        _string(value, "metadata value", limits)
+        _bound_text(value, limits)
         return
     if isinstance(value, float) and not math.isfinite(value):
         raise MetadataError("metadata numeric value must be finite")
@@ -490,6 +490,38 @@ def _overlay_version(
         raise MetadataError(str(exc)) from exc
 
 
+def _bound_text(value: str, limits: MetadataLimits) -> None:
+    """Free text (a description, an empty limit) is metadata: only its size is bounded.
+
+    Names, versions and requirements go through ``_string``/``_require_string``
+    where they are used.
+    """
+
+    if len(value) > limits.max_string_length:
+        raise MetadataError("metadata value exceeds the bounded length")
+
+
+_PYTHON_LOWER_BOUND = re.compile(r"^(?:>=|~=|==|>)\s*[0-9]+(?:\.[0-9]+){0,2}$")
+
+
+def _python_lower_bound(text: str) -> str:
+    """The lower-bound clause of a Python specifier set, or ``""``.
+
+    The dependency graph needs the floor an edge declares; the upper bound is
+    the range policy's concern (``rollout_refs``), so ``>=0.11,<0.12`` is the
+    floor ``>=0.11`` rather than a refusal. A specifier with no plain lower
+    bound (``<2``, ``==1.*``, a local version) declares no floor.
+    """
+
+    clauses = [clause.strip() for clause in text.split(",")]
+    bounds = [clause for clause in clauses if _PYTHON_LOWER_BOUND.fullmatch(clause)]
+    return bounds[0] if bounds else ""
+
+
+def _floor_text(text: str, ecosystem: Ecosystem | None) -> str:
+    return _python_lower_bound(text) if ecosystem == Ecosystem.PYTHON else text
+
+
 def _parse_floor(
     value: object,
     label: str,
@@ -498,10 +530,10 @@ def _parse_floor(
 ) -> VersionFloor | None:
     if value is None:
         return None
-    text = _require_string(value, label, limits)
+    text = _floor_text(_require_string(value, label, limits), ecosystem)
     if text in {"", "*"}:
         return None
-    if ecosystem in {Ecosystem.RUST, Ecosystem.NODE}:
+    if ecosystem in {Ecosystem.PYTHON, Ecosystem.RUST, Ecosystem.NODE}:
         partial = _PARTIAL_FLOOR.fullmatch(text)
         if partial is not None:
             numbers = partial.group("numbers").split(".")
@@ -698,10 +730,30 @@ def _dependency_specs(
     return tuple(specs)
 
 
+def _tag_sources(
+    found: Sequence[VersionSource], fallback: str | None, limits: MetadataLimits
+) -> list[VersionSource]:
+    """The released tag stands in only when no static version source exists."""
+
+    if found or fallback is None:
+        return []
+    version = _metadata_version(fallback, "release tag", limits)
+    return [VersionSource(location="release-tag", version=version)]
+
+
 def read_python_metadata(
-    repository_id: str, path: Path, *, limits: MetadataLimits | None = None
+    repository_id: str,
+    path: Path,
+    *,
+    limits: MetadataLimits | None = None,
+    fallback_version: str | None = None,
 ) -> ProjectRecord:
-    """Read one Python ``pyproject.toml`` without invoking a build backend."""
+    """Read one Python ``pyproject.toml`` without invoking a build backend.
+
+    ``fallback_version`` is the released version a caller read from the
+    repository's own tags; it is used only when the project has no static
+    version source (a dynamic version computed at build time).
+    """
 
     active = limits or MetadataLimits()
     repository_id = _canonical_project_id(repository_id)
@@ -738,6 +790,7 @@ def read_python_metadata(
                     ),
                 )
             )
+    version_sources.extend(_tag_sources(version_sources, fallback_version, active))
     if not version_sources:
         raise MetadataError(f"{Path(path).name} has no static Python version source")
     package_key = _metadata_package_key(repository_id, Ecosystem.PYTHON, name)
@@ -876,6 +929,7 @@ def read_project_metadata(
     project_root: Path,
     *,
     limits: MetadataLimits | None = None,
+    fallback_version: str | None = None,
 ) -> ProjectRecord:
     """Read all supported declarative metadata at one project root."""
 
@@ -886,7 +940,14 @@ def read_project_metadata(
     cargo = _project_file(root, "Cargo.toml")
     node = _project_file(root, "package.json")
     if pyproject.exists():
-        records.append(read_python_metadata(repository_id, pyproject, limits=active))
+        records.append(
+            read_python_metadata(
+                repository_id,
+                pyproject,
+                limits=active,
+                fallback_version=fallback_version,
+            )
+        )
     if cargo.exists():
         records.append(read_rust_metadata(repository_id, cargo, limits=active))
     if node.exists():

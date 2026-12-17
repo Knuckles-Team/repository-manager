@@ -1897,12 +1897,19 @@ CONTRACTS = (
     ),
     ToolUseContract(
         task="plan-and-roll-out-dependency",
-        description="Plan a dependency rollout across the fleet, apply it, release and read its status.",
+        description="Preview how a package version moves through its dependents, apply it, read its status and the drift left behind.",
         steps=(
             ToolStep(
-                tool="rm_rollout_plan",
-                params=("dependency", "floor", "group", "only", "manifest"),
-                result=("repositories",),
+                tool="rm_rollout_preview",
+                params=(
+                    "package",
+                    "version",
+                    "raise_floor",
+                    "only",
+                    "manifest",
+                    "workspace",
+                ),
+                result=("rows",),
                 refusals=(
                     Refusal(
                         "ACCESS_DENIED", "the credential lacks access to the operation"
@@ -1914,8 +1921,17 @@ CONTRACTS = (
             ),
             ToolStep(
                 tool="rm_rollout_apply",
-                params=("dependency", "floor", "only", "jobs", "dry_run"),
-                result=("result",),
+                params=(
+                    "package",
+                    "version",
+                    "raise_floor",
+                    "push",
+                    "only",
+                    "jobs",
+                    "manifest",
+                    "workspace",
+                ),
+                result=("rows",),
                 refusals=(
                     Refusal(
                         "ACCESS_DENIED", "the credential lacks access to the operation"
@@ -1927,8 +1943,8 @@ CONTRACTS = (
             ),
             ToolStep(
                 tool="rm_rollout_status",
-                params=("dependency",),
-                result=("state",),
+                params=("package", "version"),
+                result=("rows",),
                 refusals=(
                     Refusal(
                         "ACCESS_DENIED", "the credential lacks access to the operation"
@@ -1939,9 +1955,9 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="rm_rollout_release",
-                params=("dependency", "only", "dry_run"),
-                result=("result",),
+                tool="rm_rollout_drift",
+                params=("package", "manifest", "workspace"),
+                result=("rows",),
                 refusals=(
                     Refusal(
                         "ACCESS_DENIED", "the credential lacks access to the operation"
@@ -2443,10 +2459,10 @@ LINKS = (
     SurfaceLink(
         task="plan-and-roll-out-dependency",
         tools=(
-            "rm_rollout_plan",
+            "rm_rollout_preview",
             "rm_rollout_apply",
             "rm_rollout_status",
-            "rm_rollout_release",
+            "rm_rollout_drift",
         ),
         prompts=("repository-manager-operator", "repository-manager-release-engineer"),
         skills=(

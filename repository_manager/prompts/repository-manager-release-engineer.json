@@ -68,8 +68,8 @@
       "rm_remote_workers_stage_source",
       "rm_remote_workers_verify_source",
       "rm_rollout_apply",
-      "rm_rollout_plan",
-      "rm_rollout_release",
+      "rm_rollout_drift",
+      "rm_rollout_preview",
       "rm_rollout_status",
       "rm_workspace_list",
       "rm_workspace_list_branches"
@@ -95,8 +95,7 @@
         "rm_docs_readiness_apply",
         "rm_docs_readiness_preview",
         "rm_docs_readiness_verify",
-        "rm_rollout_apply",
-        "rm_rollout_release"
+        "rm_rollout_apply"
       ],
       "never": [
         "Force-push, hard-reset or delete a branch or worktree without the requester's explicit confirmation.",
