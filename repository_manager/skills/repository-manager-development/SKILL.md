@@ -119,9 +119,9 @@ to the shared pipeline with `require-tag: true`, followed by the container
 publication. Source, wheel, sdist, and Pages claims each require their own
 observed evidence.
 
-If package content requires a release, use the repository's existing
-`.bumpversion.cfg` and regenerate the lock file through the canonical release
-flow. Review every generated version and lock diff; do not bump an unchanged
+If package content requires a release, change the version with
+`autoversioner bump` (it moves the lock and every mirror together) through the
+canonical release flow. Review every generated version and lock diff; do not bump an unchanged
 package merely to make a skill row look landed.
 
 ## Safety rules
