@@ -18,6 +18,8 @@ EXPECTED_REGISTRY = (
     ("source_changesets", "SOURCE_CHANGESETSTOOL"),
     ("repository_index", "REPOSITORY_INDEXTOOL"),
     ("repository_hydrate", "REPOSITORY_HYDRATETOOL"),
+    ("workspace_checkout", "WORKSPACE_CHECKOUTTOOL"),
+    ("workspace_vcs", "WORKSPACE_VCSTOOL"),
     ("code_reads", "CODEREADSTOOL"),
     ("materialization", "MATERIALIZATIONTOOL"),
 )
@@ -149,6 +151,16 @@ EXPECTED_TOOL_NAMES = (
     "rm_source_wave_step",
     "index_repository",
     "rm_repository_hydrate",
+    "rm_workspace_checkout_allocate",
+    "rm_workspace_checkout_heartbeat",
+    "rm_workspace_checkout_release",
+    "rm_workspace_vcs_status",
+    "rm_workspace_vcs_stage_hunks",
+    "rm_workspace_vcs_unstage_hunks",
+    "rm_workspace_vcs_commit",
+    "rm_workspace_vcs_branch",
+    "rm_workspace_vcs_switch",
+    "rm_workspace_vcs_push",
     "repository_file",
     "repository_tree",
     "repository_blame",
@@ -208,6 +220,8 @@ EXPECTED_TOOL_NAMES = (
 # Recomputed for RM-GOVERNANCE-R037: rm_worktree and rm_lane gain reflink and seed_artifacts.
 # Recomputed for CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005: destructive actions take confirm and carry the declared hint.
 # Recomputed for the merge of the meristem rename with the connector content tools.
+# Recomputed for RM-GOVERNANCE-R040.1/R040.2: rm_workspace_checkout_{allocate,heartbeat,release}
+# and rm_workspace_vcs_{status,stage_hunks,unstage_hunks,commit,branch,switch,push}.
 # Recomputed for RM-SCM-R003.1: the eight rm_source_* tools, rm_source_import and rm_source_wave_step.
 # Recomputed for CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R002/R003/R004,
 # RM-IDENTITY-R009 and RM-MATERIALIZE-R001: index_repository,
@@ -221,7 +235,7 @@ EXPECTED_TOOL_NAMES = (
 # Recomputed for the repository_manager_bump_version description: the tool bumps
 # with autoversioner now, and its description says so.
 BASELINE_CATALOG_SHA256 = (
-    "def78191b830cdadab14dedc9708cdbbc59af3f9d6ce0184a2dfef68ee89c4ba"
+    "81429a151ce6e859feb206b50cc246a1a2fcd9258de17a5dac60167eaa0b6f8a"
 )
 
 

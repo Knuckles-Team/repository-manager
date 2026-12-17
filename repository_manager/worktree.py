@@ -190,8 +190,11 @@ class WorktreeManager:
         registry: Any | None = None,
         *,
         registry_factory: Callable[[], Any] | None = None,
+        worktree_root: str | None = None,
     ) -> None:
         self.git = git
+        # One root per caller (a workspace tenant); ``None`` keeps the module root.
+        self.worktree_root = worktree_root
         # The registry is optional so the historical worktree verbs remain
         # usable during rollback and migration.  Managed lifecycle callers use
         # ``allocate`` below, which reserves before invoking ``add``.
@@ -232,6 +235,10 @@ class WorktreeManager:
                 return cand
         return None
 
+    def _root(self) -> str:
+        """The root of this manager's worktrees: its own, else the module root."""
+        return os.path.abspath(self.worktree_root or WORKTREE_ROOT)
+
     def worktree_path(self, repo: str, branch: str) -> str:
         """Return a worktree path that cannot escape ``WORKTREE_ROOT``.
 
@@ -245,10 +252,10 @@ class WorktreeManager:
         if repo_key in {"", ".", ".."} or branch_key in {"", ".", ".."}:
             raise ValueError("repo and branch must name safe path components")
 
-        root = os.path.abspath(WORKTREE_ROOT)
+        root = self._root()
         path = os.path.abspath(os.path.join(root, repo_key, branch_key))
         if os.path.commonpath((root, path)) != root:
-            raise ValueError("worktree path escapes WORKTREE_ROOT")
+            raise ValueError("worktree path escapes the worktree root")
         return path
 
     def _ok(self, res: Any) -> bool:

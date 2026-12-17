@@ -543,6 +543,10 @@ The full list is in the [Available MCP Tools](#available-mcp-tools) table above.
 | `GIT_OPERATIONSTOOL` | Enable bulk Git operations (`rm_git`) | `True` |
 | `PROJECT_MANAGEMENTTOOL` | Enable project + worktree management (`rm_projects` / `rm_worktree`) | `True` |
 | `WORKSPACE_MANAGEMENTTOOL` | Enable workspace organization (`rm_workspace`) | `True` |
+| `WORKSPACE_CHECKOUTTOOL` | Enable `rm_workspace_checkout`, the checkout lease of a workspace host | `True` |
+| `WORKSPACE_VCSTOOL` | Enable `rm_workspace_vcs`, hunks, commit and queue promotion in a leased checkout | `True` |
+| `WORKSPACE_LOCATION_KIND` | The one location kind the checkout tool serves: `local`, `remote`, `container` or `cloud` | `local` |
+| `WORKSPACE_TENANT_ROOT` | Directory holding one checkout root per tenant | state directory of the manager |
 
 ### Telemetry & governance
 | Variable | Description | Default |

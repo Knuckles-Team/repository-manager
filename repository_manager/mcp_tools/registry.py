@@ -129,6 +129,22 @@ def register_materialization_surface(mcp: Any) -> None:
     register(mcp, context=from_server())
 
 
+def register_workspace_checkout_surface(mcp: Any) -> None:
+    from repository_manager.mcp_tools.workspace_checkout import (
+        register_workspace_checkout_tools as register,
+    )
+
+    register(mcp, context=from_server())
+
+
+def register_workspace_vcs_surface(mcp: Any) -> None:
+    from repository_manager.mcp_tools.workspace_vcs import (
+        register_workspace_vcs_tools as register,
+    )
+
+    register(mcp, context=from_server())
+
+
 def register_workspace_management_tools(mcp: Any) -> None:
     from repository_manager.mcp_tools.workspace import (
         register_workspace_management_tools as register,
@@ -158,6 +174,12 @@ MCP_TOOL_REGISTRY: tuple[tuple[str, str, Any], ...] = (
         "REPOSITORY_HYDRATETOOL",
         register_repository_hydrate_surface,
     ),
+    (
+        "workspace_checkout",
+        "WORKSPACE_CHECKOUTTOOL",
+        register_workspace_checkout_surface,
+    ),
+    ("workspace_vcs", "WORKSPACE_VCSTOOL", register_workspace_vcs_surface),
     ("code_reads", "CODEREADSTOOL", register_code_reads_surface),
     ("materialization", "MATERIALIZATIONTOOL", register_materialization_surface),
 )

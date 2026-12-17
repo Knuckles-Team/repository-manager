@@ -16,7 +16,7 @@ The workspace host is the separate distribution `glebe-connector` of this reposi
 | Tool and action | Request | Answer |
 |---|---|---|
 | `rm_workspace_checkout` `allocate` | `{tenant, principal, repository, branch, base, location, lease_ttl_s, idempotency_key}` | `{checkout_id, path, branch, fence_token, lease_expires_at, checkout}` |
-| `rm_workspace_checkout` `heartbeat` | `{checkout_id, fence_token}` | `{lease_expires_at}` |
+| `rm_workspace_checkout` `heartbeat` | `{checkout_id, fence_token}` (an optional `tenant` makes a foreign checkout not found) | `{lease_expires_at}` |
 | `rm_workspace_checkout` `release` | `{checkout_id, fence_token}` | `{removed, recovery_anchor?}` |
 | `rm_workspace_vcs` `status` | `{checkout_id, fence_token}` | files with hunks `{id, header, lines}`, and `conflicts` |
 | `rm_workspace_vcs` `stage_hunks`, `unstage_hunks` | `{checkout_id, fence_token, hunk_ids}` or `{checkout_id, fence_token, paths}` | the updated status |
@@ -34,13 +34,14 @@ The workspace host is the separate distribution `glebe-connector` of this reposi
 - `WORKSPACE_NOT_FOUND`: the checkout id is unknown or belongs to another tenant.
 - `HUNK_STALE`: a hunk id is in neither the staged nor the unstaged diff.
 - `WORKSPACE_LOCATION_UNREACHABLE`: the location is not this host.
+- `INVALID_ARGUMENT`: a lease time, a key length or a required field is out of range.
 - `VCS_GATES_FAILED`: the declared gate is red, and nothing is committed.
 - `PATH_NOT_REVIEWED`: the index holds a path outside the reviewed list.
 
 ## Authoritative types
 
 - `LaneRecord` and the typed lane errors in `repository_manager/lane_record.py` and `repository_manager/lane_registry.py`.
-- `packages/workspace-host/glebe_connector/checkout.py::CheckoutPort` (planned) is the host side of `rm_workspace_checkout`; the wire fields are the ones of this contract, the fence token is a bearer credential and logs carry the first 8 hex characters of its SHA-256 only (`RM-WORKSPACE-HOST-R001.2`).
+- `packages/workspace-host/glebe_connector/checkout.py::CheckoutPort` is the host side of `rm_workspace_checkout`; the wire fields are the ones of this contract, the fence token is a bearer credential and logs carry the first 8 hex characters of its SHA-256 only (`RM-WORKSPACE-HOST-R001.2`).
 - The commit result of `safe_commit` in `repository_manager/safe_commit.py`.
 
 ## Test vectors

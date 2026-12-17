@@ -2133,6 +2133,208 @@ CONTRACTS = (
             ),
         ),
     ),
+    ToolUseContract(
+        task="lease-workspace-checkouts",
+        description="Lease an isolated checkout for a workspace host, keep it alive and release it.",
+        steps=(
+            ToolStep(
+                tool="rm_workspace_checkout_allocate",
+                params=('tenant', 'principal', 'repository', 'branch', 'base', 'location', 'lease_ttl_s', 'idempotency_key'),
+                result=('checkout_id', 'path', 'fence_token', 'lease_expires_at'),
+                refusals=(
+                    Refusal(
+                        "WORKSPACE_STATE_ILLEGAL",
+                        "the branch is held by another lane, the checkout is dirty for a switch, or a staged path holds conflict regions",
+                    ),
+                    Refusal(
+                        "WORKSPACE_FORBIDDEN",
+                        "the principal or fence token does not match the lane",
+                    ),
+                    Refusal(
+                        "LANE_QUOTA_EXCEEDED",
+                        "a count or disk quota refuses the allocation",
+                    ),
+                    Refusal(
+                        "PATH_ESCAPE",
+                        "the checkout path leaves the tenant root",
+                    ),
+                    Refusal(
+                        "WORKSPACE_LOCATION_UNREACHABLE",
+                        "the location is not the kind this manager serves",
+                    ),
+                ),
+            ),
+            ToolStep(
+                tool="rm_workspace_checkout_heartbeat",
+                params=('checkout_id', 'fence_token'),
+                result=('lease_expires_at',),
+                refusals=(
+                    Refusal(
+                        "WORKSPACE_FORBIDDEN",
+                        "the principal or fence token does not match the lane",
+                    ),
+                    Refusal(
+                        "WORKSPACE_NOT_FOUND",
+                        "the checkout id is unknown or belongs to another tenant",
+                    ),
+                ),
+            ),
+            ToolStep(
+                tool="rm_workspace_checkout_release",
+                params=('checkout_id', 'fence_token'),
+                result=('removed',),
+                refusals=(
+                    Refusal(
+                        "WORKSPACE_FORBIDDEN",
+                        "the principal or fence token does not match the lane",
+                    ),
+                    Refusal(
+                        "WORKSPACE_NOT_FOUND",
+                        "the checkout id is unknown or belongs to another tenant",
+                    ),
+                ),
+            ),
+        ),
+    ),
+    ToolUseContract(
+        task="version-control-workspace-checkouts",
+        description="Stage hunks, commit reviewed paths through the gate and promote through the merge queue.",
+        steps=(
+            ToolStep(
+                tool="rm_workspace_vcs_status",
+                params=('checkout_id', 'fence_token'),
+                result=('files',),
+                refusals=(
+                    Refusal(
+                        "WORKSPACE_FORBIDDEN",
+                        "the principal or fence token does not match the lane",
+                    ),
+                    Refusal(
+                        "WORKSPACE_NOT_FOUND",
+                        "the checkout id is unknown or belongs to another tenant",
+                    ),
+                ),
+            ),
+            ToolStep(
+                tool="rm_workspace_vcs_stage_hunks",
+                params=('checkout_id', 'fence_token', 'hunk_ids', 'paths'),
+                result=('files',),
+                refusals=(
+                    Refusal(
+                        "HUNK_STALE",
+                        "a hunk id is in neither the staged nor the unstaged diff",
+                    ),
+                    Refusal(
+                        "WORKSPACE_FORBIDDEN",
+                        "the principal or fence token does not match the lane",
+                    ),
+                    Refusal(
+                        "WORKSPACE_NOT_FOUND",
+                        "the checkout id is unknown or belongs to another tenant",
+                    ),
+                    Refusal(
+                        "WORKSPACE_STATE_ILLEGAL",
+                        "the branch is held by another lane, the checkout is dirty for a switch, or a staged path holds conflict regions",
+                    ),
+                ),
+            ),
+            ToolStep(
+                tool="rm_workspace_vcs_unstage_hunks",
+                params=('checkout_id', 'fence_token', 'hunk_ids', 'paths'),
+                result=('files',),
+                refusals=(
+                    Refusal(
+                        "HUNK_STALE",
+                        "a hunk id is in neither the staged nor the unstaged diff",
+                    ),
+                    Refusal(
+                        "WORKSPACE_FORBIDDEN",
+                        "the principal or fence token does not match the lane",
+                    ),
+                    Refusal(
+                        "WORKSPACE_NOT_FOUND",
+                        "the checkout id is unknown or belongs to another tenant",
+                    ),
+                ),
+            ),
+            ToolStep(
+                tool="rm_workspace_vcs_commit",
+                params=('checkout_id', 'fence_token', 'paths', 'message'),
+                result=('commit', 'tree', 'gate_identity'),
+                refusals=(
+                    Refusal(
+                        "VCS_GATES_FAILED",
+                        "the declared gate is red and nothing is committed",
+                    ),
+                    Refusal(
+                        "PATH_NOT_REVIEWED",
+                        "the index holds a path outside the reviewed list",
+                    ),
+                    Refusal(
+                        "WORKSPACE_FORBIDDEN",
+                        "the principal or fence token does not match the lane",
+                    ),
+                    Refusal(
+                        "WORKSPACE_NOT_FOUND",
+                        "the checkout id is unknown or belongs to another tenant",
+                    ),
+                ),
+            ),
+            ToolStep(
+                tool="rm_workspace_vcs_branch",
+                params=('checkout_id', 'fence_token', 'name'),
+                result=('branch',),
+                refusals=(
+                    Refusal(
+                        "WORKSPACE_FORBIDDEN",
+                        "the principal or fence token does not match the lane",
+                    ),
+                    Refusal(
+                        "WORKSPACE_NOT_FOUND",
+                        "the checkout id is unknown or belongs to another tenant",
+                    ),
+                    Refusal(
+                        "WORKSPACE_STATE_ILLEGAL",
+                        "the branch is held by another lane, the checkout is dirty for a switch, or a staged path holds conflict regions",
+                    ),
+                ),
+            ),
+            ToolStep(
+                tool="rm_workspace_vcs_switch",
+                params=('checkout_id', 'fence_token', 'name'),
+                result=('branch',),
+                refusals=(
+                    Refusal(
+                        "WORKSPACE_STATE_ILLEGAL",
+                        "the branch is held by another lane, the checkout is dirty for a switch, or a staged path holds conflict regions",
+                    ),
+                    Refusal(
+                        "WORKSPACE_FORBIDDEN",
+                        "the principal or fence token does not match the lane",
+                    ),
+                    Refusal(
+                        "WORKSPACE_NOT_FOUND",
+                        "the checkout id is unknown or belongs to another tenant",
+                    ),
+                ),
+            ),
+            ToolStep(
+                tool="rm_workspace_vcs_push",
+                params=('checkout_id', 'fence_token', 'name'),
+                result=('candidate',),
+                refusals=(
+                    Refusal(
+                        "WORKSPACE_FORBIDDEN",
+                        "the principal or fence token does not match the lane",
+                    ),
+                    Refusal(
+                        "WORKSPACE_NOT_FOUND",
+                        "the checkout id is unknown or belongs to another tenant",
+                    ),
+                ),
+            ),
+        ),
+    ),
 )
 
 LINKS = (
@@ -2527,6 +2729,36 @@ LINKS = (
             "repository-manager-repository-maintainer",
         ),
         skills=("repository-manager-merge-and-reconcile",),
+    ),
+    SurfaceLink(
+        task="lease-workspace-checkouts",
+        tools=(
+            "rm_workspace_checkout_allocate",
+            "rm_workspace_checkout_heartbeat",
+            "rm_workspace_checkout_release",
+        ),
+        prompts=(
+            "repository-manager-operator",
+            "repository-manager-repository-maintainer",
+        ),
+        skills=("repository-manager-workspace-checkouts",),
+    ),
+    SurfaceLink(
+        task="version-control-workspace-checkouts",
+        tools=(
+            "rm_workspace_vcs_status",
+            "rm_workspace_vcs_stage_hunks",
+            "rm_workspace_vcs_unstage_hunks",
+            "rm_workspace_vcs_commit",
+            "rm_workspace_vcs_branch",
+            "rm_workspace_vcs_switch",
+            "rm_workspace_vcs_push",
+        ),
+        prompts=(
+            "repository-manager-operator",
+            "repository-manager-repository-maintainer",
+        ),
+        skills=("repository-manager-workspace-checkouts",),
     ),
 )
 
