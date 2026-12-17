@@ -75,6 +75,9 @@ Independent test: the bound tests of `RM-RELEASE-R009` to `RM-RELEASE-R019`.
 - **FR-016**: Cargo and npm dependents move like Python ones (`RM-RELEASE-R023`).
 - **FR-017**: A bump that leaves the version or the lock behind fails the row (`RM-RELEASE-R024`).
 - **FR-018**: A main version the index does not serve is released as it is; a requirements file is never edited (`RM-RELEASE-R025`).
+- **FR-019**: The next version is above the index, tags and main, and the row says when it skipped ahead (`RM-RELEASE-R026`).
+- **FR-020**: A repository that skipped ahead takes the next minor and its dependents' ranges follow (`RM-RELEASE-R027`).
+- **FR-021**: A version not above the served one is refused where it is published (`RM-RELEASE-R028`).
 
 ## Success Criteria
 

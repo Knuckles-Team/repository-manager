@@ -29,6 +29,9 @@ Proof level: focused tests with offline fixtures, temporary Git repositories and
 - Test: `tests/test_rollout_propagation.py::test_a_cargo_dependent_gets_its_exact_pin_lock_and_version_moved`, `tests/test_rollout_propagation.py::test_an_npm_dependent_gets_its_pin_lock_and_version_moved` and `tests/test_rollout_propagation.py::test_the_planner_reads_cargo_exact_pre_releases_npm_aliases_and_versionless_manifests`. *(RM-RELEASE-R023)*
 - Test: `tests/test_rollout_propagation.py::test_a_bump_that_leaves_the_version_unchanged_fails_the_row`, `tests/test_rollout_propagation.py::test_the_own_version_relock_is_declared_per_ecosystem` and `tests/test_rollout_propagation.py::test_a_cargo_dependent_gets_its_exact_pin_lock_and_version_moved`. *(RM-RELEASE-R024)*
 - Test: `tests/test_rollout_propagation.py::test_a_main_version_the_index_does_not_serve_is_released_as_it_is`, `tests/test_rollout_propagation.py::test_a_connector_the_index_never_served_is_released_as_it_is` and `tests/test_rollout_propagation.py::test_a_stale_requirements_file_is_never_edited`. *(RM-RELEASE-R025)*
+- Test: `tests/test_rollout_propagation.py::test_the_next_version_is_above_the_index_and_the_row_says_so`, `tests/test_rollout_propagation.py::test_the_highest_tag_raises_the_floor`, `tests/test_rollout_propagation.py::test_a_yanked_number_is_never_reused_and_a_prerelease_never_raises_the_floor` and `tests/test_rollout_index.py::test_the_index_reads_the_highest_final_release_and_every_number_taken`. *(RM-RELEASE-R026)*
+- Test: `tests/test_rollout_propagation.py::test_a_skipped_ahead_row_takes_the_next_minor` and `tests/test_rollout_propagation.py::test_a_dependent_pinned_below_the_new_minor_is_rewritten_in_the_same_run`. *(RM-RELEASE-R027)*
+- Test: `tests/test_rollout_propagation.py::test_publish_refuses_a_version_below_the_served_one` and `tests/test_rollout_propagation.py::test_push_refuses_a_version_below_the_served_one`. *(RM-RELEASE-R028)*
 
 ## Planned
 
