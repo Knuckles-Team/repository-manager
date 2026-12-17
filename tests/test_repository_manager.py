@@ -1069,7 +1069,8 @@ def test_bump_version_refuses_drift_and_writes_nothing(versioned_git):
         encoding="utf-8",
     )
     res = git.bump_version(part="patch", path=str(project))
-    assert res.status == "error" and res.error.message.startswith("drift:")
+    assert res.status == "error"
+    assert res.error is not None and res.error.message.startswith("drift:")
     assert 'version = "1.2.3"' in (project / "pyproject.toml").read_text()
 
 
@@ -1081,7 +1082,8 @@ def test_bump_version_without_a_version_source_is_a_refusal_not_a_blind_commit(
     git.load_projects_from_yaml(str(yml_path))
     (workspace_dir / "pipelines").mkdir(parents=True, exist_ok=True)
     res = git.bump_version(part="patch", path=str(workspace_dir / "pipelines"))
-    assert res.status == "error" and res.error.message.startswith("no-source:")
+    assert res.status == "error"
+    assert res.error is not None and res.error.message.startswith("no-source:")
 
 
 class TestUpdateDependencyPropagation:

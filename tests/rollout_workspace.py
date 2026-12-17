@@ -294,7 +294,8 @@ class FakeTools:
     def _publish(self, argv: list[str], cwd: Path | None) -> Completed:
         if argv[1] in self.fail_publish:
             return Completed(1, "", "upload refused")
-        self.served.update([argv[1:3]] * (len(argv) > 2))  # the index serves it now
+        if len(argv) > 2:
+            self.served[argv[1]] = argv[2]  # the index serves it now
         self.order.extend([("publish", argv[1])] * (len(argv) > 2))
         return Completed(0)
 

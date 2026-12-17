@@ -30,6 +30,13 @@ Proof level: focused tests with offline fixtures, temporary Git repositories and
 - Test: `tests/test_rollout_propagation.py::test_a_bump_that_leaves_the_version_unchanged_fails_the_row`, `tests/test_rollout_propagation.py::test_the_own_version_relock_is_declared_per_ecosystem` and `tests/test_rollout_propagation.py::test_a_cargo_dependent_gets_its_exact_pin_lock_and_version_moved`, `tests/test_rollout_propagation.py::test_bump_refuses_a_repository_whose_places_disagree` and `tests/test_rollout_propagation.py::test_a_compact_manifest_is_bumped_without_a_search_pattern`. *(RM-RELEASE-R024)*
 - Test: `tests/test_rollout_propagation.py::test_a_main_version_the_index_does_not_serve_is_released_as_it_is`, `tests/test_rollout_propagation.py::test_a_connector_the_index_never_served_is_released_as_it_is` and `tests/test_rollout_propagation.py::test_a_stale_requirements_file_is_never_edited`. *(RM-RELEASE-R025)*
 
+## Failure modes
+
+| Row | Invalid input | Missing dependency | Concurrency or race | Partial failure | Retry and idempotency | Timeout or limit | Authz boundary | Upgrade, migration, rollback |
+|---|---|---|---|---|---|---|---|---|
+| `RM-RELEASE-R009` | RM-RELEASE-R009 (a claude identity, a bad version or an empty diff is refused) | n/a: every process call goes through the injectable runner and a missing tool fails its own row | n/a: each dependent has its own worktree and the shared checkout is never touched | RM-RELEASE-R009 (one failing repository fails its own row only) | RM-RELEASE-R017 (a re-run resumes from the ledger) | n/a: process calls carry their own timeouts | RM-RELEASE-R009 (the commit identity is the configured one, never an agent identity) | n/a: the ledger is append-only and a branch is per version |
+| `RM-RELEASE-R024` | RM-RELEASE-R024 (a drifted repository is refused by autoversioner and nothing is written) | n/a: autoversioner is a runtime dependency and the relock command is declared | n/a: the bump runs in the row's own worktree | RM-RELEASE-R024 (a bump that leaves a package behind fails the row) | RM-RELEASE-R017 (a re-run never bumps twice) | n/a: the relock command carries the runner timeout | n/a: the bump writes only inside the row's worktree | n/a: no stored state moves |
+
 ## Planned
 
 - `tests/test_fleet_release_gate.py::test_stale_predecessor_blocks_dependent_stage` (planned). A fake publisher returns ready, missing artifact, red CI and a stale remote head; only a ready predecessor admits its dependent and every failure blocks mutation. *(RM-RELEASE-R005)*
