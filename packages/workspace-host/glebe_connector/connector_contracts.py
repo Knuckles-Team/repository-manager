@@ -65,6 +65,11 @@ CONTRACTS = (
                 refusals=(_FORBIDDEN,),
             ),
             ToolStep(
+                tool="workspace_facts",
+                result=("id", "repository", "branch", "state", "trust", "rev"),
+                refusals=(_FORBIDDEN, _NOT_FOUND),
+            ),
+            ToolStep(
                 tool="workspace_capabilities",
                 result=("tenant", "location", "limits", "channels"),
                 refusals=(_FORBIDDEN,),
@@ -184,7 +189,12 @@ LINKS = (
     ),
     SurfaceLink(
         task="inspect-workspaces",
-        tools=("workspace_list", "workspace_capabilities", "workspace_checkout_ref"),
+        tools=(
+            "workspace_list",
+            "workspace_facts",
+            "workspace_capabilities",
+            "workspace_checkout_ref",
+        ),
         prompts=_BOTH,
         skills=(SESSION_SKILL,),
     ),
@@ -213,7 +223,7 @@ LOCATIONS = (
         name="workspace-host",
         holds=("WorkspaceHost", "Workspace"),
         instance="the workspace host of the tenant at its location",
-        read_tool="workspace_list",
+        read_tool="workspace_facts",
         store="workspace state directory",
         route_param="location",
         federation_key="id",

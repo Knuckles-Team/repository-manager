@@ -2,7 +2,7 @@
 name: glebe-connector-workspace-session
 skill_type: skill
 description: >-
-  Open, inspect and close a developer workspace on the workspace host, and read or change its trust, through the workspace_open, workspace_get, workspace_close, workspace_list, workspace_capabilities, workspace_checkout_ref, workspace_trust_get and workspace_trust_set tools. Do NOT use for reading or writing files (glebe-connector-workspace-files).
+  Open, inspect and close a developer workspace on the workspace host, and read or change its trust, through the workspace_open, workspace_get, workspace_close, workspace_list, workspace_facts, workspace_capabilities, workspace_checkout_ref, workspace_trust_get and workspace_trust_set tools. Do NOT use for reading or writing files (glebe-connector-workspace-files).
 license: MIT
 tags: [workspace, trust, checkout, session, mcp]
 metadata:
@@ -29,6 +29,7 @@ Scope: one workspace is one leased checkout of a repository branch, served for o
 | `workspace_get` | read | `workspace_id` |
 | `workspace_close` | write | `workspace_id` |
 | `workspace_list` | read | none |
+| `workspace_facts` | read | none; a service principal only |
 | `workspace_capabilities` | read | none |
 | `workspace_checkout_ref` | read | `workspace_id` |
 | `workspace_trust_get` | read | `workspace_id` |

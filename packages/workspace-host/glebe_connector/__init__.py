@@ -27,6 +27,7 @@ READ, WRITE, EXEC = "workspace:read", "workspace:write", "workspace:exec"
 #: The required scope of each served tool: reads, writes and process starts.
 TOOL_SCOPES: dict[str, str] = {
     "workspace_list": READ,
+    "workspace_facts": READ,
     "workspace_get": READ,
     "workspace_open": WRITE,
     "workspace_close": WRITE,
@@ -72,14 +73,17 @@ def _output_model(name: str) -> type[BaseModel] | None:
 
 
 #: Extra tool metadata by tool name: the ingest source of the workspace facts.
-_EXTRA_META: dict[str, dict[str, Any]] = {"workspace_list": facts.workspace_source()}
+_EXTRA_META: dict[str, dict[str, Any]] = {facts.FACTS_TOOL: facts.workspace_source()}
+
+#: Tools a service principal calls; every other tool requires an acting user.
+_SERVICE_TOOLS = frozenset({facts.FACTS_TOOL})
 
 
 def _decorate(name: str, tool: Any) -> None:
-    """Require an acting user, add the tool's extra metadata and set its record schema."""
+    """Require an acting user (a service tool: a service principal), add the tool's extra metadata and set its record schema."""
     tool.meta = {
         **(tool.meta or {}),
-        ACTOR_REQUIRED_META: True,
+        ACTOR_REQUIRED_META: name not in _SERVICE_TOOLS,
         **_EXTRA_META.get(name, {}),
     }
     model = _output_model(name)

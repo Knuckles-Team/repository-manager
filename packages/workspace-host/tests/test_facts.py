@@ -21,11 +21,11 @@ CORE = "https://knuckles-team.github.io/ontology/core#"
 def workspace_facts_are_ingested_under_the_accepted_contract(api, workspace):
     declared = json.loads(served.read_resource("connector://resources"))
     (source,) = [s for s in declared["sources"] if s["source_id"] == "workspace-host"]
-    assert source["tools"] == ["workspace_list"]
+    assert source["tools"] == ["workspace_facts"]
     assert source["record_type"] == facts.ENGINE_KIND == "Workspace"
     assert source["id_field"] == "id" and source["cursor_field"] == "rev"
-    with hosts.acting():
-        records = [facts.workspace_fact(w) for w in api.list()]
+    with hosts.serving():
+        records = [r.model_dump() for r in api.facts()]
     assert [r["id"] for r in records] == [workspace.id]
     asyncio.run(
         contract.require_accepted(
@@ -76,3 +76,25 @@ def the_pack_extends_core_and_redeclares_nothing():
     core_terms = set(re.findall(r"^:(\w+) a owl:", core_text, re.M))
     assert core_terms.isdisjoint(declared)
     assert f"@prefix core: <{CORE}>" in text
+
+
+# spec: RM-WORKSPACE-HOST-R009.2
+def the_service_read_returns_only_the_allow_list_for_its_tenant(api, workspace, host):
+    services, _ = host
+    stored = services.workspaces.get(workspace.id, hosts.TENANT)
+    with hosts.serving():
+        (record,) = api.facts()
+    shown = record.model_dump()
+    assert set(shown) == set(facts.FACT_FIELDS) | {"schema_version"}
+    blob = json.dumps(shown)
+    assert stored.root not in blob and stored.fence_token not in blob
+    assert stored.checkout_id not in blob and "secret_refs" not in blob
+    assert shown["principal"] == "alice" and shown["state"] == "Ready"
+    # a service of another tenant is refused as if no workspace existed
+    with hosts.serving("tenant-b"):
+        assert hosts.refusal_code(api.facts) == "WORKSPACE_NOT_FOUND"
+    # the human list stays human-only, and a human cannot use the service read
+    with hosts.serving():
+        assert hosts.refusal_code(api.list) == "WORKSPACE_FORBIDDEN"
+    with hosts.acting():
+        assert hosts.refusal_code(api.facts) == "WORKSPACE_FORBIDDEN"

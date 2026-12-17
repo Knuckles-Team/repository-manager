@@ -21,6 +21,7 @@
       "workspace_get",
       "workspace_close",
       "workspace_list",
+      "workspace_facts",
       "workspace_capabilities",
       "workspace_checkout_ref",
       "workspace_trust_get",

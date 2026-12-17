@@ -11,13 +11,14 @@ from collections.abc import Callable
 
 from pydantic import BaseModel, ConfigDict
 
-from glebe_connector import environment, files, lifecycle
-from glebe_connector.auth import acting_user
+from glebe_connector import environment, facts, files, lifecycle
+from glebe_connector.auth import acting_user, service_reader
 from glebe_connector.errors import (
     WORKSPACE_STATE_ILLEGAL,
     FileConflict,
     Refusal,
 )
+from glebe_connector.facts import WorkspaceFact
 from glebe_connector.idempotency import digest
 from glebe_connector.models import (
     SCHEMA_VERSION,
@@ -97,6 +98,14 @@ class WorkspaceApi:
             w.served()
             for w in self._services.workspaces.list(self._services.settings.tenant)
             if w.principal == actor
+        ]
+
+    def facts(self) -> list[WorkspaceFact]:
+        """Report the facts of every workspace of the caller's tenant (service principals)."""
+        service_reader(self._services.settings)
+        return [
+            WorkspaceFact.model_validate(facts.workspace_fact(w.served()))
+            for w in self._services.workspaces.list(self._services.settings.tenant)
         ]
 
     def get(self, workspace_id: str) -> Workspace:

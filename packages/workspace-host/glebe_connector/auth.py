@@ -29,6 +29,21 @@ def acting_user(settings: Settings) -> ActorContext:
     return actor
 
 
+def service_reader(settings: Settings) -> ActorContext:
+    """The authenticated service principal of a facts read, in this host's tenant.
+
+    Raises:
+        Refusal: ``WORKSPACE_FORBIDDEN`` unless the caller is an authenticated
+            service or system principal; ``WORKSPACE_NOT_FOUND`` for another tenant.
+    """
+    actor = current_actor()
+    allowed = {ActorType.AUTOMATED_SERVICE, ActorType.SYSTEM}
+    if not actor.authenticated or actor.actor_type not in allowed:
+        raise Refusal(WORKSPACE_FORBIDDEN, "this read requires a service principal")
+    tenancy.require_tenant(settings, actor)
+    return actor
+
+
 def start(services: Services) -> Services:
     """Start-up checks: identity, trust against the host identity, running leases."""
     tenancy.check_identity(services.settings)

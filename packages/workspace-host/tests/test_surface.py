@@ -24,6 +24,7 @@ PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 #: The tools the specification lists; this lane serves the subset its rows build.
 SPECIFIED = {
     "workspace_list",
+    "workspace_facts",
     "workspace_get",
     "workspace_open",
     "workspace_close",
@@ -83,6 +84,7 @@ def every_tool_declares_a_scope_and_requires_an_actor():
         if n.split("_", 1)[1].startswith(
             (
                 "list",
+                "facts",
                 "get",
                 "capabilities",
                 "checkout_ref",
@@ -94,7 +96,9 @@ def every_tool_declares_a_scope_and_requires_an_actor():
         )
     }
     for name, tool in tools.items():
-        assert tool.meta[actor_binding.ACTOR_REQUIRED_META] is True
+        assert tool.meta[actor_binding.ACTOR_REQUIRED_META] is (
+            name != "workspace_facts"
+        )
         scope = tool.meta["eg.operation"]["scope"]
         assert scope in {"workspace:read", "workspace:write", "workspace:exec"}
         assert (scope == "workspace:read") == (name in expected_read), name

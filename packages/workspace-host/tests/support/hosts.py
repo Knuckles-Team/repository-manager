@@ -100,6 +100,23 @@ def human(actor_id: str = "alice", tenant: str = TENANT) -> ActorContext:
     )
 
 
+def service(tenant: str = TENANT) -> ActorContext:
+    """An authenticated service principal."""
+    return ActorContext(
+        actor_id="ingest-runner",
+        actor_type=ActorType.AUTOMATED_SERVICE,
+        tenant_id=tenant,
+        authenticated=True,
+    )
+
+
+@contextmanager
+def serving(tenant: str = TENANT):
+    """Bind a service principal for the calls inside the block."""
+    with use_actor(service(tenant)):
+        yield
+
+
 @contextmanager
 def acting(actor_id: str = "alice", tenant: str = TENANT):
     """Bind an acting user for the calls inside the block."""
