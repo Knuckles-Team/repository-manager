@@ -7,7 +7,7 @@ Provider: repository-manager RM-GOVERNANCE-R040.1
 Provider: repository-manager RM-GOVERNANCE-R040.2
 Provider: repository-manager RM-GOVERNANCE-R040.3
 Consumer: workspace-connector CONN-WORKSPACE-CONNECTOR-HOST-R001.2
-Consumer: arbora ARBORA-OPS-R995.1
+Consumer: arbora ARBORA-OPS-R996.1
 
 The workspace host never runs `git worktree` itself. It calls `rm_workspace_checkout`. Arbora serves the `workspace.vcs.*` operations and calls `rm_workspace_vcs` through the fleet call path, with the ids that the host gives only to the door.
 

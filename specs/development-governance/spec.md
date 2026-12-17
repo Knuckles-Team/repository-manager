@@ -3,7 +3,7 @@
 Component: Development governance
 Part: conn.infra.repository-manager — repository-manager
 
-**Owner:** repository-manager. See [requirements.md](requirements.md) for the definition of every requirement ID. The related connector migration [`RM-CONNECTOR-R001`](../connector-boundary/spec.md) consumes this authority before its repository-manager half is accepted. The workspace host `CONN-WORKSPACE-CONNECTOR-HOST-R001.2` and arbora `ARBORA-OPS-R995.1` consume the checkout rows of R040.
+**Owner:** repository-manager. See [requirements.md](requirements.md) for the definition of every requirement ID. The related connector migration [`RM-CONNECTOR-R001`](../connector-boundary/spec.md) consumes this authority before its repository-manager half is accepted. The workspace host `CONN-WORKSPACE-CONNECTOR-HOST-R001.2` and arbora `ARBORA-OPS-R996.1` consume the checkout rows of R040.
 
 ## Outcome
 

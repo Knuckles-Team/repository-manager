@@ -12,7 +12,7 @@ Readiness notes for the workspace rows `RM-GOVERNANCE-R040` to `RM-GOVERNANCE-R0
 - Queue promotion: `repository_manager/merge_queue.py:885` (`enqueue`) and `:3668` (`run_queue`), row RM-GOVERNANCE-R028.
 - Tool registration: `repository_manager/mcp_tools/lane.py:15` (`register_lane_tools`) and `repository_manager/mcp_tools/git.py:232` (`rm_git`).
 - Contract: `contracts/workspace-checkout.md`.
-- Cross-repo rows: `CONN-WORKSPACE-CONNECTOR-HOST-R001.2` and `ARBORA-OPS-R995.1`, found with `pipelines-hook spec-id-index` once those repositories land.
+- Cross-repo rows: `CONN-WORKSPACE-CONNECTOR-HOST-R001.2` and `ARBORA-OPS-R996.1`, found with `pipelines-hook spec-id-index` once those repositories land.
 - Planned and absent: `repository_manager/workspace_checkout.py`, `repository_manager/workspace_vcs.py` and the perf tests do not exist yet.
 
 ## Assumptions
@@ -68,7 +68,7 @@ Readiness notes for the workspace rows `RM-GOVERNANCE-R040` to `RM-GOVERNANCE-R0
 - R-7: An unknown or foreign `checkout_id` had no refusal. Closed by: RM-GOVERNANCE-R040.2
 - R-8: `LANE_QUOTA_EXCEEDED` is outside the workspace taxonomy. Closed by: decided D-3
 - R-9: The connector seam `repository-manager-checkout.md` names `repository`, `lease_id` and no fence token. Closed by: decided D-4
-- R-10: Arbora R995.1 routes every `workspace.*` call to the workspace host, so no row reaches `rm_workspace_vcs`. Closed by: decided D-5
+- R-10: Arbora R996.1 routes every `workspace.*` call to the workspace host, so no row reaches `rm_workspace_vcs`. Closed by: decided D-5
 - R-11: Cited lines of `worktree.py`, `lane_registry.py`, `safe_commit.py` and `merge_queue.py` match the checkout. `PATH_ESCAPE` is absent from the manager code and is planned. Closed by: RM-GOVERNANCE-R040.1
 - R-12: The caller chain of R040.1 put arbora between the host and `rm_workspace_checkout`, and R040.2 named the host as its caller. The host calls `rm_workspace_checkout`, and arbora calls `rm_workspace_vcs` with the ids from the host tool `workspace_checkout_ref`. Closed by: RM-GOVERNANCE-R040.1 and RM-GOVERNANCE-R040.2
-- R-13: Reconcile check: the tool names `rm_workspace_checkout` and `rm_workspace_vcs`, their actions, `checkout_id` and `fence_token` match the connector contract and `ARBORA-OPS-R995.1`. Closed by: RM-GOVERNANCE-R040
+- R-13: Reconcile check: the tool names `rm_workspace_checkout` and `rm_workspace_vcs`, their actions, `checkout_id` and `fence_token` match the connector contract and `ARBORA-OPS-R996.1`. Closed by: RM-GOVERNANCE-R040
