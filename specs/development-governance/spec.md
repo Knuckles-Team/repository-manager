@@ -3,7 +3,7 @@
 Component: Development governance
 Part: conn.infra.repository-manager — repository-manager
 
-**Owner:** repository-manager. See [requirements.md](requirements.md) for the definition of every requirement ID. The related connector migration [`RM-CONNECTOR-R001`](../connector-boundary/spec.md) consumes this authority before its repository-manager half is accepted.
+**Owner:** repository-manager. See [requirements.md](requirements.md) for the definition of every requirement ID. The related connector migration [`RM-CONNECTOR-R001`](../connector-boundary/spec.md) consumes this authority before its repository-manager half is accepted. The workspace host `CONN-WORKSPACE-CONNECTOR-HOST-R001.2` and arbora `ARBORA-OPS-R995.1` consume the checkout rows of R040.
 
 ## Outcome
 
@@ -65,6 +65,19 @@ The user is a maintainer. The outcome is quality gates that fail closed and a he
 
 Independent test: the bound tests of `RM-GOVERNANCE-R019` and the planned tests of `RM-GOVERNANCE-R023`.
 
+### User Story 5 - Give a workspace host an isolated checkout and version control (Priority: P1)
+
+The user is a person who opens a project in the editor. The outcome is a leased isolated checkout, hunk-level staging, a gated commit of reviewed paths and a queue promotion, all through the existing authority.
+
+**Acceptance scenarios**
+
+1. **Given** a repository and a free branch, **When** the workspace host allocates a checkout, **Then** it receives a leased path and a fence token, and `core.bare` stays false.
+2. **Given** a checkout with two changed hunks, **When** the person stages one hunk and commits, **Then** only that hunk is committed and the gate identity is recorded.
+3. **Given** a red gate or an unreviewed staged path, **When** the person commits, **Then** the commit refuses and nothing is committed.
+4. **Given** a dirty checkout, **When** the host releases it, **Then** the checkout stays and a recovery anchor is returned.
+
+Independent test: the bound tests of `RM-GOVERNANCE-R040.1`, `RM-GOVERNANCE-R040.2` and `RM-GOVERNANCE-R040.3`.
+
 ## Requirements
 
 - **FR-001**: One authority owns lane lifecycle, worktree identity, queue admission and concept reservations (`RM-GOVERNANCE-R001`, `RM-GOVERNANCE-R024`).
@@ -80,12 +93,14 @@ Independent test: the bound tests of `RM-GOVERNANCE-R019` and the planned tests 
 - **FR-012**: The generated code-enhancement report uses the standard hyphenated name (`RM-GOVERNANCE-R033`).
 - **FR-011**: Heavy gates run on a leased inventory host slot (`RM-GOVERNANCE-R023`).
 - **FR-013**: New worktrees are populated by copy-on-write from a sibling worktree where the filesystem allows it, optionally with warm build directories, and always report the path taken (`RM-GOVERNANCE-R034`, `RM-GOVERNANCE-R035`, `RM-GOVERNANCE-R036`, `RM-GOVERNANCE-R037`).
+- **FR-014**: A workspace host gets a leased isolated checkout and hunk-level version control through the existing lane, commit and queue authority (`RM-GOVERNANCE-R040`).
 
 ## Success Criteria
 
 - **SC-001**: No second Git, lane or reservation authority exists outside this package (`RM-GOVERNANCE-R024`).
 - **SC-002**: Every refusal fixture leaves lane, queue and Git state unchanged (`RM-GOVERNANCE-R025`, `RM-GOVERNANCE-R028`).
 - **SC-003**: No unmerged or dirty checkout is deleted by default (`RM-GOVERNANCE-R029`).
+- **SC-004**: A workspace commit stages only reviewed paths and never bypasses the declared gate (`RM-GOVERNANCE-R040.2`).
 
 ## Edge Cases
 

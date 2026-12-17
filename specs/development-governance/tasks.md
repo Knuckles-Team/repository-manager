@@ -37,3 +37,6 @@ One task per leaf row of `requirements.md`, producer first: the single authority
 - [x] T041 [US1] RM-GOVERNANCE-R036 Opt-in reflink seeding of build artifacts
 - [x] T042 [US1] RM-GOVERNANCE-R037 Explicit outcome, plain fallback and surface parameters
 - [ ] T043 [US4] RM-GOVERNANCE-R018.1 The packaged seed resolves by its installed real path under a cache-symlink install
+- [ ] T044 [US1] RM-GOVERNANCE-R040.1 Allocate, lease and release a workspace checkout
+- [ ] T045 [US1] RM-GOVERNANCE-R040.2 Version control tools for a workspace checkout
+- [ ] T046 [US1] RM-GOVERNANCE-R040.3 Conflict state for the merge view
