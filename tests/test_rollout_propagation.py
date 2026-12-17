@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -49,6 +50,10 @@ def served_index(tools: FakeTools, published: dict | None):
     return index
 
 
+def _index_for(tools: FakeTools, published: dict | None, index: Any) -> Any:
+    return index if index is not None else served_index(tools, published)
+
+
 def engine(
     ws: Workspace,
     tools: FakeTools,
@@ -65,6 +70,9 @@ def engine(
     ecosystem: str = "python",
     release: CommandSpec | None = None,
     image: CommandSpec | None = None,
+    bump: str = "patch",
+    ahead_bump: str = "minor",
+    index: Any = None,
 ) -> Rollout:
     settings = PropagationConfig(
         executor=CommandSpec(("run-tests", "{name}")) if executor else None,
@@ -79,6 +87,8 @@ def engine(
         ecosystem=ecosystem,
         push=push,
         raise_floor=raise_floor,
+        bump=bump,
+        ahead_bump=ahead_bump,
         jobs=jobs,
         workspace_root=ws.root,
         worktree_root=ws.tmp / "worktrees",
@@ -89,7 +99,7 @@ def engine(
         ledger=Ledger(ws.tmp / "ledger.jsonl"),
         today=lambda: "2026-12-17",
         settings=settings,
-        index=served_index(tools, published),
+        index=_index_for(tools, published, index),
     )
 
 
@@ -945,6 +955,132 @@ def test_the_own_version_relock_is_declared_per_ecosystem(tmp_path: Path) -> Non
     cfg = load_propagation_config(path)
     assert cfg.relock_self["rust"] == ("cargo", "update", "--offline")
     assert cfg.relock_self["python"] == ("uv", "lock")  # the default stays
+
+
+# ----------------------------------------------- R026 to R028: above everything out
+BEHIND = ("core-lib<1.1,>=1.0",)  # a published release that excludes core-lib 1.2.0
+
+
+def _ahead_of_main(**given: Any) -> dict[str, Published]:
+    """svc-b is 2.1.0 on main; the index serves 2.5.0, built before the new range."""
+
+    return {
+        "svc-b": Published(
+            "svc-b", "2.5.0", BEHIND, (), "2.5.0", ("2.1.0", "2.4.0", "2.5.0")
+        )
+    } | given
+
+
+def test_the_next_version_is_above_the_index_and_the_row_says_so(ws: Workspace) -> None:
+    got = rows(
+        engine(ws, FakeTools(), published=_ahead_of_main()).preview(ws.manifest())
+    )
+    row = got["svc-b"]
+    assert row["action"] == "release-only" and row["bump"]
+    assert row["version"] == "2.1.0" and row["new_version"] == "2.6.0"
+    assert row["skipped_ahead"]["above"] == "index"
+    assert (
+        "2.5.0" in row["skipped_ahead"]["reason"]
+        and "2.1.0" in row["skipped_ahead"]["reason"]
+    )
+    assert got["svc-a"]["skipped_ahead"] is None  # no index entry, main is the floor
+
+
+def test_every_bump_part_starts_from_the_floor(ws: Workspace) -> None:
+    for part, want in (("patch", "2.5.1"), ("minor", "2.6.0"), ("major", "3.0.0")):
+        eng = engine(ws, FakeTools(), published=_ahead_of_main(), ahead_bump=part)
+        assert rows(eng.preview(ws.manifest()))["svc-b"]["new_version"] == want
+    eng = engine(ws, FakeTools(), bump="minor")  # an ordinary row follows `bump`
+    assert rows(eng.preview(ws.manifest()))["svc-a"]["new_version"] == "2.1.0"
+
+
+def test_the_highest_tag_raises_the_floor(ws: Workspace) -> None:
+    git(
+        ws.path("svc-a"), "tag", "v2.3.0"
+    )  # released from somewhere else, main still 2.0.0
+    row = rows(engine(ws, FakeTools()).preview(ws.manifest()))["svc-a"]
+    assert row["action"] == "range" and row["new_version"] == "2.4.0", row
+    assert row["skipped_ahead"]["above"] == "tag"
+
+
+def test_a_yanked_number_is_never_reused_and_a_prerelease_never_raises_the_floor(
+    ws: Workspace,
+) -> None:
+    file = {"yanked": False, "digests": {"sha256": "a" * 64}}
+    document = {
+        "info": {"version": "2.0.0", "requires_dist": ["core-lib<1.1,>=1.0"]},
+        "urls": [],
+        "releases": {
+            "2.0.0": [file],
+            "2.0.1": [{**file, "yanked": True}],  # yanked: its number stays taken
+            "3.0.0rc1": [file],  # a pre-release: ignored
+        },
+    }
+    from repository_manager.rollout_index import fetch_published
+
+    published = fetch_published(["svc-a"], fetch=lambda url: document)[0]
+    row = rows(engine(ws, FakeTools(), published=published).preview(ws.manifest()))[
+        "svc-a"
+    ]
+    assert row["new_version"] == "2.0.2" and row["skipped_ahead"] is None, row
+
+
+def test_a_skipped_ahead_row_takes_the_next_minor(ws: Workspace) -> None:
+    row = rows(
+        engine(ws, FakeTools(), published=_ahead_of_main()).preview(ws.manifest())
+    )["svc-b"]
+    assert (
+        row["new_version"] == "2.6.0"
+    )  # 2.5.0 on the index, so the next minor above it
+
+
+def test_a_dependent_pinned_below_the_new_minor_is_rewritten_in_the_same_run(
+    ws: Workspace,
+) -> None:
+    ws.add(
+        "dep",
+        {"pyproject.toml": pyproject("dep", "1.0.0", ["svc-b>=2.1,<2.2"])},
+        "1.0.0",
+    )
+    got = rows(
+        engine(ws, FakeTools(), published=_ahead_of_main()).preview(ws.manifest())
+    )
+    assert got["dep"]["action"] == "range"
+    news = {r["package"]: r["new_spec"] for r in got["dep"]["references"]}
+    assert news["svc-b"] == ">=2.6.0,<3", news
+    assert (
+        "svc-b" in "".join(got["dep"]["waits_for"])
+        or got["dep"]["level"] > got["svc-b"]["level"]
+    )
+
+
+def _moving_index(tools: FakeTools) -> Any:
+    """The index serves nothing at plan time and 2.5.0 of svc-a once the tests ran."""
+
+    def index(names: Any) -> Any:
+        if not tools.called("run-tests"):
+            return {}, {}
+        return {"svc-a": Published("svc-a", "2.5.0", (), (), "2.5.0", ("2.5.0",))}, {}
+
+    return index
+
+
+def test_publish_refuses_a_version_below_the_served_one(ws: Workspace) -> None:
+    tools = FakeTools()
+    eng = engine(ws, tools, push=True, publish=PUBLISH, index=_moving_index(tools))
+    rec = rows(eng.apply(ws.manifest()))["svc-a"]
+    assert rec["state"] == "failed", rec
+    assert "refusing 2.0.1" in rec["error"] and "2.5.0" in rec["error"]
+    assert not tools.served  # nothing was published
+
+
+def test_push_refuses_a_version_below_the_served_one(ws: Workspace) -> None:
+    tools = FakeTools()
+    head = ws.origin_head("svc-a")
+    eng = engine(ws, tools, push=True, index=_moving_index(tools))
+    rec = rows(eng.apply(ws.manifest()))["svc-a"]
+    assert rec["state"] == "failed" and "refusing 2.0.1" in rec["error"], rec
+    assert ws.origin_head("svc-a") == head  # nothing reached main
 
 
 # ------------------------------------------- R020 and R021: release, image, cascade

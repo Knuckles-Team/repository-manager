@@ -33,6 +33,14 @@ Archived repositories (the forge's flag) are left out. For each dependent:
 | `release-only` | the source admits it but the published release does not, or main declares a version the index does not serve (or never served): release that version, bumping only when the index already has it |
 | `unaffected` | nothing to do |
 
+The next version of a row is above everything already out: the highest of main's
+version, the highest non-yanked final release the index serves and the highest `v*`
+tag, raised by `--bump` (default `patch`), or by `--ahead-bump` (default `minor`) when
+that highest is not main. Such a row carries `skipped_ahead` with the reason. A
+pre-release never raises the floor, and a number the index ever served (a yanked one
+included) is never reused. Before a declared publish and before a push the index is
+read again and a version not above the served one is refused, naming both numbers.
+
 A requirements file is a second list of dependencies: it is never edited, the preparation
 step deletes it when nothing reads it, and `drift` still counts it. A bump that leaves a package
 at its old version fails the row.

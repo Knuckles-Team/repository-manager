@@ -56,6 +56,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="ecosystem of the package being moved",
     )
     p.add_argument(
+        "--bump",
+        choices=["patch", "minor", "major"],
+        default="patch",
+        help="the part an ordinary row's new version raises",
+    )
+    p.add_argument(
+        "--ahead-bump",
+        choices=["patch", "minor", "major"],
+        default="minor",
+        help="the part a row raises when the index or a tag is above main",
+    )
+    p.add_argument(
         "--fetch",
         action="store_true",
         help="fetch each repository's default branch first (moves refs only)",
@@ -93,6 +105,8 @@ def _options(a: argparse.Namespace) -> dict[str, Any]:
     else:
         out = {
             "raise_floor": a.raise_floor,
+            "bump": a.bump,
+            "ahead_bump": a.ahead_bump,
             "push": a.push,
             "source": a.source,
             "fetch": a.fetch,
@@ -112,6 +126,16 @@ def _options(a: argparse.Namespace) -> dict[str, Any]:
     return out
 
 
+def _version_note(row: dict) -> str:
+    """``1.0.0 -> 1.1.0`` and, when the row took a version above main's, why."""
+
+    if not row.get("new_version"):
+        return ""
+    note = f" {row.get('version')} -> {row['new_version']}"
+    ahead = row.get("skipped_ahead")
+    return note + (f" (skipped ahead: {ahead['reason']})" if ahead else "")
+
+
 def _line(row: dict) -> str:
     if "reference" in row or "released" in row:
         return (
@@ -125,6 +149,7 @@ def _line(row: dict) -> str:
     wait = f" waits for {','.join(row['waits_for'])}" if row.get("waits_for") else ""
     if row.get("release") not in {None, "none"}:
         wait += f" [release: {row['release']}]"
+    wait += _version_note(row)
     return (
         f"  L{row.get('level', '?')} {row.get('name', row.get('repo')):<30} "
         f"{row.get('action', ''):<10} {row.get('state', ''):<10}{wait} {refs}".rstrip()

@@ -42,13 +42,41 @@ def parse_version(text: str) -> tuple[int, ...]:
     return tuple(int(p) for p in re.findall(r"\d+", text)[:3]) or (0,)
 
 
-def patch_bump(version: str) -> str:
-    parts = version.split(".")
-    leading = re.match(r"\d+", parts[-1])
-    if leading is None:
-        raise ValueError("version has no numeric patch component")
-    parts[-1] = str(int(leading.group(0)) + 1)
-    return ".".join(parts)
+BUMP_PARTS = ("patch", "minor", "major")
+
+
+@dataclass(frozen=True)
+class BumpPolicy:
+    """Which part a row's bump raises: ordinary rows, and rows that skipped ahead."""
+
+    ordinary: str = "patch"
+    ahead: str = "minor"
+
+    def __post_init__(self) -> None:
+        for part in (self.ordinary, self.ahead):
+            if part not in BUMP_PARTS:
+                raise ValueError(
+                    f"a bump is one of {', '.join(BUMP_PARTS)}, not {part!r}"
+                )
+
+
+DEFAULT_POLICY = BumpPolicy()
+
+
+def bump_part(version: str, part: str) -> str:
+    """The next ``MAJOR.MINOR.PATCH`` above ``version`` by ``part``."""
+
+    if part not in BUMP_PARTS:
+        raise ValueError(f"a bump is one of {', '.join(BUMP_PARTS)}, not {part!r}")
+    numbers = [int(x) for x in re.findall(r"\d+", version)[:3]]
+    if len(numbers) != 3:
+        raise ValueError(f"{version!r} is not MAJOR.MINOR.PATCH")
+    major, minor, patch = numbers
+    return {
+        "major": f"{major + 1}.0.0",
+        "minor": f"{major}.{minor + 1}.0",
+        "patch": f"{major}.{minor}.{patch + 1}",
+    }[part]
 
 
 def default_breaking(version: str) -> str:

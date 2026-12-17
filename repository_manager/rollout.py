@@ -57,12 +57,12 @@ from repository_manager.rollout_ops import (
     receipt_from,
 )
 from repository_manager.rollout_refs import (
+    BumpPolicy,
     admits,
     drift_of,
     edit_reference,
     normalize,
     parse_version,
-    patch_bump,
 )
 
 TRANSIENT = re.compile(
@@ -465,12 +465,20 @@ def _releases(rec: dict[str, Any]) -> bool:
 
 
 # ---------------------------------------------------------------------------- engine
+def _planned_version(row: PlanRow) -> str:
+    if not row.new_version:
+        raise RuntimeError("the plan carries no new version for this row")
+    return row.new_version
+
+
 @dataclass
 class RolloutConfig:
     package: str
     version: str
     ecosystem: str = "python"
     raise_floor: bool = False
+    bump: str = "patch"
+    ahead_bump: str = "minor"
     only: tuple[str, ...] = ()
     jobs: int = DEFAULT_JOBS
     push: bool = False
@@ -616,6 +624,7 @@ class Rollout:
             local_publish=self.settings.publish is not None,
             published=published,
             completed=self._completed(),
+            policy=BumpPolicy(self.cfg.bump, self.cfg.ahead_bump),
         )
         return rows, wg
 
@@ -1134,10 +1143,9 @@ class Rollout:
             )
 
     def _bump(self, row: PlanRow, wt: Path) -> tuple[str, list[str]]:
-        current = row.version
+        current, new = row.version, _planned_version(row)
         if not current:
             raise RuntimeError("the repository declares no version to bump from")
-        new = patch_bump(current)
         name = _pyproject(wt).get("project", {}).get("name")
         warnings = bump_version(self.run, wt, current, new, name)
         self._verify_bumped(wt, current, new)
@@ -1317,9 +1325,35 @@ class Rollout:
             return rec
         if rec.get("receipt", {}).get("commit") != rec["commit"]:
             raise RuntimeError("no validation receipt bound to this commit")
+        self._refuse_below_served(rec, strict=True)
         return self._declared(
             spec, rec, tree, "publish_receipt", ("published", "publish_failed")
         )
+
+    def _refuse_below_served(self, rec: dict[str, Any], *, strict: bool) -> None:
+        """Refuse a version that is not above the highest one the index serves.
+
+        One place for the declared publish and the push that releases through
+        the shared pipeline. A publish also refuses a number already served
+        (``strict``); a push may follow a publish of the same number.
+        """
+
+        new = rec.get("new_version")
+        names = rec.get("packages") or []
+        if not new or not names:
+            return
+        found, errors = self.index(names)
+        for name in names:
+            if name in errors:
+                raise RuntimeError(f"refusing {new}: the index of {name} was not read")
+            served = found.get(normalize(name))
+            if served is None:
+                continue
+            top = parse_version(served.top)
+            if parse_version(new) < top or (strict and parse_version(new) == top):
+                raise RuntimeError(
+                    f"refusing {new}: the index serves {served.top} of {name}"
+                )
 
     def _declared(
         self,
@@ -1378,6 +1412,7 @@ class Rollout:
         base = rec["base"]
         if rec.get("receipt", {}).get("commit") != rec["commit"]:
             raise RuntimeError("no validation receipt bound to this commit")
+        self._refuse_below_served(rec, strict=False)
         wt = self._ensure_worktree(rec, tree)
         self.run(["git", "fetch", "-q", "origin", base], cwd=wt, timeout=600)
         ff = self.run(

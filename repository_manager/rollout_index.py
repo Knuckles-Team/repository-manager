@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from packaging.requirements import InvalidRequirement, Requirement
+from packaging.version import InvalidVersion, Version
 
 from repository_manager.rollout_refs import normalize
 
@@ -32,6 +33,20 @@ class Published:
     version: str
     requires: tuple[str, ...]
     digests: tuple[str, ...] = ()
+    highest: str | None = None
+    taken: tuple[str, ...] = ()
+
+    @property
+    def numbers(self) -> frozenset[str]:
+        """Every final number the index ever served, at least the latest."""
+
+        return frozenset(self.taken or (self.version,))
+
+    @property
+    def top(self) -> str:
+        """The highest non-yanked final release: what an installer picks."""
+
+        return self.highest or self.version
 
     def range_of(self, package: str) -> str | None:
         """The specifier this release declares for ``package`` (runtime requirements only)."""
@@ -63,6 +78,41 @@ def _digests(document: dict[str, Any]) -> tuple[str, ...]:
     )
 
 
+def _finals(document: dict[str, Any]) -> list[tuple[Version, bool]]:
+    """Every served final release and whether it is live (not entirely yanked).
+
+    A pre-release is never chosen by an installer, so it neither raises the
+    highest nor takes a number a final release may still use.
+    """
+
+    out: list[tuple[Version, bool]] = []
+    for text, files in (document.get("releases") or {}).items():
+        try:
+            version = Version(text)
+        except InvalidVersion:
+            continue
+        if files and not (version.is_prerelease or version.is_devrelease):
+            out.append((version, not all(f.get("yanked") for f in files)))
+    return out
+
+
+def _releases(
+    document: dict[str, Any], latest: str
+) -> tuple[str | None, tuple[str, ...]]:
+    """The highest non-yanked final release and every final number ever served.
+
+    A yanked release does not raise the highest, but its number stays taken:
+    the index refuses to serve it twice.
+    """
+
+    finals = _finals(document)
+    if not finals:  # no release list in the document: the latest is all we know
+        return None, (latest,)
+    live = [v for v, ok in finals if ok]
+    taken = sorted({v for v, _ in finals})
+    return (str(max(live)) if live else None), tuple(str(v) for v in taken)
+
+
 Fetcher = Callable[[str], dict[str, Any]]
 
 
@@ -91,11 +141,14 @@ def fetch_published(
         except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as exc:
             errors[name] = f"{type(exc).__name__}: {exc}"[:160]
             return
+        highest, taken = _releases(document, str(info["version"]))
         found[normalize(name)] = Published(
             normalize(name),
             str(info["version"]),
             tuple(info.get("requires_dist") or ()),
             _digests(document),
+            highest,
+            taken,
         )
 
     with cf.ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:

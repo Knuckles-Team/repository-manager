@@ -13,7 +13,16 @@ from repository_manager.mcp_tools.context import McpToolContext
 
 
 def _engine_options(given: dict[str, Any]) -> dict[str, Any]:
-    keys = ("raise_floor", "push", "fetch", "ecosystem", "step", "repo")
+    keys = (
+        "raise_floor",
+        "push",
+        "fetch",
+        "ecosystem",
+        "step",
+        "repo",
+        "bump",
+        "ahead_bump",
+    )
     only = tuple(x.strip() for x in (given["only"] or "").split(",") if x.strip())
     jobs = {"jobs": given["jobs"]} if given["jobs"] else {}
     return {k: given[k] for k in keys} | {"only": only} | jobs
@@ -71,6 +80,14 @@ def register_rollout_tools(
         ),
         ecosystem: str = Field(
             default="python", description="'python', 'rust' or 'node'."
+        ),
+        bump: str = Field(
+            default="patch",
+            description="Part an ordinary row raises: patch, minor or major.",
+        ),
+        ahead_bump: str = Field(
+            default="minor",
+            description="Part a row raises when the index or a tag is above main.",
         ),
         fetch: bool = Field(
             default=False, description="Fetch remote refs first (moves refs only)."

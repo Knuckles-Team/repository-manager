@@ -42,19 +42,21 @@ from repository_manager.development.workspace_selection import (
     derive_selected_closure,
 )
 from repository_manager.rollout_refs import (
+    DEFAULT_POLICY,
     IMAGE,
     MAX_FILE_BYTES,
     NODE,
     PYTHON,
     RUST,
+    BumpPolicy,
     Reference,
     admits,
+    bump_part,
     classify,
     default_breaking,
     new_spec,
     normalize,
     parse_version,
-    patch_bump,
     scan_file,
 )
 
@@ -412,6 +414,7 @@ class PlanRow:
     release: str = "none"
     published: str | None = None
     bump: bool = True
+    skipped_ahead: dict[str, str] | None = None
     packages: list[str] = field(default_factory=list)
 
     @property
@@ -433,6 +436,7 @@ class PlanRow:
             "release": self.release,
             "published": self.published,
             "bump": self.bump,
+            "skipped_ahead": self.skipped_ahead,
             "version": self.version,
             "new_version": self.new_version,
             "moves": [{"package": m.package, "version": m.version} for m in self.moves],
@@ -620,6 +624,7 @@ def plan_propagation(
     local_publish: bool = False,
     published: Mapping[str, Any] | None = None,
     completed: Mapping[str, str] | None = None,
+    policy: BumpPolicy = DEFAULT_POLICY,
 ) -> list[PlanRow]:
     """Dependents of ``package``, transitively, one row each, dependency-first.
 
@@ -649,7 +654,7 @@ def plan_propagation(
                 tree, level, scan_tree(tree, names), moved, breaking, raise_floor
             )
             _mark_release_only(wg, row, moved[key], published)
-            _complete(wg, row, moved, breaking, tree, published)
+            _complete(wg, row, moved, breaking, tree, published, policy)
             row.release = release_path(tree, row, local_publish)
             _register_released(wg, repo, completed.get(repo), moved, breaking, tree)
             rows.append(row)
@@ -755,19 +760,71 @@ def _served_version(
     )
 
 
+def _served_info(wg: WorkspaceGraph, repo: str, published: Mapping[str, Any]) -> Any:
+    return next((published[n] for _, n in wg.packages_of(repo) if n in published), None)
+
+
 def _python_names(wg: WorkspaceGraph, repo: str) -> list[str]:
     return [n for e, n in wg.packages_of(repo) if e == PYTHON]
 
 
-def _decide_bump(row: PlanRow) -> None:
-    """Main ahead of the index needs a release of what is there, not another bump."""
+def _floor(row: PlanRow, tree: RepoTree, pub: Any) -> tuple[str, str]:
+    """The highest of main, the highest tag and the highest release the index serves."""
 
+    seen = {"index": pub.top if pub else None, "tag": tree.latest_tag()}
     assert row.version is not None
-    ahead = row.action == "release-only" and parse_version(row.version) > parse_version(
-        row.published or "0"
+    return max(
+        [("main", row.version), *((k, v) for k, v in seen.items() if v)],
+        key=lambda item: parse_version(item[1]),
     )
-    row.bump = not ahead
-    row.new_version = row.version if ahead else patch_bump(row.version)
+
+
+def _decide_bump(row: PlanRow, tree: RepoTree, pub: Any, policy: BumpPolicy) -> None:
+    """The next version, above main, the highest tag and everything the index serves.
+
+    Main already above all of them and not yet served is released as it is.
+    Otherwise the bump starts from the highest of the three, by the ordinary
+    part, or by the ahead part when that highest is not main (the row then says
+    so); a number the index ever served, yanked ones included, is never reused.
+    """
+
+    source, floor = _floor(row, tree, pub)
+    taken = pub.numbers if pub else frozenset()
+    row.new_version = _next_number(row, source, floor, taken, policy)
+    row.bump = row.new_version != row.version
+    row.skipped_ahead = _skipped(str(row.version), source, floor)
+
+
+def _next_number(
+    row: PlanRow, source: str, floor: str, taken: frozenset[str], policy: BumpPolicy
+) -> str:
+    """Main's own version when it is released as it is, else the next free number."""
+
+    if row.action == "release-only" and source == "main" and row.version not in taken:
+        return str(row.version)
+    return _free_number(
+        floor, policy.ahead if source != "main" else policy.ordinary, taken
+    )
+
+
+def _free_number(floor: str, part: str, taken: frozenset[str]) -> str:
+    """The next number above ``floor`` by ``part`` that the index never served."""
+
+    candidate = bump_part(floor, part)
+    while candidate in taken:
+        candidate = bump_part(candidate, part)
+    return candidate
+
+
+def _skipped(main: str, source: str, floor: str) -> dict[str, str] | None:
+    if source == "main":
+        return None
+    return {
+        "above": source,
+        "floor": floor,
+        "main": main,
+        "reason": f"the {source} has {floor}, main has {main}",
+    }
 
 
 def _complete(
@@ -777,6 +834,7 @@ def _complete(
     breaking: dict[str, str],
     tree: RepoTree,
     published: Mapping[str, Any],
+    policy: BumpPolicy,
 ) -> None:
     """Predict the repository's own next version and register what it moves."""
 
@@ -789,7 +847,7 @@ def _complete(
         row.problems.append("no declared version to bump from")
         return
     row.published = row.published or _served_version(wg, row.repo, published)
-    _decide_bump(row)
+    _decide_bump(row, tree, _served_info(wg, row.repo, published), policy)
     assert row.new_version is not None
     for key, move in _own_moves(wg, row.repo, row.new_version).items():
         moved[key] = move

@@ -204,6 +204,7 @@ EXPECTED_TOOL_NAMES = (
 # repository_manager_<operation> tool per method; no action-routed tool remains.
 # Recomputed for RM-RELEASE-R009: phased bump/push tools retired, rm_rollout_{preview,apply,status,drift,step} added.
 # Recomputed for RM-RELEASE-R020 to R023: rm_rollout gains step, repo, ecosystem, fetch and published.
+# Recomputed for RM-RELEASE-R027: rm_rollout gains bump and ahead_bump.
 # Recomputed for scion-sdk 0.6.4: tool docstrings name scion-sdk.
 # Recomputed for RM-GOVERNANCE-R037: rm_worktree and rm_lane gain reflink and seed_artifacts.
 # Recomputed for CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005: destructive actions take confirm and carry the declared hint.
@@ -219,7 +220,7 @@ EXPECTED_TOOL_NAMES = (
 # authority they consumed never existed); the development_surfaces domain
 # keeps serving rm_remote_workers_*.
 BASELINE_CATALOG_SHA256 = (
-    "288816ae1dea64fa1adacb483cb0e4262dc4adda4b2dbabe772bf44ca07cbfc3"
+    "66b4cd938eb0612548208c269c2b4756fdc5d75b52179d29606256504bf87c70"
 )
 
 
