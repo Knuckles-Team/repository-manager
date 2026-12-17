@@ -134,3 +134,17 @@ def a_resume_after_expiry_rescans(root):
     assert [e.kind for e in expired] == ["rescan", "rescan"]
     assert {e.path for e in expired} == {"a", "b"}
     assert [e.kind for e in session.resume(session._seq - 1)] == ["rescan"]
+
+
+# spec: RM-WORKSPACE-HOST-R003.1
+async def a_rename_arrives_as_deleted_and_created(root):
+    (root / "a").mkdir()
+    (root / "a" / "old.txt").write_text("x")
+    collector = watching.Collector(watching.make_session(root, ["a"]))
+    await collector.start(root / "a")
+    (root / "a" / "old.txt").rename(root / "a" / "new.txt")
+    await collector.wait_for(lambda events: len({e.path for e in events}) >= 2)
+    await asyncio.sleep(0.3)
+    await collector.stop()
+    kinds = {e.path: e.kind for e in collector.events}
+    assert kinds == {"a/old.txt": "deleted", "a/new.txt": "created"}

@@ -6,17 +6,17 @@ Every closed record carries `schema_version` (integer, starting at 1). A reader 
 
 | Entity | Fields | Storage |
 |---|---|---|
-| `Workspace` | `id` (string, 26 characters), `tenant`, `repository`, `branch`, `revision` (string or null), `provider` (`host` or `graph`), `location` (`local`, `remote`, `container`, `cloud`), `state`, `trust` (`Untrusted` or `Trusted`), `environment` (`source`, `status`, `versions`), `secret_refs` (list of `name`, `scheme`), `denied` (list of paths), `rev`, `updated_at` | SQLite table `workspace`, one row per workspace, body as JSON |
+| `Workspace` | `id` (string, 26 characters), `tenant`, `repository`, `branch`, `revision` (string or null), `provider` (`host` or `graph`), `location` (`local`, `remote`, `container`, `cloud`), `principal`, `state`, `trust` (`Untrusted` or `Trusted`), `environment` (`source`, `status`, `versions`), `secret_refs` (list of `name`, `scheme`), `denied` (list of paths), `rev`, `updated_at` | SQLite table `workspace`, one row per workspace, body as JSON |
 | `FileEntry` | `name`, `kind` (`file`, `dir`, `symlink`, `unknown`), `size`, `mtime_ns`, `rev`, `secret_hint`, `link_target` | Not stored; read from the file system |
 | `FileRead` | `path`, `offset`, `length`, `content` (`x-secret-bearing`), `encoding` (`utf-8` or `base64`), `binary`, `rev`, `next_offset` | Not stored |
 | `FileWriteResult` | `path`, `rev`, `size` | Not stored; idempotency table holds it 600 s |
 | `TrustRecord` | `principal`, `repository`, `location`, `state`, `host_id`, `rev` | SQLite table `trust`, key (`principal`, `repository`, `location`) |
 | `AuditEvent` | `id`, `seq`, `ts`, `kind`, `workspace_id`, `tenant`, `principal`, `outcome`, `exit_code` | Append-only file `audit/<tenant>.jsonl`, mode 0600 |
 | `SearchMatch` | `path`, `line`, `column`, `text` (`x-secret-bearing`) | Not stored |
-| `WatchEvent` | `seq`, `kind` (`created`, `modified`, `deleted`, `renamed`, `overflow`, `rescan`), `path`, `digest` | Not stored; the SDK replay ring holds it |
+| `WatchEvent` | `seq`, `kind` (`created`, `modified`, `deleted`, `overflow`, `rescan`), `path`, `digest` | Not stored; the SDK replay ring holds it |
 | `IdempotencyEntry` | `key`, `op`, `params_digest`, `result`, `expires_at` | SQLite table `idempotency`, 600 s |
 
-`AuditEvent.kind` is one of `workspace.open`, `workspace.close`, `trust.change`, `terminal.open`, `terminal.close`, `task.run` and `port.forward`. The stored `Workspace` body also holds `root`, `checkout_id`, `fence_token`, the opening `principal` and the secret reference targets (`name` to reference). None appears in a served record or a fact.
+`AuditEvent.kind` is one of `workspace.open`, `workspace.close`, `trust.change`, `terminal.open`, `terminal.close`, `task.run` and `port.forward`. The stored `Workspace` body also holds `root`, `checkout_id`, `fence_token`, and the secret reference targets (`name` to reference). None appears in a served record or a fact. The served record carries the opening `principal`, an identity name that holds no credential.
 
 ## State machine: workspace
 

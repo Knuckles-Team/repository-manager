@@ -13,7 +13,7 @@ from glebe_connector.settings import Location
 SCHEMA_VERSION = 1
 
 FileKind = Literal["file", "dir", "symlink", "unknown"]
-WatchKind = Literal["created", "modified", "deleted", "renamed", "overflow", "rescan"]
+WatchKind = Literal["created", "modified", "deleted", "overflow", "rescan"]
 Encoding = Literal["utf-8", "base64"]
 
 #: A text field that carries file content or a credential; the SDK redaction keeps it
@@ -90,6 +90,7 @@ class Workspace(_Closed):
     revision: str | None = None
     provider: Literal["host", "graph"] = "host"
     location: Location
+    principal: str = ""
     state: State
     trust: Trust = Trust.UNTRUSTED
     environment: Environment = Field(default_factory=Environment)
@@ -103,7 +104,6 @@ class Workspace(_Closed):
 class StoredWorkspace(Workspace):
     """The stored body: the served fields plus the three that never leave the host."""
 
-    principal: str = ""
     root: str = ""
     checkout_id: str = ""
     fence_token: str = Field(default="", repr=False)

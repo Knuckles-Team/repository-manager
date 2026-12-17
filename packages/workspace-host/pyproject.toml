@@ -35,3 +35,6 @@ glebe-connector = "glebe_connector:connector"
 [tool.setuptools.packages.find]
 where = [ ".",]
 include = [ "glebe_connector*",]
+
+[tool.setuptools.package-data]
+glebe_connector = ["skills/**", "prompts/*.json", "ontology/**",]

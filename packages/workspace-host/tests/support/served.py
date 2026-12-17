@@ -25,3 +25,16 @@ def listening_ports() -> set[int]:
     """The ports this process listens on."""
     connections = psutil.Process().net_connections(kind="inet")
     return {c.laddr.port for c in connections if c.status == psutil.CONN_LISTEN}
+
+
+def read_resource(uri: str) -> str:
+    """The text of one resource the connector serves."""
+    from fastmcp import Client
+
+    async def read() -> str:
+        async with Client(
+            sdk_connector.build_server("glebe_connector", command_args=[])[1]
+        ) as client:
+            return str((await client.read_resource(uri))[0].text)
+
+    return asyncio.run(read())

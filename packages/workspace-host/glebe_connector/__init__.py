@@ -16,6 +16,7 @@ from scion_sdk.mcp.descriptors import (
 )
 from scion_sdk.mcp.tool_surface import registered_tools
 
+from glebe_connector import facts
 from glebe_connector.api_client import WorkspaceApi
 from glebe_connector.auth import get_client
 
@@ -70,6 +71,22 @@ def _output_model(name: str) -> type[BaseModel] | None:
     return hint if isinstance(hint, type) and issubclass(hint, BaseModel) else None
 
 
+#: Extra tool metadata by tool name: the ingest source of the workspace facts.
+_EXTRA_META: dict[str, dict[str, Any]] = {"workspace_list": facts.workspace_source()}
+
+
+def _decorate(name: str, tool: Any) -> None:
+    """Require an acting user, add the tool's extra metadata and set its record schema."""
+    tool.meta = {
+        **(tool.meta or {}),
+        ACTOR_REQUIRED_META: True,
+        **_EXTRA_META.get(name, {}),
+    }
+    model = _output_model(name)
+    if model is not None:
+        tool.output_schema = model.model_json_schema()
+
+
 def _declare(context: RegistrationContext) -> None:
     """Every tool requires an acting user, declares its scope and its closed output record.
 
@@ -80,10 +97,7 @@ def _declare(context: RegistrationContext) -> None:
     server: Any = context.server
     tools = registered_tools(server)
     for name, tool in tools.items():
-        tool.meta = {**(tool.meta or {}), ACTOR_REQUIRED_META: True}
-        model = _output_model(name)
-        if model is not None:
-            tool.output_schema = model.model_json_schema()
+        _decorate(name, tool)
     register_operation_descriptors(
         server,
         {name: _descriptor(name, TOOL_SCOPES[name]) for name in tools},

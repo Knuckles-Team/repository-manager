@@ -1,0 +1,22 @@
+@prefix core: <https://knuckles-team.github.io/ontology/core#> .
+@prefix : <https://knuckles-team.github.io/ontology/connector/glebe-connector#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Workspace host ontology. A workspace host is a server process that holds the checkouts of
+# developer workspaces; each workspace is one record the engine knows as a Workspace.
+# Every term extends a core term; the pack declares no core term and imports none.
+
+<https://knuckles-team.github.io/ontology/connector/glebe-connector> a owl:Ontology ;
+    rdfs:label "Workspace host" .
+
+:WorkspaceHost a owl:Class ;
+    rdfs:subClassOf core:Server ;
+    rdfs:label "Workspace host" ;
+    rdfs:comment "A server process that serves the files, trust and processes of developer workspaces for one tenant at one location." .
+
+:hostsWorkspace a owl:ObjectProperty ;
+    rdfs:subPropertyOf core:contains ;
+    rdfs:label "hosts workspace" ;
+    rdfs:comment "Links a WorkspaceHost to a workspace record whose checkout it serves." ;
+    rdfs:domain :WorkspaceHost .

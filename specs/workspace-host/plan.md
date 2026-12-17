@@ -82,7 +82,7 @@ none
 
 ## Build contract
 
-The repository pre-commit hooks apply: `spec` and `secret-fields`, plus the connector hooks `ruff-format`, `connector-standard`, `tests-fast` and the `limits` CI job. Each row names its bound test. No suppression, no skip and no weakened test. Until `RM-WORKSPACE-HOST-R009.2` lands its contract, prompt, skill and ontology content, `packages/workspace-host/pytest.ini` switches off the SDK-generated connector conformance checks (`-p no:scion_sdk`), whose `surface_complete` check needs that content; the row removes the switch. `secret-fields` checks the served schemas for `x-secret-bearing`. Commands: `uv run pytest tests -q` and `uv run pytest packages/workspace-host/tests/perf -q`.
+The repository pre-commit hooks apply: `spec` and `secret-fields`, plus the connector hooks `ruff-format`, `connector-standard`, `tests-fast` and the `limits` CI job. Each row names its bound test. No suppression, no skip and no weakened test. The SDK-generated connector conformance checks, `surface_complete` among them, run with the host tests and are never switched off. `secret-fields` checks the served schemas for `x-secret-bearing`. Commands: `uv run pytest tests -q` and `uv run pytest packages/workspace-host/tests/perf -q`.
 
 ## Production caller chain
 
