@@ -1,4 +1,4 @@
-"""Every hand-written tool states its effect (CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R010)."""
+"""Every hand-written tool states its effect (CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R015)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import sys
 import pytest
 from scion_sdk.mcp.declared_effects import declared_effects
 
-pytestmark = pytest.mark.spec("CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R010")
+pytestmark = pytest.mark.spec("CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R015")
 
 PACKAGE = "repository_manager"
 
