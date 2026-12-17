@@ -4,10 +4,6 @@ description: Main development environment for the Arbora ecosystem.
 repositories:
 - url: https://github.com/Knuckles-Team/pipelines.git
   description: GitHub Actions pipelines for the agent ecosystem.
-- url: ${ARBORA_REPO_ORIGIN}/homelab/pipelines/gitlab-pipelines.git
-  description: GitLab CI pipelines for the agent ecosystem.
-- url: ${ARBORA_REPO_ORIGIN}/homelab/plans.git
-  description: Versioned planning and evidence record for the Arbora ecosystem.
 subdirectories:
   arbora:
     description: Core projects, connectors, and skills for the Arbora ecosystem.
@@ -37,6 +33,12 @@ subdirectories:
     - url: https://github.com/Knuckles-Team/.github.git
       description: Public Arbora ecosystem entrypoint, contribution guidance, and
         cross-repository specification status.
+    - url: https://github.com/Knuckles-Team/knuckles-team.github.io.git
+      description: Public front page of the Arbora ecosystem; projects, connectors,
+        use cases, architecture and videos under one address.
+    - url: https://github.com/Knuckles-Team/autoversioner.git
+      description: The one version tool. Bumps, checks and reads a repository's own
+        version and its dependency ranges, with no dependencies of its own.
     subdirectories:
       skills:
         description: Agent capabilities, skill graphs, and tool definitions.
@@ -59,7 +61,8 @@ subdirectories:
         - url: https://github.com/Knuckles-Team/jena-mcp.git
           description: Apache Jena MCP Server for Agentic AI!
         - url: https://github.com/Knuckles-Team/lean-mcp.git
-          description: Lean theorem prover MCP server - proof receipts, declaration extraction and ontology pack.
+          description: Lean theorem prover MCP server - proof receipts, declaration
+            extraction and ontology pack.
         - url: https://github.com/Knuckles-Team/lakekeeper-mcp.git
           description: Lakekeeper Iceberg REST catalog MCP server for Agentic AI.
         - url: https://github.com/Knuckles-Team/kafka-mcp.git
@@ -249,74 +252,59 @@ subdirectories:
         - url: https://github.com/Knuckles-Team/adguard-home-agent.git
           description: AdGuard Home DNS filtering API connector and MCP Server for
             Agentic AI!
-        - url: https://github.com/Knuckles-Team/blender-connector.git
-          description: 'Blender connector: proxies the mcp-for-blender upstream under
-            the blender namespace and serves the packaged Blender skill, prompts and
-            ontology.'
-        - url: https://github.com/Knuckles-Team/adb-manager.git
-          description: MCP connector for Android devices over the adb CLI.
-        - url: https://github.com/Knuckles-Team/firefly-iii-mcp.git
-          description: Firefly III personal-finance MCP server for Agentic AI.
         - url: https://github.com/Knuckles-Team/seismic-events-mcp.git
           description: 'Seismic events connector: the USGS earthquake feed mapped
-            onto the medulla geospatial-v1 EarthquakeEvent class through its
-            ontology_class hint, served as MCP tools, skills, prompts and
-            contracts.'
+            onto the medulla geospatial-v1 EarthquakeEvent class through its ontology_class
+            hint, served as MCP tools, skills, prompts and contracts.'
         - url: https://github.com/Knuckles-Team/flight-sources-mcp.git
           description: 'Flight sources connector: OpenSky and adsb.lol states mapped
-            onto the medulla geospatial-v1 Fix and Aircraft classes with
-            cross-source entity resolution, served as MCP tools, skills, prompts
-            and contracts.'
+            onto the medulla geospatial-v1 Fix and Aircraft classes with cross-source
+            entity resolution, served as MCP tools, skills, prompts and contracts.'
         - url: https://github.com/Knuckles-Team/orbital-catalog-mcp.git
-          description: 'Orbital catalog connector: CelesTrak GP element sets and
-            SATCAT records mapped onto the medulla geospatial-v1 SpaceObject
-            class, served as MCP tools, skills, prompts and contracts.'
+          description: 'Orbital catalog connector: CelesTrak GP element sets and SATCAT
+            records mapped onto the medulla geospatial-v1 SpaceObject class, served
+            as MCP tools, skills, prompts and contracts.'
         - url: https://github.com/Knuckles-Team/public-cameras-mcp.git
-          description: 'Public cameras connector: WSDOT, DelDOT and Statens
-            vegvesen camera catalogs mapped onto the medulla geospatial-v1
-            Camera class, served as MCP tools, skills, prompts and contracts.'
+          description: 'Public cameras connector: WSDOT, DelDOT and Statens vegvesen
+            camera catalogs mapped onto the medulla geospatial-v1 Camera class, served
+            as MCP tools, skills, prompts and contracts.'
         - url: https://github.com/Knuckles-Team/earth-observation-mcp.git
           description: 'Earth observation connector: STAC Sentinel-2 scene search
             mapped onto the medulla geospatial-v1 CoverageVolume class, served as
             MCP tools, skills, prompts and contracts.'
         - url: https://github.com/Knuckles-Team/maritime-ais-mcp.git
-          description: 'Maritime AIS connector: AISStream position and voyage
-            reports mapped onto the medulla geospatial-v1 Fix and Vessel classes
-            with deterministic fix identity, served as MCP tools, skills, prompts
-            and contracts.'
+          description: 'Maritime AIS connector: AISStream position and voyage reports
+            mapped onto the medulla geospatial-v1 Fix and Vessel classes with deterministic
+            fix identity, served as MCP tools, skills, prompts and contracts.'
         - url: https://github.com/Knuckles-Team/launches-mcp.git
           description: 'Launches connector: Launch Library 2 launch events mapped
-            onto the medulla geospatial-v1 SpaceLaunchEvent class, served as MCP
-            tools, skills, prompts and contracts.'
+            onto the medulla geospatial-v1 SpaceLaunchEvent class, served as MCP tools,
+            skills, prompts and contracts.'
         - url: https://github.com/Knuckles-Team/weather-observations-mcp.git
           description: 'Weather observations connector: NHC cyclone advisories and
-            forecast positions mapped onto the medulla geospatial-v1
-            CycloneAdvisoryEvent and Prediction classes, served as MCP tools,
-            skills, prompts and contracts.'
+            forecast positions mapped onto the medulla geospatial-v1 CycloneAdvisoryEvent
+            and Prediction classes, served as MCP tools, skills, prompts and contracts.'
         - url: https://github.com/Knuckles-Team/wildfire-firms-mcp.git
           description: 'Wildfire connector: NASA FIRMS hotspot detections and NIFC
-            incident perimeters mapped onto the medulla geospatial-v1
-            WildfireEvent class, served as MCP tools, skills, prompts and
-            contracts.'
+            incident perimeters mapped onto the medulla geospatial-v1 WildfireEvent
+            class, served as MCP tools, skills, prompts and contracts.'
         - url: https://github.com/Knuckles-Team/transit-mobility-mcp.git
-          description: 'Transit mobility connector: GBFS station-information and
-            station-status feeds from three live systems served as MCP tools
-            with the rollup seam named — GBFS station status has no class in the
-            geospatial vocabulary.'
+          description: 'Transit mobility connector: GBFS station-information and station-status
+            feeds from three live systems served as MCP tools with the rollup seam
+            named — GBFS station status has no class in the geospatial vocabulary.'
         - url: https://github.com/Knuckles-Team/static-infra-content.git
           description: 'Static infra content connector: bundled datacenter, dam and
-            submarine-cable catalogs mapped onto the medulla geospatial-v1
-            Datacenter, Dam and SubmarineCable classes, served as MCP tools,
-            skills, prompts and contracts.'
+            submarine-cable catalogs mapped onto the medulla geospatial-v1 Datacenter,
+            Dam and SubmarineCable classes, served as MCP tools, skills, prompts and
+            contracts.'
         - url: https://github.com/Knuckles-Team/air-quality-connector.git
           description: 'Air quality connector: OpenAQ station observations served
-            as MCP tools with the EEA bands and EPA AQI breakpoints as reference
-            facts — the rollup seam named, air-quality observations stay in
-            environment-v1.'
+            as MCP tools with the EEA bands and EPA AQI breakpoints as reference facts
+            — the rollup seam named, air-quality observations stay in environment-v1.'
         - url: https://github.com/Knuckles-Team/geo-news-mcp.git
           description: 'Geo news connector: GDELT coded events served as MCP tools
-            with places, categories and severity — actor codes only, never
-            expanded to natural persons.'
+            with places, categories and severity — actor codes only, never expanded
+            to natural persons.'
         - url: https://github.com/Knuckles-Team/agfields-mcp.git
           description: 'Agricultural field-intelligence connector: NWS weather, NEXRAD
             radar archive, USGS 3DEP terrain, NRCS soils and NASS QuickStats behind
@@ -335,335 +323,6 @@ subdirectories:
         - url: https://github.com/Knuckles-Team/global-law-connector.git
           description: 'Global law connector: proxies a self-hosted global-law legal
             corpora server as MCP tools.'
-  images:
-    description: Container images for the homelab
-    repositories:
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/gitlab-release-cli-image.git
-      description: GitLab Release CLI container tool.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/mcp-run-python.git
-      description: Sandboxed Python execution environment for Model Context Protocol.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/immich-postgres.git
-      description: PostgreSQL database optimized for Immich photobackup.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/valkey.git
-      description: Valkey high-performance key-value store (Redis fork).
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/gitlab-cli-image.git
-      description: GitLab command-line interface tool container.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/gitlab-runner-helper-image.git
-      description: GitLab Runner helper and build environment image.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/photon.git
-      description: Lightweight container image or microservice helper.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/rabbitmq.git
-      description: RabbitMQ robust message broker.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/paperless-ai.git
-      description: Document management system enhanced with local AI parsing.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/vpn-gateway.git
-      description: Custom network routing container for private VPN gateways.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/unpackerr.git
-      description: Unpackerr daemon to extract downloaded archives for Arrs.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/ubuntu-dind.git
-      description: Ubuntu base container with Docker-in-Docker capability.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/ubuntu.git
-      description: Standard Ubuntu Linux base operating system container.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/tika.git
-      description: Apache Tika metadata and text extraction server.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/tensorchord.git
-      description: Infrastructure and tooling for machine learning models.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/swarm-launcher.git
-      description: Helper container to spawn service tasks on Docker Swarm.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/sonarr.git
-      description: Sonarr PVR for Usenet and BitTorrent users.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/semgrep.git
-      description: Semgrep static code analysis and security auditing container.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/riot.git
-      description: Container image configuration for riot.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/redis.git
-      description: High-performance Redis in-memory data structure store.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/radarr.git
-      description: Radarr movie organizer/manager for Usenet and BitTorrent users.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/qbittorrent.git
-      description: qBittorrent lightweight open-source BitTorrent client.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/python.git
-      description: Python programming language runtime container.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/prowlarr.git
-      description: Prowlarr indexer manager/proxy for Torrent and Usenet indexers.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/postgis.git
-      description: PostGIS spatial database extender for PostgreSQL.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/postgres.git
-      description: Robust PostgreSQL relational database management system.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/pgvector.git
-      description: PostgreSQL extension for vector similarity search and AI storage.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/novnc.git
-      description: HTML5 VNC client web interface wrapper.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/nodejs.git
-      description: Node.js JavaScript runtime environment container.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/nginx.git
-      description: Nginx high-performance HTTP server and reverse proxy.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/mongo.git
-      description: MongoDB document-oriented database server.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/minio.git
-      description: MinIO high-performance S3-compatible object storage.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/mariadb.git
-      description: MariaDB open-source relational database server.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/mailcatcher.git
-      description: Super simple SMTP server and developer mail client.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/lidarr.git
-      description: Lidarr music collection manager for Usenet and Torrent.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/jellyseerr.git
-      description: Jellyseerr request management and media discovery tool.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/immich-server.git
-      description: Immich self-hosted photo and video backup server.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/immich-machine-learning.git
-      description: Machine learning container for Immich smart photo recognition.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/http-portal.git
-      description: HTTPS server portal with automated Let's Encrypt certificates.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/homarr.git
-      description: Sleek and customisable homepage dashboard for homelab services.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/gramps-postgres.git
-      description: PostgreSQL database server optimized for Gramps genealogy.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/gotenberg.git
-      description: Developer-friendly API for converting HTML/Markdown/Office to PDF.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/gosec.git
-      description: Golang security checker static analysis tool.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/gluetun.git
-      description: VPN client container wrapper supporting multiple providers.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/golang.git
-      description: Go language development environment container.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/flaresolverr.git
-      description: Proxy server to bypass Cloudflare protection.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/elasticsearch.git
-      description: Elasticsearch distributed search and analytics engine.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/opensearch.git
-      description: OpenSearch distributed search and analytics engine (Apache-2.0
-        search tier, CA-50).
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/docker-registry-webui.git
-      description: Web browser user interface for private Docker registries.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/debian-dind.git
-      description: Debian base container with Docker-in-Docker capability.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/debian.git
-      description: Standard Debian Linux base operating system container.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/chaptarr.git
-      description: Helper application to fetch and manage audio chapters.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/calibre-server.git
-      description: Calibre e-book library server container.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/bazarr.git
-      description: Bazarr companion application to Sonarr/Radarr for subtitle management.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/alpine.git
-      description: Vibrant and lightweight Alpine Linux container image.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/images/gitlab-runner.git
-      description: GitLab CI/CD runner execution daemon.
-  services:
-    description: Container services for the homelab
-    repositories:
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/gramps.git
-      description: Gramps web-based genealogy and family tree system.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/wger-mcp.git
-      description: Model Context Protocol adapter for the wger fitness journal.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/vector-mcp.git
-      description: Model Context Protocol adapter for vector databases.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/uptime-mcp.git
-      description: Model Context Protocol adapter for Uptime Kuma monitoring.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/tunnel-manager-mcp.git
-      description: Model Context Protocol adapter for tunnel-manager SSH commands.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/systems-manager-mcp.git
-      description: Model Context Protocol adapter for systems-manager OS telemetry.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/servicenow-mcp.git
-      description: Model Context Protocol adapter for ServiceNow APIs.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/searxng-mcp.git
-      description: Model Context Protocol adapter for SearxNG search aggregator.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/repository-manager-mcp.git
-      description: Model Context Protocol adapter for repository management.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/portainer-mcp.git
-      description: Model Context Protocol adapter for Portainer container operations.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/paperless.git
-      description: Paperless document management system.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/nextcloud-mcp.git
-      description: Model Context Protocol adapter for Nextcloud calendar/tasks.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/microsoft-mcp.git
-      description: Model Context Protocol adapter for Microsoft Graph APIs.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/media-downloader-mcp.git
-      description: Model Context Protocol adapter for media downloading APIs.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/cloudflare-mcp.git
-      description: Model Context Protocol adapter for edge DNS, TLS and email routing.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/mealie-mcp.git
-      description: Model Context Protocol adapter for Mealie recipe/shopping lists.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/keycloak-mcp.git
-      description: Model Context Protocol adapter for Keycloak SSO realms.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/jellyfin-mcp.git
-      description: Model Context Protocol adapter for Jellyfin media library.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/gitlab-mcp.git
-      description: Model Context Protocol adapter for GitLab developer services.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/github-mcp.git
-      description: Model Context Protocol adapter for GitHub issue/PR management.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/erpnext-mcp.git
-      description: Model Context Protocol adapter for ERPNext resource management.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/documentdb-mcp.git
-      description: Model Context Protocol adapter for DocumentDB collections.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/kafka-mcp.git
-      description: Model Context Protocol adapter for Apache Kafka.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/container-manager-mcp.git
-      description: Model Context Protocol adapter for Docker container execution.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/audio-transcriber-mcp.git
-      description: Model Context Protocol adapter for audio transcription and Whisper.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/arr-mcp.git
-      description: Model Context Protocol adapter for Sonarr/Radarr indexers.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/archivebox-mcp.git
-      description: Model Context Protocol adapter for ArchiveBox page archiving.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/webarchiver-mcp.git
-      description: Model Context Protocol adapter for the webarchiver web-source connector.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/vllm.git
-      description: vLLM highly-performant LLM inference service.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/technitium-dns.git
-      description: Local DNS server managing internal arpa domains.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/eunomia.git
-      description: Eunomia continuous integration or gitops controller.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/caddy.git
-      description: Global reverse proxy and HTTPS edge server for all homelab services.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/mattermost.git
-      description: Enterprise team messaging and secure chat interface.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/lgtm.git
-      description: Comprehensive LGTM (Loki, Grafana, Tempo, Mimir) monitoring stack.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/erpnext.git
-      description: ERPNext enterprise-grade resource planning and business software.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/twenty.git
-      description: Modern CRM (Customer Relationship Management) system for the enterprise.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/openbao.git
-      description: Secured key-value store, transit encryption, and secret vault (Bao).
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/keycloak.git
-      description: Identity and Access Management (SSO) system using OIDC/SAML.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/langfuse.git
-      description: Docker Swarm service stack for langfuse.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/ciso-assistant.git
-      description: CISO Assistant GRC platform (Risk, Compliance, Audit, Privacy)
-        — domain ciso.${MERISTEM_SERVICE_DOMAIN_SUFFIX}.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/plane.git
-      description: Project management and collaborative task/issue tracking dashboard.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/flux.2.git
-      description: Flux CD GitOps operator for continuous service synchronization.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/xtts.git
-      description: Coqui XTTS voice synthesis engine container service.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/hunyuanvideo.git
-      description: HunyuanVideo text-to-video AI generation pipeline.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/sglang.git
-      description: SGLang fast execution engine for LLMs.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/faster-whisper.git
-      description: Faster-Whisper high-performance speech-to-text API.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/borgbackup.git
-      description: BorgBackup secure deduplicating backup runner.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/documentdb.git
-      description: DocumentDB scalable NoSQL document database server.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/kafka.git
-      description: Apache Kafka single-node KRaft broker for event streaming.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/lakehouse-seaweedfs.git
-      description: SeaweedFS single-process (master+volume+filer+S3) object store
-        backing the Iceberg lakehouse.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/lakekeeper-db.git
-      description: Dedicated Postgres 17 instance for the Lakekeeper Iceberg REST
-        catalog.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/lakekeeper.git
-      description: Lakekeeper Apache Iceberg REST catalog control plane, OIDC-secured
-        via Keycloak.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/trino.git
-      description: Single-node Trino coordinator with the Iceberg REST connector querying
-        the Lakekeeper catalog.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/spark.git
-      description: Long-lived Spark driver pod (spark-sql job runner) against the
-        Lakekeeper Iceberg REST catalog; no ingress, kubectl-exec only.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/netboot-xyz.git
-      description: PXE netboot services for network OS installations.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/romm.git
-      description: RomM ROM Manager for retro game archiving and library management.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/postiz.git
-      description: Postiz social media scheduler backend.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/drop.git
-      description: Sleek and simple local file sharing tool.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/stirling-pdf.git
-      description: Stirling-PDF powerful local web-based PDF editing suite.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/rust-desk.git
-      description: RustDesk remote desktop server for local administration.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/owncast.git
-      description: Owncast self-hosted live streaming and chat server.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/code-server.git
-      description: VS Code web-based browser-accessible development interface.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/reitti.git
-      description: Reitti transit routing or maps service wrapper.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/pairdrop.git
-      description: PairDrop local network drag-and-drop file sharing.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/wger.git
-      description: Workout, fitness, and weight logging journal.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/whats-up-docker.git
-      description: What's Up Docker container image update notifications.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/wireguard.git
-      description: WireGuard secure VPN server for homelab access.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/wetty.git
-      description: WeTTY terminal over HTTP/HTTPS browser client.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/vaultwarden.git
-      description: Lightweight vaultwarden credential manager server.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/vaultwarden-mcp.git
-      description: Kubernetes deployment for the Vaultwarden MCP and A2A service.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/uptime-kuma.git
-      description: Self-hosted service status and heartbeat monitoring system.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/stable-diffusion.git
-      description: Stable Diffusion web UI for generative image creation.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/server-fan-speed.git
-      description: Utility daemon to monitor and regulate host hardware fan speeds.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/searxng.git
-      description: Privacy-respecting search engine aggregator stack.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/regclient.git
-      description: Regclient registry client tool for image registry operations.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/portainer.git
-      description: Docker Swarm service stack for portainer.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/paperless-ngx.git
-      description: Paperless-ngx document archiver and OCR parser.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/nextcloud.git
-      description: Online collaboration platform for calendars, contacts, and files.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/mealie.git
-      description: Recipe organizer and recipe-based meal planner.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/jellyfin.git
-      description: Media server for streaming movies, music, and tv shows.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/jdownloader.git
-      description: JDownloader headless downloader service client.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/it-tools.git
-      description: IT-Tools collection of handy developer utilities and calculators.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/immich.git
-      description: Immich high-performance photo and video backup workspace.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/home-assistant.git
-      description: Home Assistant unified smart home and automation manager.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/heimdall.git
-      description: Heimdall application dashboard for homelab shortcuts.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/grafana.git
-      description: Grafana analytics dashboard for system telemetry visualization.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/frigate.git
-      description: Frigate NVR with real-time AI object detection.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/freshrss.git
-      description: FreshRSS lightweight feed aggregator.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/firefly-iii.git
-      description: Firefly III personal finance manager and double-entry ledger.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/dozzle.git
-      description: Dozzle real-time container log viewer.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/ddclient.git
-      description: DDNS dynamic DNS update daemon.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/cloudflare-connector.git
-      description: Cloudflare Tunnel connector client.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/calibre.git
-      description: Calibre ebook management and metadata editor.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/audiobookshelf.git
-      description: Audiobookshelf self-hosted audiobook and podcast library.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/arr-stack.git
-      description: Consolidated container stack for all Arr media indexers.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/archivebox.git
-      description: ArchiveBox web archiving pipeline.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/adminer.git
-      description: Adminer database management tool.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/2fauth.git
-      description: 2FAuth dynamic two-factor authentication management.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/gitlab-runner.git
-      description: GitLab runner instance with custom tools pre-provisioned.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/github-runner.git
-      description: Self-hosted GitHub actions runner container.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/docker-registry.git
-      description: Private local Docker image registry.
-    - url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/gitlab.git
-      description: Local GitLab server hosting git repositories and runners.
 selectors:
   all-repositories:
     include:
@@ -748,9 +407,6 @@ selectors:
     - arbora/connectors/craft-suite-api
     - arbora/connectors/immich-api
     - arbora/connectors/adguard-home-agent
-    - arbora/connectors/blender-connector
-    - arbora/connectors/adb-manager
-    - arbora/connectors/firefly-iii-mcp
     - arbora/connectors/seismic-events-mcp
     - arbora/connectors/flight-sources-mcp
     - arbora/connectors/orbital-catalog-mcp
@@ -769,110 +425,6 @@ selectors:
     - arbora/connectors/frigate-mcp
     - arbora/connectors/trino-connector
     - arbora/connectors/global-law-connector
-  service-codebases:
-    include:
-    - services/gramps
-    - services/wger-mcp
-    - services/vector-mcp
-    - services/uptime-mcp
-    - services/tunnel-manager-mcp
-    - services/systems-manager-mcp
-    - services/servicenow-mcp
-    - services/searxng-mcp
-    - services/repository-manager-mcp
-    - services/portainer-mcp
-    - services/paperless
-    - services/nextcloud-mcp
-    - services/microsoft-mcp
-    - services/media-downloader-mcp
-    - services/mealie-mcp
-    - services/cloudflare-mcp
-    - services/keycloak-mcp
-    - services/jellyfin-mcp
-    - services/gitlab-mcp
-    - services/github-mcp
-    - services/erpnext-mcp
-    - services/documentdb-mcp
-    - services/kafka-mcp
-    - services/container-manager-mcp
-    - services/audio-transcriber-mcp
-    - services/arr-mcp
-    - services/archivebox-mcp
-    - services/webarchiver-mcp
-    - services/vllm
-    - services/technitium-dns
-    - services/eunomia
-    - services/caddy
-    - services/mattermost
-    - services/lgtm
-    - services/erpnext
-    - services/twenty
-    - services/openbao
-    - services/keycloak
-    - services/langfuse
-    - services/ciso-assistant
-    - services/plane
-    - services/flux.2
-    - services/xtts
-    - services/hunyuanvideo
-    - services/sglang
-    - services/faster-whisper
-    - services/borgbackup
-    - services/documentdb
-    - services/kafka
-    - services/lakehouse-seaweedfs
-    - services/lakekeeper-db
-    - services/lakekeeper
-    - services/trino
-    - services/spark
-    - services/netboot-xyz
-    - services/romm
-    - services/postiz
-    - services/drop
-    - services/stirling-pdf
-    - services/rust-desk
-    - services/owncast
-    - services/code-server
-    - services/reitti
-    - services/pairdrop
-    - services/wger
-    - services/whats-up-docker
-    - services/wireguard
-    - services/wetty
-    - services/vaultwarden
-    - services/vaultwarden-mcp
-    - services/uptime-kuma
-    - services/stable-diffusion
-    - services/server-fan-speed
-    - services/searxng
-    - services/regclient
-    - services/portainer
-    - services/paperless-ngx
-    - services/nextcloud
-    - services/mealie
-    - services/jellyfin
-    - services/jdownloader
-    - services/it-tools
-    - services/immich
-    - services/home-assistant
-    - services/heimdall
-    - services/grafana
-    - services/frigate
-    - services/freshrss
-    - services/firefly-iii
-    - services/dozzle
-    - services/ddclient
-    - services/cloudflare-connector
-    - services/calibre
-    - services/audiobookshelf
-    - services/arr-stack
-    - services/archivebox
-    - services/adminer
-    - services/2fauth
-    - services/gitlab-runner
-    - services/github-runner
-    - services/docker-registry
-    - services/gitlab
 maintenance:
   description: Phased update sequence for the agent ecosystem.
   phases:
@@ -880,8 +432,6 @@ maintenance:
     phase: 1
     projects:
     - pipelines
-    - gitlab-pipelines
-    - plans
     wait_minutes: 0
   - name: 'Phase 2: Medulla'
     phase: 2
@@ -925,131 +475,6 @@ maintenance:
     phase: 9
     bulk_bump: true
     bulk_push: true
-services:
-  description: Declares all active containerized services deployed on the Swarm, including
-    their Git sources and LAN domains.
-  items:
-  - name: keycloak
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/keycloak.git
-    domain: keycloak.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Local identity and access management system (OIDC/SAML SSO).
-  - name: ciso-assistant
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/ciso-assistant.git
-    domain: ciso.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: CISO Assistant GRC platform (Risk, Compliance, Audit, Privacy).
-  - name: openbao
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/openbao.git
-    domain: openbao.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Secure secrets engine and root of trust vault.
-  - name: twenty
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/twenty.git
-    domain: twenty.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Specialized CRM solution for the customer relationship lifecycle.
-  - name: audiobookshelf-mcp
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/audiobookshelf-mcp.git
-    domain: audiobookshelf-mcp.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Audiobookshelf media-server MCP server stack.
-  - name: paperless-ngx-mcp
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/paperless-ngx-mcp.git
-    domain: paperless-ngx-mcp.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Paperless-ngx document-management MCP server stack.
-  - name: gramps-mcp
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/gramps-mcp.git
-    domain: gramps-mcp.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Gramps Web genealogy MCP server stack.
-  - name: erpnext
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/erpnext.git
-    domain: erpnext.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Enterprise Resource Planning and management system.
-  - name: plane
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/plane.git
-    domain: plane.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Enterprise-grade issue tracking and project management platform.
-  - name: lgtm
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/lgtm.git
-    domain: grafana.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Observability stack comprising Prometheus, Grafana, Alertmanager,
-      and Loki.
-  - name: uptime-kuma
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/uptime-kuma.git
-    domain: uptime.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Continuous self-healing system status and endpoint monitoring tool.
-  - name: mattermost
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/mattermost.git
-    domain: mattermost.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Collaborative chat platform and internal team messaging interface.
-  - name: jellyfin
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/jellyfin.git
-    domain: jellyfin.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Media player and streaming library provider.
-  - name: mealie
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/mealie.git
-    domain: mealie.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Household recipe manager and healthy meal planner.
-  - name: nextcloud
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/nextcloud.git
-    domain: nextcloud.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Personal calendar, files, and scheduling storage platform.
-  - name: postiz
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/postiz.git
-    domain: postiz.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Social media post creator and automated schedulers.
-  - name: vaultwarden
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/vaultwarden.git
-    domain: vaultwarden.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Bitwarden-compatible secure password manager backend.
-  - name: vaultwarden-mcp
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/vaultwarden-mcp.git
-    domain: vaultwarden-mcp.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: MCP and A2A interface for the Vaultwarden service.
-  - name: wger
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/wger.git
-    domain: wger.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Personal training manager and physical fitness registry.
-  - name: searxng
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/searxng.git
-    domain: searxng.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Privacy-respecting search engine aggregator.
-  - name: gitlab
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/gitlab.git
-    domain: gitlab.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Ecosystem core GitLab instance hosting all GitOps repositories.
-  - name: technitium-dns
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/technitium-dns.git
-    domain: adguard.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Authoritative local DNS server (Option C) managing the arpa zone.
-  - name: networks
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/networks.git
-    domain: networks.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Core overlay network infrastructure definitions for the Swarm.
-  - name: lakehouse-seaweedfs
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/lakehouse-seaweedfs.git
-    domain: lakehouse-s3.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: SeaweedFS single-process (master+volume+filer+S3) object store backing
-      the Iceberg lakehouse.
-  - name: lakekeeper-db
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/lakekeeper-db.git
-    domain: lakekeeper-db.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Dedicated Postgres 17 instance for the Lakekeeper Iceberg REST catalog.
-  - name: lakekeeper
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/lakekeeper.git
-    domain: lakekeeper.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Lakekeeper Apache Iceberg REST catalog control plane, OIDC-secured
-      via Keycloak.
-  - name: opensearch
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/opensearch.git
-    domain: opensearch.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: OpenSearch 2.19.6 search tier (CA-50/DEC-CA-09), security-plugin-enabled
-      with Keycloak OIDC + internal-user auth and document-level security.
-  - name: trino
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/trino.git
-    domain: trino.${MERISTEM_SERVICE_DOMAIN_SUFFIX}
-    description: Single-node Trino coordinator with the Iceberg REST connector querying
-      the Lakekeeper catalog.
-  - name: spark
-    url: ${ARBORA_REPO_ORIGIN}/homelab/containers/services/spark.git
-    description: Long-lived Spark driver pod (spark-sql job runner) against the Lakekeeper
-      Iceberg REST catalog; no ingress, kubectl-exec only.
 graph:
   enabled: true
   multimodal: true
@@ -1065,13 +490,6 @@ graph:
   - name: agent-connectors
     selectors:
     - agent-connectors
-    modalities:
-    - structural-code
-    - docs-vector
-    - ontology
-  - name: service-codebases
-    selectors:
-    - service-codebases
     modalities:
     - structural-code
     - docs-vector

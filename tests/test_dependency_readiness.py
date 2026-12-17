@@ -343,10 +343,15 @@ def test_non_distribution_repository_is_a_valid_manifest_entry(tmp_path) -> None
         "  agent-packages:\n"
         "    repositories:\n"
         "      - url: https://example.invalid/org/.github.git\n"
+        "      - url: https://example.invalid/org/org-name.github.io.git\n"
         "      - url: https://example.invalid/org/medulla.git\n"
     )
 
-    assert dr.fleet_package_names(manifest) == {".github", "medulla"}
+    assert dr.fleet_package_names(manifest) == {
+        ".github",
+        "org-name.github.io",
+        "medulla",
+    }
     assert not any(
         isinstance(item, dr.InvalidDependencyMetadata)
         for item in dr.declared_fleet_constraints(tmp_path, workspace_yml_path=manifest)
@@ -932,9 +937,7 @@ def test_dependency_readiness_hook_exits_zero_from_an_isolated_worktree(tmp_path
 
 
 @pytest.mark.spec("RM-GOVERNANCE-R018.1")
-def test_uv_cache_symlink_install_resolves_the_packaged_seed(
-    tmp_path, monkeypatch
-):
+def test_uv_cache_symlink_install_resolves_the_packaged_seed(tmp_path, monkeypatch):
     """Build this package's wheel, install it into a disposable virtual
     environment with ``uv pip install --link-mode=symlink``, and observe the
     packaged branch of ``_find_workspace_manifest`` resolve the symlinked

@@ -35,7 +35,10 @@ from repository_manager.development.workspace_release import (
     FleetOrderReceipt,
     build_fleet_order_receipt,
 )
-from repository_manager.workspace_manifest import synchronize_workspace_manifest
+from repository_manager.workspace_manifest import (
+    project_portable_seed,
+    synchronize_workspace_manifest,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -320,6 +323,15 @@ def _validate_repository_classification(
         raise ValueError(f"repository {path} has unresolved layer without marker")
 
 
+def _public_closure(source_bytes: bytes) -> FleetManifestClosure:
+    """The closure of the canonical manifest's public projection, as the seed carries it."""
+
+    projected = project_portable_seed(yaml.safe_load(source_bytes))
+    return parse_fleet_manifest(
+        yaml.safe_dump(projected, sort_keys=False, allow_unicode=True).encode("utf-8")
+    )
+
+
 def parse_fleet_manifest(raw: bytes) -> FleetManifestClosure:
     """Validate every nested repo and retain explicit unknown metadata."""
 
@@ -462,10 +474,13 @@ def validate_fleet_manifest_mirrors(
     seed_closure = parse_fleet_manifest(seed_bytes)
     if closure.unresolved_repository_ids or seed_closure.unresolved_repository_ids:
         raise ValueError("fleet manifest metadata remains unresolved")
+    public = _public_closure(
+        source_bytes
+    )  # the seed carries the public repositories only
     if (
-        closure.repositories != seed_closure.repositories
-        or closure.sources != seed_closure.sources
-        or closure.third_party_artifact_ids != seed_closure.third_party_artifact_ids
+        public.repositories != seed_closure.repositories
+        or public.sources != seed_closure.sources
+        or public.third_party_artifact_ids != seed_closure.third_party_artifact_ids
     ):
         raise ValueError("portable fleet projection changed topology")
     payload = (

@@ -25,11 +25,12 @@ name: Test Workspace
 path: @@WORKSPACE@@
 repositories:
   - url: https://example-git.internal.arpa/root.git
-  - url: https://example.invalid/public.git
+  - url: https://github.com/Knuckles-Team/public.git
+    description: public root
 subdirectories:
   agent-packages:
     repositories:
-      - url: https://example-git.internal.arpa/meristem.git
+      - url: https://github.com/Knuckles-Team/meristem.git
       - url: https://example-git.internal.arpa/repository-manager.git
 services:
   items:
@@ -121,8 +122,9 @@ def test_realistic_manifest_projects_private_values_without_leaking_them(tmp_pat
     assert "private-workspace" not in seed_text
     assert "example-git.internal.arpa" not in seed_text
     assert "${REPOSITORY_MANAGER_WORKSPACE_ROOT}" in seed_text
-    assert "${ARBORA_REPO_ORIGIN}" in seed_text
-    assert "${MERISTEM_SERVICE_DOMAIN_SUFFIX}" in seed_text
+    assert "${ARBORA_REPO_ORIGIN}" not in seed_text
+    assert "${MERISTEM_SERVICE_DOMAIN_SUFFIX}" not in seed_text
+    assert "services" not in seed_data
 
 
 def test_manifest_check_and_dry_run_detect_drift_without_writing(tmp_path):
@@ -211,7 +213,7 @@ def test_runtime_projection_requires_and_repairs_exact_canonical_bytes(tmp_path)
 
 def test_free_text_private_hosts_are_projected_and_rejected_by_seed_validator():
     data = yaml.safe_load(MANIFEST)
-    data["services"]["items"][0]["description"] = (
+    data["repositories"][1]["description"] = (
         "Private domain example-ciso.arpa. at 10.0.0.42 or [fd00::42]."
     )
 
@@ -444,4 +446,48 @@ def test_default_workspace_yml_is_the_packaged_seed_and_lists_repositories(monke
     )
     seed = yaml.safe_load(Path(rm.DEFAULT_WORKSPACE_YML).read_text(encoding="utf-8"))
     repositories, _, _ = select_repositories(seed)
-    assert len(repositories) > 200
+    assert len(repositories) > 100
+    assert not [r for r in repositories if "homelab" in r]
+
+
+def test_no_private_entry_can_enter_the_public_seed():
+    """Only repositories on the public forge owner survive, and what pointed to others goes."""
+
+    data = yaml.safe_load(MANIFEST)
+    data["maintenance"] = {
+        "phases": [
+            {"phase": 1, "projects": ["meristem", "repository-manager"]},
+            {"phase": 2, "projects": ["repository-manager"]},
+        ]
+    }
+    data["selectors"]["private-only"] = {"include": ["repository-manager"]}
+    data["profiles"]["private"] = {"selectors": ["private-only"]}
+    data["graph"] = {"groups": [{"name": "p", "selectors": ["private-only"]}]}
+
+    seed = project_portable_seed(data)
+
+    assert [r["url"] for r in seed["repositories"]] == [
+        "https://github.com/Knuckles-Team/public.git"
+    ]
+    assert seed["subdirectories"] == {
+        "agent-packages": {
+            "repositories": [{"url": "https://github.com/Knuckles-Team/meristem.git"}]
+        }
+    }
+    assert seed["selectors"] == {"core": {"include": ["meristem"]}}
+    assert list(seed["profiles"]) == ["development"]
+    assert [p["projects"] for p in seed["maintenance"]["phases"]] == [["meristem"]]
+    assert seed["graph"]["groups"] == []
+    assert "services" not in seed
+    text = yaml.safe_dump(seed)
+    assert "internal.arpa" not in text
+    assert "repository-manager" not in text
+
+
+def test_a_directory_left_empty_by_the_projection_is_dropped():
+    data = yaml.safe_load(MANIFEST)
+    data["subdirectories"]["homelab"] = {
+        "repositories": [{"url": "https://example-git.internal.arpa/plans.git"}]
+    }
+
+    assert "homelab" not in project_portable_seed(data)["subdirectories"]

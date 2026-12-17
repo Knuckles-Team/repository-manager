@@ -574,6 +574,8 @@ _MISSING = object()
 _DISTRIBUTION_NAME = re.compile(
     r"^([A-Z0-9]|[A-Z0-9][A-Z0-9._-]*[A-Z0-9])$", re.IGNORECASE
 )
+# A GitHub Pages site repository (``<owner>.github.io``) publishes a site, never a distribution.
+_PAGES_SITE = re.compile(r"[a-z0-9-]+\.github\.io")
 
 
 def _path_has_symlink_component(path: Path) -> bool:
@@ -592,7 +594,7 @@ def _fleet_repository_name(url: str) -> str:
     """Return a repository's fleet name from a canonical manifest URL.
 
     A canonical URL whose ASCII basename cannot be a Python distribution name
-    at all (for example the organization ``.github`` repository) is still a
+    at all (for example the organization ``.github`` repository or a ``<owner>.github.io`` site) is still a
     valid manifest entry; it simply can never be the target of an intra-fleet
     dependency. A name that looks like a distribution but is not normalized,
     and any non-canonical URL, still raises ``ValueError``.
@@ -601,7 +603,9 @@ def _fleet_repository_name(url: str) -> str:
         return release_repository_name(url)
     except ValueError:
         name = repository_name(url)
-        if not name.isascii() or _DISTRIBUTION_NAME.fullmatch(name):
+        if not name.isascii() or (
+            _DISTRIBUTION_NAME.fullmatch(name) and not _PAGES_SITE.fullmatch(name)
+        ):
             raise
         return name
 

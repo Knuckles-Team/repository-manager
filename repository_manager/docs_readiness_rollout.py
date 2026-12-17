@@ -23,15 +23,16 @@ from pathlib import Path, PurePosixPath
 from types import ModuleType
 from typing import Any, Protocol, cast
 
-yaml: ModuleType | None
 _YAML_IMPORT_ERROR: ImportError | None
+_yaml: ModuleType | None
 
 try:
-    import yaml
+    import yaml as _yaml_module
 except ImportError as exc:  # dependency is declared by RM
-    yaml = None
+    _yaml = None
     _YAML_IMPORT_ERROR = exc
 else:
+    _yaml = _yaml_module
     _YAML_IMPORT_ERROR = None
 
 
@@ -1548,11 +1549,11 @@ def _has_site_url(repository_root: Path) -> bool:
     if not path.is_file() or path.is_symlink():
         return False
     payload = _read_bounded(path, maximum=MAX_SOURCE_FILE_BYTES, error="mkdocs-invalid")
-    if yaml is None:
+    if _yaml is None:
         raise RolloutError("yaml-unavailable") from _YAML_IMPORT_ERROR
     try:
-        value = yaml.safe_load(payload.decode("utf-8"))
-    except (UnicodeDecodeError, yaml.YAMLError) as exc:
+        value = _yaml.safe_load(payload.decode("utf-8"))
+    except (UnicodeDecodeError, _yaml.YAMLError) as exc:
         raise RolloutError("mkdocs-invalid") from exc
     return (
         isinstance(value, Mapping)

@@ -28,7 +28,7 @@ REVISION = "b" * 40
 def _workspace(root: Path, *, second_metadata: str) -> None:
     (root / "workspace.yml").write_text(
         "repositories:\n"
-        "  - url: https://example.test/root.git\n"
+        "  - url: https://github.com/Knuckles-Team/root.git\n"
         "    id: repo:root\n"
         "    path: root\n"
         "    plane: agent\n"
@@ -41,7 +41,7 @@ def _workspace(root: Path, *, second_metadata: str) -> None:
         "subdirectories:\n"
         "  ui:\n"
         "    repositories:\n"
-        "      - url: https://example.test/app.git\n"
+        "      - url: https://github.com/Knuckles-Team/app.git\n"
         f"{second_metadata}"
     )
 
@@ -166,6 +166,35 @@ def test_strict_fleet_mirror_preflight_binds_exact_projections(tmp_path: Path) -
         validate_fleet_manifest_mirrors(source, runtime=runtime, seed=seed)
 
 
+def test_the_seed_mirror_carries_the_public_repositories_only(tmp_path: Path) -> None:
+    meta = (
+        "        id: repo:ui/app\n        path: ui/app\n        plane: frontend\n"
+        "        layer: products\n        fleet_ordinal: L4_products\n"
+        "        provides: []\n        consumes: []\n"
+        "        dependency_classes: [package]\n        manifests: [package.json]\n"
+    )
+    _workspace(tmp_path, second_metadata=meta)
+    source = tmp_path / "workspace.yml"
+    private = (
+        "  priv:\n    repositories:\n"
+        "      - url: https://git.internal.example/homelab/plans.git\n"
+        "        id: repo:priv/plans\n        path: priv/plans\n        plane: agent\n"
+        "        layer: products\n        fleet_ordinal: L4_products\n"
+        "        provides: []\n        consumes: []\n"
+        "        dependency_classes: [package]\n        manifests: [pyproject.toml]\n"
+    )
+    source.write_text(
+        f"path: {json.dumps(str(tmp_path))}\n" + source.read_text() + private
+    )
+    runtime, seed = tmp_path / "runtime.yml", tmp_path / "seed.yml"
+    synchronize_workspace_manifest(
+        source, runtime_destination=runtime, seed_destination=seed
+    )
+    receipt = validate_fleet_manifest_mirrors(source, runtime=runtime, seed=seed)
+    assert "repo:priv/plans" in receipt.repository_ids
+    assert "plans" not in seed.read_text() and "internal" not in seed.read_text()
+
+
 def test_strict_mirror_refuses_unresolved_metadata(tmp_path: Path) -> None:
     _workspace(
         tmp_path,
@@ -212,7 +241,7 @@ def test_declared_source_receipts_require_all_four_reextracted_classes(
 ) -> None:
     (tmp_path / "workspace.yml").write_text(
         "repositories:\n"
-        "  - url: https://example.test/root.git\n"
+        "  - url: https://github.com/Knuckles-Team/root.git\n"
         "    id: repo:root\n"
         "    path: root\n"
         "    plane: composition\n"
@@ -250,14 +279,14 @@ def test_declared_source_receipts_require_all_four_reextracted_classes(
 def test_reconciliation_refuses_complete_two_repo_scc(tmp_path: Path) -> None:
     (tmp_path / "workspace.yml").write_text(
         "repositories:\n"
-        "  - url: https://example.test/a.git\n"
+        "  - url: https://github.com/Knuckles-Team/a.git\n"
         "    id: repo:a\n    path: a\n    plane: agent\n    layer: products\n"
         "    fleet_ordinal: L4_products\n    provides: []\n    consumes: []\n"
         "    dependency_classes: [package, deployment]\n"
         "    manifests: [pyproject.toml, compose.yml, package.json]\n"
         "    discovery_sources: [runtime.py]\n"
         "    artifact_ids: [python:a, service:api, npm:ui, module:known]\n"
-        "  - url: https://example.test/b.git\n"
+        "  - url: https://github.com/Knuckles-Team/b.git\n"
         "    id: repo:b\n    path: b\n    plane: agent\n    layer: products\n"
         "    fleet_ordinal: L4_products\n    provides: []\n    consumes: []\n"
         "    dependency_classes: [package]\n    manifests: [pyproject.toml]\n"

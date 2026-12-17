@@ -288,5 +288,6 @@ With no `-f` and no `WORKSPACE_YML`, `DEFAULT_WORKSPACE_YML` is the packaged see
 `repository_manager/workspace.yml`; `--setup` and `--clone` provision from it. The runtime
 copy at `~/.config/arbora/workspace.yml` is used only by manifest synchronisation
 (`workspace_manifest`), never as an implicit override of the packaged default. The seed
-reads `${REPOSITORY_MANAGER_WORKSPACE_ROOT}` (workspace root) and `${ARBORA_REPO_ORIGIN}`
-(private git origin).
+reads `${REPOSITORY_MANAGER_WORKSPACE_ROOT}` (workspace root). It is the public
+projection of the canonical manifest: only repositories on the public forge owner and
+what still points to them; private repositories and services never enter it.

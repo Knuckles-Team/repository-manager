@@ -24,6 +24,7 @@ from urllib.parse import SplitResult, urlsplit
 import yaml
 
 from repository_manager import portable_fs as pfs
+from repository_manager.workspace_public import public_projection
 
 _ENV_REFERENCE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 _LOCAL_HOST_SUFFIXES = (".arpa", ".internal", ".lan", ".local", ".localhost")
@@ -45,6 +46,7 @@ _PRIVATE_IPV6_REFERENCE = re.compile(
     r"(?P<bare>(?:[0-9A-Fa-f]{0,4}:){2,}[0-9A-Fa-f]{0,4})"
     r"(?![0-9A-Fa-f:])"
 )
+_WORKSPACE_ROOT_REFERENCE = "${REPOSITORY_MANAGER_WORKSPACE_ROOT}"
 _PORTABLE_ENVIRONMENT_REFERENCES = {
     "REPOSITORY_MANAGER_WORKSPACE_ROOT",
     "ARBORA_REPO_ORIGIN",
@@ -356,11 +358,14 @@ def project_portable_seed(data: dict[str, Any]) -> dict[str, Any]:
     """Build the package-safe projection of a private canonical manifest."""
 
     _validate_no_secrets(data)
+    data = public_projection(data)
     workspace = data.get("path")
     if not isinstance(workspace, str) or not workspace:
         raise WorkspaceManifestError("Canonical manifest path must be a string")
     workspace_root = Path(workspace)
-    if not workspace_root.is_absolute():
+    if not (
+        workspace_root.is_absolute() or workspace.startswith(_WORKSPACE_ROOT_REFERENCE)
+    ):
         raise WorkspaceManifestError("Canonical manifest path must be absolute")
 
     def project(value: object, *, field: str = "") -> object:
