@@ -191,6 +191,7 @@ def _skill_markdown_files() -> list[Path]:
     return files
 
 
+# spec: RM-CONNECTOR-R005
 @pytest.mark.parametrize(
     "path",
     _skill_markdown_files(),
