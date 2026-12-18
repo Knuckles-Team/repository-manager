@@ -450,6 +450,7 @@ def test_default_workspace_yml_is_the_packaged_seed_and_lists_repositories(monke
     assert not [r for r in repositories if "homelab" in r]
 
 
+# spec: RM-RELEASE-R020
 def test_no_private_entry_can_enter_the_public_seed():
     """Only repositories on the public forge owner survive, and what pointed to others goes."""
 
@@ -484,6 +485,7 @@ def test_no_private_entry_can_enter_the_public_seed():
     assert "repository-manager" not in text
 
 
+# spec: RM-RELEASE-R020
 def test_a_directory_left_empty_by_the_projection_is_dropped():
     data = yaml.safe_load(MANIFEST)
     data["subdirectories"]["homelab"] = {
