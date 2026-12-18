@@ -269,7 +269,7 @@ class WorkspaceVcs:
                 GIT_WRITE_DIGEST_MISMATCH, "the call names no changeset digest"
             )
         ledger = self.ledger_for(tenant)
-        write = ledger.draft(record.lane_id, record.owner_id)
+        write = ledger.draft(record.lane_id, record.owner_id or "")
         ledger.review(write.write_id, claimed_digest)
         try:
             ledger.approve_from_proof(
@@ -432,9 +432,7 @@ class WorkspaceVcs:
             lambda: self._commit(tree, paths, message),
         )
 
-    def _commit(
-        self, tree: str, paths: Sequence[str], message: str
-    ) -> dict[str, Any]:
+    def _commit(self, tree: str, paths: Sequence[str], message: str) -> dict[str, Any]:
         staged = [
             n
             for n in _must(
@@ -535,7 +533,9 @@ def _staged_digest(tree: str) -> str:
 
 def _head_digest(tree: str) -> str:
     """The digest of the commit a push offers."""
-    return changeset_digest([_must(_git(tree, "rev-parse", "HEAD"), "rev-parse").strip()])
+    return changeset_digest(
+        [_must(_git(tree, "rev-parse", "HEAD"), "rev-parse").strip()]
+    )
 
 
 def _sdk_caller() -> str:

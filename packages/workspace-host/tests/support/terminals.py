@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import stat
-import termios
 import struct
+import termios
 import threading
 import time
 from collections.abc import Callable
@@ -38,7 +38,9 @@ def catalog(directory: Path) -> ShellCatalog:
     )
 
 
-def make_host(services: Any, directory: Path, clock: Callable[[], float] | None = None) -> ChannelHost:
+def make_host(
+    services: Any, directory: Path, clock: Callable[[], float] | None = None
+) -> ChannelHost:
     """A channel host whose terminals use the test shells."""
     return ChannelHost(services, clock=clock, shells=catalog(directory))
 
@@ -128,7 +130,9 @@ def wait_raw(terminal: Any, timeout: float = 5.0) -> None:
     raise AssertionError("the shell never reached raw mode")
 
 
-def open_terminal(channels: ChannelHost, trusted: Any, shell: str = "shell.raw", **kwargs: Any) -> tuple[Any, Any, Wire]:
+def open_terminal(
+    channels: ChannelHost, trusted: Any, shell: str = "shell.raw", **kwargs: Any
+) -> tuple[Any, Any, Wire]:
     """Open a terminal of the workspace as its owner; a raw shell is waited for until it is raw."""
     session, terminal = channels.open_terminal(
         "alice", "tenant-a", trusted.id, shell_id=shell, **kwargs

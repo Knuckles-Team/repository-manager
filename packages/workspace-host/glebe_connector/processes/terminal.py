@@ -29,8 +29,8 @@ from glebe_connector.errors import (
     CHANNEL_RESUME_EXPIRED,
     TERMINAL_FRAME_INVALID,
     TERMINAL_LIMIT,
-    TOOL_NOT_ADMITTED,
     TERMINAL_STATE_ILLEGAL,
+    TOOL_NOT_ADMITTED,
     Refusal,
 )
 from glebe_connector.models import StoredWorkspace
@@ -168,7 +168,9 @@ class ShellCatalog:
         try:
             return (self.entries[shell_id or DEFAULT_SHELL],)
         except KeyError:
-            raise Refusal(TOOL_NOT_ADMITTED, f"{shell_id} is not an admitted shell") from None
+            raise Refusal(
+                TOOL_NOT_ADMITTED, f"{shell_id} is not an admitted shell"
+            ) from None
 
 
 def _in_range(value: int, bounds: tuple[int, int]) -> bool:
@@ -246,7 +248,9 @@ class TerminalManager:
         workspace = who.workspace_of(self.services, workspace_id, identity)
         argv = self.shells.argv(shell_id)
         check_window(cols, rows)
-        terminal = Terminal(uuid.uuid4().hex, workspace, shell_id or DEFAULT_SHELL, cols, rows)
+        terminal = Terminal(
+            uuid.uuid4().hex, workspace, shell_id or DEFAULT_SHELL, cols, rows
+        )
         self._register(terminal)
         terminal.session = session
         try:
@@ -256,7 +260,9 @@ class TerminalManager:
             raise
         return terminal
 
-    def _spec(self, terminal: Terminal, workspace: StoredWorkspace, argv: tuple[str, ...]) -> spawn.StartSpec:
+    def _spec(
+        self, terminal: Terminal, workspace: StoredWorkspace, argv: tuple[str, ...]
+    ) -> spawn.StartSpec:
         names = tuple(environment.variables(self.services, workspace))
         terminal.env_names = names
         return spawn.StartSpec(
@@ -267,7 +273,9 @@ class TerminalManager:
             env={"TERM": "xterm-256color", "COLORTERM": "truecolor"},
         )
 
-    def _start(self, terminal: Terminal, workspace: StoredWorkspace, argv: tuple[str, ...]) -> None:
+    def _start(
+        self, terminal: Terminal, workspace: StoredWorkspace, argv: tuple[str, ...]
+    ) -> None:
         spec = self._spec(terminal, workspace, argv)
         handle = self.launcher.start(workspace, spec)
         terminal.process = handle
@@ -278,9 +286,13 @@ class TerminalManager:
             terminal.apply(TerminalEvent.STARTED)
         except Refusal:
             handle.kill()  # a Kill arrived while the process was starting
-        terminal.reader = threading.Thread(target=self._read, args=(terminal,), daemon=True)
+        terminal.reader = threading.Thread(
+            target=self._read, args=(terminal,), daemon=True
+        )
         terminal.reader.start()
-        threading.Thread(target=self._watch, args=(terminal, workspace, spec), daemon=True).start()
+        threading.Thread(
+            target=self._watch, args=(terminal, workspace, spec), daemon=True
+        ).start()
 
     def _failed(self, terminal: Terminal) -> None:
         terminal.apply(TerminalEvent.SPAWN_FAILED)
@@ -342,13 +354,17 @@ class TerminalManager:
     def _send(session: Any, payload: bytes) -> bool:
         try:
             session.send(payload)
-        except Exception as error:  # a full queue or a closed session; the ring keeps the bytes
+        except (
+            Exception
+        ) as error:  # a full queue or a closed session; the ring keeps the bytes
             _LOG.debug("terminal delivery paused: %s", type(error).__name__)
             return False
         return True
 
     # -- exit ------------------------------------------------------------------
-    def _watch(self, terminal: Terminal, workspace: StoredWorkspace, spec: spawn.StartSpec) -> None:
+    def _watch(
+        self, terminal: Terminal, workspace: StoredWorkspace, spec: spawn.StartSpec
+    ) -> None:
         process = terminal.process
         assert process is not None
         code = process.process.wait()
@@ -408,7 +424,8 @@ class TerminalManager:
             raise Refusal(CHANNEL_LIMIT, "the terminal already has an attached client")
         expired = state is TerminalState.KILLED or (
             state is TerminalState.EXITED
-            and self._clock() - terminal.mark >= self.services.settings.terminal_retain_s
+            and self._clock() - terminal.mark
+            >= self.services.settings.terminal_retain_s
         )
         if expired or state is TerminalState.STARTING:
             raise Refusal(CHANNEL_RESUME_EXPIRED, f"the terminal is {state}")
@@ -469,7 +486,9 @@ class TerminalManager:
                 view = view[os.write(fd, view) :]
             except BlockingIOError:
                 if time.monotonic() >= deadline:
-                    raise Refusal(TERMINAL_STATE_ILLEGAL, "the shell is not reading input") from None
+                    raise Refusal(
+                        TERMINAL_STATE_ILLEGAL, "the shell is not reading input"
+                    ) from None
                 select.select([], [fd], [], 0.2)
 
     # -- end -------------------------------------------------------------------
@@ -486,7 +505,9 @@ class TerminalManager:
     @staticmethod
     def _arm(process: spawn.SpawnedProcess) -> None:
         """Kill ``process`` after the hang-up grace period when it is still alive."""
-        timer = threading.Timer(spawn.HANGUP_GRACE_S, TerminalManager._escalate, args=(process,))
+        timer = threading.Timer(
+            spawn.HANGUP_GRACE_S, TerminalManager._escalate, args=(process,)
+        )
         timer.daemon = True
         timer.start()
 
@@ -525,7 +546,10 @@ class TerminalManager:
         with self._lock:
             terminals = list(self._terminals.values())
         for terminal in terminals:
-            if terminal.state is TerminalState.DETACHED and now - terminal.mark >= settings.terminal_detach_ttl_s:
+            if (
+                terminal.state is TerminalState.DETACHED
+                and now - terminal.mark >= settings.terminal_detach_ttl_s
+            ):
                 self._timeout(terminal)
             elif terminal.state in (TerminalState.EXITED, TerminalState.KILLED) and (
                 terminal.mark and now - terminal.mark >= settings.terminal_retain_s

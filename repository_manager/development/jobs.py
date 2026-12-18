@@ -365,7 +365,9 @@ class DurableJobView(BaseModel):
     @classmethod
     def project(cls, engine_state: JobState | str, **fields: Any) -> DurableJobView:
         """The view of a job at ``engine_state``."""
-        return cls.model_validate({**fields, "engine_state": JobState(engine_state).value})
+        return cls.model_validate(
+            {**fields, "engine_state": JobState(engine_state).value}
+        )
 
     @field_validator("dependencies", "host_labels", "anti_affinity", mode="before")
     @classmethod

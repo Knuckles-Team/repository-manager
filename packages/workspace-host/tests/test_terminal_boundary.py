@@ -9,7 +9,16 @@ from support import imports, served, terminals
 from support.terminals import DATA
 
 PACKAGE = Path(glebe_connector.__file__).parent
-FORBIDDEN = {"agent_utilities", "arbora", "epistemic_graph", "fastapi", "flask", "aiohttp", "uvicorn", "starlette"}
+FORBIDDEN = {
+    "agent_utilities",
+    "arbora",
+    "epistemic_graph",
+    "fastapi",
+    "flask",
+    "aiohttp",
+    "uvicorn",
+    "starlette",
+}
 
 
 # spec: RM-WORKSPACE-PROCESSES-R006.2

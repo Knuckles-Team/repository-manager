@@ -9,12 +9,13 @@ from glebe_connector import spawn
 from glebe_connector.errors import TERMINAL_LIMIT, TERMINAL_STATE_ILLEGAL, Refusal
 from glebe_connector.processes.machines import TerminalState
 from support import hosts, terminals
-from support.terminals import Wire
 
 
 # spec: RM-WORKSPACE-PROCESSES-R001.4
 def test_ninth_terminal_refused_and_close_kills_all_in_6s(host, api, channels, trusted):
-    opened = [terminals.open_terminal(channels, trusted, "shell.default") for _ in range(8)]
+    opened = [
+        terminals.open_terminal(channels, trusted, "shell.default") for _ in range(8)
+    ]
     with pytest.raises(Refusal) as refused:
         channels.open_terminal("alice", hosts.TENANT, trusted.id)
     assert refused.value.code == TERMINAL_LIMIT
@@ -28,8 +29,12 @@ def test_ninth_terminal_refused_and_close_kills_all_in_6s(host, api, channels, t
 
 
 # spec: RM-WORKSPACE-PROCESSES-R001.4
-def test_a_process_that_ignores_the_hang_up_is_killed_after_the_grace(channels, trusted, tmp_path):
-    stubborn = terminals.script(tmp_path, "stubborn.sh", "trap '' HUP\nwhile :; do sleep 1; done")
+def test_a_process_that_ignores_the_hang_up_is_killed_after_the_grace(
+    channels, trusted, tmp_path
+):
+    stubborn = terminals.script(
+        tmp_path, "stubborn.sh", "trap '' HUP\nwhile :; do sleep 1; done"
+    )
     channels.terminals.shells.entries["shell.stubborn"] = stubborn
     _, terminal, _ = terminals.open_terminal(channels, trusted, "shell.stubborn")
     time.sleep(0.3)
@@ -42,7 +47,9 @@ def test_a_process_that_ignores_the_hang_up_is_killed_after_the_grace(channels, 
 
 # spec: RM-WORKSPACE-PROCESSES-R001.4
 def test_each_final_terminal_records_a_code_or_a_signal_once(channels, trusted):
-    session, code_terminal, wire = terminals.open_terminal(channels, trusted, "shell.exit3")
+    session, code_terminal, wire = terminals.open_terminal(
+        channels, trusted, "shell.exit3"
+    )
     assert wire.wait_exit() == (0, 3)
     assert (code_terminal.exit.code, code_terminal.exit.signal) == (3, None)
     assert code_terminal.state is TerminalState.EXITED
@@ -66,7 +73,9 @@ def test_a_caller_kill_ends_the_terminal_and_a_second_kill_refuses(channels, tru
 
 
 # spec: RM-WORKSPACE-PROCESSES-R001.4
-def test_a_terminal_detached_past_the_ttl_is_killed_by_the_tick(host, tmp_path, trusted):
+def test_a_terminal_detached_past_the_ttl_is_killed_by_the_tick(
+    host, tmp_path, trusted
+):
     services, _ = host
     clock = [5000.0]
     channels = terminals.make_host(services, tmp_path)
@@ -89,7 +98,9 @@ def test_a_terminal_detached_past_the_ttl_is_killed_by_the_tick(host, tmp_path, 
 
 
 # spec: RM-WORKSPACE-PROCESSES-R001.4
-def test_input_after_the_terminal_ended_is_refused_and_the_process_group_is_gone(channels, trusted):
+def test_input_after_the_terminal_ended_is_refused_and_the_process_group_is_gone(
+    channels, trusted
+):
     session, terminal, wire = terminals.open_terminal(channels, trusted, "shell.exit3")
     assert wire.wait_exit() == (0, 3)
     with pytest.raises(Exception) as refused:

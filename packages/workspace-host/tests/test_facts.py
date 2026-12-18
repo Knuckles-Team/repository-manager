@@ -70,7 +70,12 @@ def the_pack_extends_core_and_redeclares_nothing():
     assert sorted(declared) == sorted(
         ["WorkspaceHost", "hostsWorkspace", *machine_terms]
     )
-    assert len(re.findall(r"rdfs:subClassOf core:(?:State|TerminalState|Transition|TransitionEvent|TransitionGuard)", text)) == len(machine_terms)
+    assert len(
+        re.findall(
+            r"rdfs:subClassOf core:(?:State|TerminalState|Transition|TransitionEvent|TransitionGuard)",
+            text,
+        )
+    ) == len(machine_terms)
     assert re.search(
         r":WorkspaceHost a owl:Class ;\s+rdfs:subClassOf core:Server", text
     )
@@ -116,9 +121,12 @@ def the_pack_holds_each_state_and_event_of_each_machine_and_no_other():
     from support import ontology
 
     tables = {
-        "WorkspaceMachine": {(s.value, e.value, t.value) for (s, e), t in WORKSPACE_EDGES.items()},
+        "WorkspaceMachine": {
+            (s.value, e.value, t.value) for (s, e), t in WORKSPACE_EDGES.items()
+        },
         "TrustMachine": {
-            (s.value, e.value, t.value) for (s, e), t in trust_module.TRUST_EDGES.items()
+            (s.value, e.value, t.value)
+            for (s, e), t in trust_module.TRUST_EDGES.items()
         },
         "TerminalMachine": {
             (s.value, e.value, t.value) for (s, e), t in machines.EDGES.items()

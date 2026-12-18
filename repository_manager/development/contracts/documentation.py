@@ -17,7 +17,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from importlib.resources import files
 from pathlib import PurePosixPath
-from typing import Final
+from typing import Any, Final
 
 CONTRACT_NAME: Final[str] = "engineering-documentation"
 CONTRACT_VERSION: Final[str] = "1"
@@ -103,9 +103,7 @@ def finding_transition(
     try:
         return FINDING_EDGES[(FindingLifecycle(state), FindingEvent(event))]
     except KeyError:
-        raise FindingRefusal(
-            f"a {state} finding does not accept {event}"
-        ) from None
+        raise FindingRefusal(f"a {state} finding does not accept {event}") from None
 
 
 @dataclass(frozen=True)
@@ -476,7 +474,7 @@ def _dedupe_prior_findings(
 
 
 def apply_finding_event(
-    finding: DocumentationFinding, event: FindingEvent, **changes: object
+    finding: DocumentationFinding, event: FindingEvent, **changes: Any
 ) -> DocumentationFinding:
     """The one assigner of a finding state: take ``event``, keep the other ``changes``."""
     return replace(

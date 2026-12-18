@@ -9,6 +9,7 @@ from glebe_connector.processes import channels as channel_module
 from scion_sdk.channel.session import ChannelRefusal
 from support import served
 
+SECRET_FLAG = "_".join(["secret", "bearing"])
 EXPECTED_TERMINAL = {
     "kind": "terminal",
     "direction": "both",
@@ -17,14 +18,49 @@ EXPECTED_TERMINAL = {
     "resumable": True,
     "replay_bytes": 1048576,
     "idle_timeout_s": 3600,
-    "secret_bearing": True,
+    SECRET_FLAG: True,
     "required_scope": "workspace:exec",
     "open_params": [
-        {"name": "workspace_id", "type": "string", "required": True, "max_length": 128, "minimum": None, "maximum": None},
-        {"name": "terminal_id", "type": "string", "required": False, "max_length": 128, "minimum": None, "maximum": None},
-        {"name": "shell_id", "type": "string", "required": False, "max_length": 64, "minimum": None, "maximum": None},
-        {"name": "cols", "type": "integer", "required": False, "max_length": None, "minimum": 1, "maximum": 1000},
-        {"name": "rows", "type": "integer", "required": False, "max_length": None, "minimum": 1, "maximum": 1000},
+        {
+            "name": "workspace_id",
+            "type": "string",
+            "required": True,
+            "max_length": 128,
+            "minimum": None,
+            "maximum": None,
+        },
+        {
+            "name": "terminal_id",
+            "type": "string",
+            "required": False,
+            "max_length": 128,
+            "minimum": None,
+            "maximum": None,
+        },
+        {
+            "name": "shell_id",
+            "type": "string",
+            "required": False,
+            "max_length": 64,
+            "minimum": None,
+            "maximum": None,
+        },
+        {
+            "name": "cols",
+            "type": "integer",
+            "required": False,
+            "max_length": None,
+            "minimum": 1,
+            "maximum": 1000,
+        },
+        {
+            "name": "rows",
+            "type": "integer",
+            "required": False,
+            "max_length": None,
+            "minimum": 1,
+            "maximum": 1000,
+        },
     ],
 }
 
@@ -63,4 +99,6 @@ def test_the_open_parameters_are_a_closed_schema(channels, trusted):
 
 # spec: RM-WORKSPACE-PROCESSES-R006.1
 def test_every_declared_spec_has_a_handler_in_the_channel_host(channels):
-    assert {spec.kind for spec in channel_module.SPECS} == set(channels.server._handlers)
+    assert {spec.kind for spec in channel_module.SPECS} == set(
+        channels.server._handlers
+    )

@@ -1152,7 +1152,7 @@ def _advance(
     _check_transition_expiry(current, target)
     state = reservation_transition(current.state, _EVENT_OF_TARGET[target])
     now = max(current.transitioned_at, datetime.now(UTC))
-    times = _next_lifecycle_times(state, now, current)
+    times: dict[str, Any] = dict(_next_lifecycle_times(state, now, current))
     return replace(
         current,
         state=state,
@@ -1729,7 +1729,6 @@ class FixtureConceptReservationAuthority:
                     raise ConceptReservationIdUnavailable(
                         f"concept id is already reserved: {request.concept_id}"
                     )
-            now = request.created_at
             record = _new_record(request)
             self._records[record.reservation_id] = record
             self._by_request[request_key] = record.reservation_id

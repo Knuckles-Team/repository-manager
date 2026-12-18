@@ -91,7 +91,9 @@ def emit(
     return event
 
 
-def read(services: Services, tenant: str, after_seq: int = 0, limit: int = 100) -> list[AuditEvent]:
+def read(
+    services: Services, tenant: str, after_seq: int = 0, limit: int = 100
+) -> list[AuditEvent]:
     """The events of ``tenant`` after ``after_seq``, oldest first, at most ``limit``."""
     try:
         with open(_path(services, tenant), encoding="utf-8") as handle:

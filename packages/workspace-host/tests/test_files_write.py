@@ -123,7 +123,9 @@ def a_crash_leaves_no_partial_file(host, api, workspace, root, monkeypatch):
 
 
 # spec: RM-GOVERNANCE-R041.2
-def test_every_file_write_checks_the_lease_first_and_a_lapsed_lease_refuses(host, api, workspace, root):
+def test_every_file_write_checks_the_lease_first_and_a_lapsed_lease_refuses(
+    host, api, workspace, root
+):
     from glebe_connector.errors import WORKSPACE_STATE_ILLEGAL, Refusal
 
     _, manager = host

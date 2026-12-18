@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import pytest
 from glebe_connector import lifecycle, trust
-from glebe_connector.errors import WORKSPACE_STATE_ILLEGAL, WORKSPACE_TRUST_STATE_ILLEGAL, Refusal
-from support import ontology
+from glebe_connector.errors import (
+    WORKSPACE_STATE_ILLEGAL,
+    WORKSPACE_TRUST_STATE_ILLEGAL,
+    Refusal,
+)
 from glebe_connector.models import Event, State, Trust, TrustEvent
+from support import ontology
 
 
 # spec: RM-WORKSPACE-HOST-R001.1
@@ -23,7 +27,12 @@ def test_workspace_edge(source, event, target):
 @pytest.mark.parametrize(
     ("source", "event"),
     [(s, e) for s in State for e in Event if (s, e) not in lifecycle.EDGES],
-    ids=[f"{s.name}-{e.name}" for s in State for e in Event if (s, e) not in lifecycle.EDGES],
+    ids=[
+        f"{s.name}-{e.name}"
+        for s in State
+        for e in Event
+        if (s, e) not in lifecycle.EDGES
+    ],
 )
 def test_workspace_refusal_of_every_other_pair(source, event):
     with pytest.raises(Refusal) as refused:
@@ -71,11 +80,15 @@ def test_each_machine_starts_in_its_declared_initial_state():
 def test_the_ontology_declares_the_workspace_machine_of_the_code():
     states, edges = ontology.declared("WorkspaceMachine")
     assert states == {s.value for s in State}
-    assert edges == {(s.value, e.value, t.value) for (s, e), t in lifecycle.EDGES.items()}
+    assert edges == {
+        (s.value, e.value, t.value) for (s, e), t in lifecycle.EDGES.items()
+    }
 
 
 # spec: RM-WORKSPACE-HOST-R005.1
 def test_the_ontology_declares_the_trust_machine_of_the_code():
     states, edges = ontology.declared("TrustMachine")
     assert states == {s.value for s in Trust}
-    assert edges == {(s.value, e.value, t.value) for (s, e), t in trust.TRUST_EDGES.items()}
+    assert edges == {
+        (s.value, e.value, t.value) for (s, e), t in trust.TRUST_EDGES.items()
+    }

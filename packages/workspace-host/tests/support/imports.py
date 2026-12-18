@@ -44,7 +44,9 @@ def importers(package_dir: Path, module: str) -> set[str]:
         for node in ast.walk(ast.parse(path.read_text())):
             names: list[str] = []
             if isinstance(node, ast.ImportFrom):
-                names = [f"{node.module}.{a.name}" for a in node.names] + [node.module or ""]
+                names = [f"{node.module}.{a.name}" for a in node.names] + [
+                    node.module or ""
+                ]
             elif isinstance(node, ast.Import):
                 names = [a.name for a in node.names]
             if any(name == module or name.startswith(module + ".") for name in names):

@@ -7,7 +7,12 @@ import struct
 import time
 
 import pytest
-from glebe_connector.errors import CHANNEL_LIMIT, CHANNEL_RESUME_EXPIRED, WORKSPACE_FORBIDDEN, Refusal
+from glebe_connector.errors import (
+    CHANNEL_LIMIT,
+    CHANNEL_RESUME_EXPIRED,
+    WORKSPACE_FORBIDDEN,
+    Refusal,
+)
 from glebe_connector.processes.machines import TerminalState
 from glebe_connector.processes.scrollback import Scrollback
 from support import hosts, terminals
@@ -21,7 +26,9 @@ def test_reattach_replays_tail_without_gap_or_repeat(channels, trusted):
     assert wire.wait_for(b"first\n")
     channels.connection_lost(session)
     assert terminal.state is TerminalState.DETACHED
-    os.write(terminal.process.master_fd, b"while-away\n")  # output with no client attached
+    os.write(
+        terminal.process.master_fd, b"while-away\n"
+    )  # output with no client attached
     for _ in range(300):
         if terminal.scrollback.total >= len(b"first\nwhile-away\n"):
             break
@@ -30,7 +37,9 @@ def test_reattach_replays_tail_without_gap_or_repeat(channels, trusted):
     assert terminal.state is TerminalState.RUNNING
     assert wire2.wait_for(b"while-away\n")
     payloads = wire2.payloads()
-    assert payloads[0][0] == REPLAY_BEGIN and struct.unpack(">Q", payloads[0][1:])[0] == 0
+    assert (
+        payloads[0][0] == REPLAY_BEGIN and struct.unpack(">Q", payloads[0][1:])[0] == 0
+    )
     assert REPLAY_END in [p[0] for p in payloads]
     terminals.send(second, 1, DATA, b"live\n")
     assert wire2.wait_for(b"live\n")
@@ -41,17 +50,23 @@ def test_reattach_replays_tail_without_gap_or_repeat(channels, trusted):
 def test_a_second_attach_while_running_is_refused(channels, trusted):
     _, terminal, _ = terminals.open_terminal(channels, trusted)
     with pytest.raises(Refusal) as refused:
-        channels.open_terminal("alice", hosts.TENANT, trusted.id, terminal_id=terminal.terminal_id)
+        channels.open_terminal(
+            "alice", hosts.TENANT, trusted.id, terminal_id=terminal.terminal_id
+        )
     assert refused.value.code == CHANNEL_LIMIT
     assert terminal.state is TerminalState.RUNNING
 
 
 # spec: RM-WORKSPACE-PROCESSES-R001.3
-def test_another_principal_cannot_attach_and_an_unknown_terminal_is_expired(channels, trusted):
+def test_another_principal_cannot_attach_and_an_unknown_terminal_is_expired(
+    channels, trusted
+):
     session, terminal, _ = terminals.open_terminal(channels, trusted)
     channels.connection_lost(session)
     with pytest.raises(Refusal) as other:
-        channels.open_terminal("mallory", hosts.TENANT, trusted.id, terminal_id=terminal.terminal_id)
+        channels.open_terminal(
+            "mallory", hosts.TENANT, trusted.id, terminal_id=terminal.terminal_id
+        )
     assert other.value.code == WORKSPACE_FORBIDDEN
     with pytest.raises(Refusal) as unknown:
         channels.open_terminal("alice", hosts.TENANT, trusted.id, terminal_id="nope")
@@ -74,8 +89,12 @@ def test_the_ring_keeps_the_last_bytes_and_names_the_dropped_count():
 
 
 # spec: RM-WORKSPACE-PROCESSES-R001.3
-def test_a_terminal_that_exited_replays_its_output_and_exit_frame_within_the_retention(channels, trusted):
-    session, terminal = channels.open_terminal("alice", hosts.TENANT, trusted.id, shell_id="shell.exit3")
+def test_a_terminal_that_exited_replays_its_output_and_exit_frame_within_the_retention(
+    channels, trusted
+):
+    session, terminal = channels.open_terminal(
+        "alice", hosts.TENANT, trusted.id, shell_id="shell.exit3"
+    )
     wire = Wire(session)
     assert wire.wait_exit() == (0, 3)
     channels.connection_lost(session)
@@ -91,12 +110,16 @@ def test_a_terminal_retained_past_the_limit_is_expired(host, tmp_path, trusted):
     clock = [1000.0]
     channels = terminals.make_host(services, tmp_path, clock=lambda: clock[0])
     channels.terminals._clock = lambda: clock[0]
-    session, terminal = channels.open_terminal("alice", hosts.TENANT, trusted.id, shell_id="shell.exit3")
+    session, terminal = channels.open_terminal(
+        "alice", hosts.TENANT, trusted.id, shell_id="shell.exit3"
+    )
     assert Wire(session).wait_exit() == (0, 3)
     channels.connection_lost(session)
     clock[0] += services.settings.terminal_retain_s + 1
     with pytest.raises(Refusal) as refused:
-        channels.open_terminal("alice", hosts.TENANT, trusted.id, terminal_id=terminal.terminal_id)
+        channels.open_terminal(
+            "alice", hosts.TENANT, trusted.id, terminal_id=terminal.terminal_id
+        )
     assert refused.value.code == CHANNEL_RESUME_EXPIRED
     channels.tick()
     assert channels.terminals.get(terminal.terminal_id) is None

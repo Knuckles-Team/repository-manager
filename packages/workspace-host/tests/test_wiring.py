@@ -26,15 +26,22 @@ def test_terminal_kind_registered_and_listed_in_handshake(channels, trusted):
 
 # spec: RM-WORKSPACE-PROCESSES-R001.7
 def test_no_code_path_reaches_the_terminal_manager_except_the_channel_registration():
-    assert imports.importers(PACKAGE, "glebe_connector.processes.terminal") <= {"channels.py", "terminal.py"}
-    assert imports.importers(PACKAGE, "glebe_connector.processes.channels") <= {"__init__.py"}
+    assert imports.importers(PACKAGE, "glebe_connector.processes.terminal") <= {
+        "channels.py",
+        "terminal.py",
+    }
+    assert imports.importers(PACKAGE, "glebe_connector.processes.channels") <= {
+        "__init__.py"
+    }
 
 
 # spec: RM-WORKSPACE-PROCESSES-R001.7
-def test_the_host_registers_the_workspace_stop_hook_that_ends_terminals(host, tmp_path, trusted, api):
+def test_the_host_registers_the_workspace_stop_hook_that_ends_terminals(
+    host, tmp_path, trusted, api
+):
     services, _ = host
     channel_host = ChannelHost(services, shells=terminals.catalog(tmp_path))
     assert channel_host.terminals.on_workspace_stopped in lifecycle._stop_hooks
     _, terminal = channel_host.open_terminal("alice", hosts.TENANT, trusted.id)
     api.close(trusted.id)
-    assert not terminal.process.alive()
+    assert terminal.process is not None and not terminal.process.alive()

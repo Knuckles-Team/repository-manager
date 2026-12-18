@@ -15,7 +15,9 @@ PACKAGE = Path(glebe_connector.__file__).parent
 
 
 # spec: RM-WORKSPACE-PROCESSES-R006.3
-def test_every_start_checks_trust_first_and_only_spawn_forks(host, api, workspace, tmp_path):
+def test_every_start_checks_trust_first_and_only_spawn_forks(
+    host, api, workspace, tmp_path
+):
     services, _ = host
     channels = terminals.make_host(services, tmp_path)
     with pytest.raises(Refusal) as refused:
@@ -37,12 +39,16 @@ def test_every_start_checks_trust_first_and_only_spawn_forks(host, api, workspac
 def test_the_launcher_imports_no_process_api():
     banned = {"subprocess", "pty", "multiprocessing"}
     for module in ("launcher.py", "terminal.py", "channels.py"):
-        names = imports.import_names(ast.parse((PACKAGE / "processes" / module).read_text()))
+        names = imports.import_names(
+            ast.parse((PACKAGE / "processes" / module).read_text())
+        )
         assert scans.banned_import(names, banned) is None, module
 
 
 # spec: RM-WORKSPACE-PROCESSES-R006.3
-def test_a_terminal_leaves_an_audit_event_at_start_and_at_exit_without_content(channels, trusted, host):
+def test_a_terminal_leaves_an_audit_event_at_start_and_at_exit_without_content(
+    channels, trusted, host
+):
     services, _ = host
     _, _, wire = terminals.open_terminal(channels, trusted, "shell.exit3")
     assert wire.wait_exit() == (0, 3)
@@ -57,9 +63,19 @@ def test_a_terminal_leaves_an_audit_event_at_start_and_at_exit_without_content(c
         ("terminal.open", "ok", None),
         ("terminal.close", "failed", 3),
     ]
-    assert {e.principal for e in events} == {"alice"} and {e.workspace_id for e in events} == {trusted.id}
+    assert {e.principal for e in events} == {"alice"} and {
+        e.workspace_id for e in events
+    } == {trusted.id}
     assert set(audit.AuditEvent.model_fields) == {
-        "id", "seq", "ts", "kind", "workspace_id", "tenant", "principal", "outcome", "exit_code",
+        "id",
+        "seq",
+        "ts",
+        "kind",
+        "workspace_id",
+        "tenant",
+        "principal",
+        "outcome",
+        "exit_code",
     }
     log = services.settings.state_dir / "audit" / f"{hosts.TENANT}.jsonl"
     assert oct(log.stat().st_mode & 0o777) == "0o600"

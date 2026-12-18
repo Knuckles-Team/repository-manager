@@ -137,7 +137,6 @@ def test_the_fence_token_is_logged_only_as_eight_hex_characters() -> None:
 
 @pytest.mark.spec("RM-GOVERNANCE-R040")
 def test_checkout_edit_commit_and_release_end_to_end(tmp_path: Path) -> None:
-    from repository_manager.workspace_vcs import WorkspaceVcs
 
     service = fx.make_service(tmp_path, fx.make_repository(tmp_path))
     lease = service.allocate(_request(branch="feat/e2e", idempotency_key="e2e"))
@@ -188,7 +187,9 @@ def test_no_write_is_admitted_in_any_state_but_active(tmp_path: Path) -> None:
     checkout, fence = lease["checkout_id"], lease["fence_token"]
     record = service.registry.require(checkout)
     assert record.state is LaneLifecycleState.ACTIVE
-    assert service.require_live(checkout, fence, "acme").state is LaneLifecycleState.ACTIVE
+    assert (
+        service.require_live(checkout, fence, "acme").state is LaneLifecycleState.ACTIVE
+    )
     with pytest.raises(WorkspaceRefusal) as wrong:
         service.require_live(checkout, "fence:wrong", "acme")
     assert wrong.value.code == "WORKSPACE_FORBIDDEN"
@@ -216,7 +217,10 @@ def test_a_lapsed_lease_refuses_before_the_sweep_runs(tmp_path: Path) -> None:
     for write in _writes(vcs, checkout, fence):
         assert _code(write) == "WORKSPACE_STATE_ILLEGAL"
     assert service.registry.require(checkout).state is LaneLifecycleState.EXPIRED
-    assert _code(lambda: service.heartbeat(checkout, fence, "acme")) == "WORKSPACE_STATE_ILLEGAL"
+    assert (
+        _code(lambda: service.heartbeat(checkout, fence, "acme"))
+        == "WORKSPACE_STATE_ILLEGAL"
+    )
 
 
 def test_an_expired_dirty_checkout_keeps_its_files(tmp_path: Path) -> None:
@@ -230,6 +234,6 @@ def test_an_expired_dirty_checkout_keeps_its_files(tmp_path: Path) -> None:
     assert service.expire_due() == (lease["checkout_id"],)
     assert service.expire_due() == ()
     assert (Path(lease["path"]) / "a.txt").read_text() == "unsaved work\n"
-    assert _code(lambda: service.release(lease["checkout_id"], lease["fence_token"], "acme")) == (
-        "WORKSPACE_STATE_ILLEGAL"
-    )
+    assert _code(
+        lambda: service.release(lease["checkout_id"], lease["fence_token"], "acme")
+    ) == ("WORKSPACE_STATE_ILLEGAL")

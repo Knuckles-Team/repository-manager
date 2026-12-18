@@ -227,9 +227,7 @@ class WorkspaceCheckouts:
 
     def _settle(self, record: LaneRecord) -> LaneRecord:
         """Fire ``Expire`` when the deadline of a live lane has passed, and return the lane as stored."""
-        lapsed = (
-            record.state in _LIVE and self._clock() >= record.expires_at
-        )
+        lapsed = record.state in _LIVE and self._clock() >= record.expires_at
         if not lapsed:
             return record
         return self.registry.expire(
@@ -325,7 +323,11 @@ def _nothing_to_lose(row: dict[str, Any]) -> bool:
 
 #: The live lane states: a lease in one of them keeps its branch and its files.
 _LIVE = frozenset(
-    {LaneLifecycleState.ALLOCATING, LaneLifecycleState.ACTIVE, LaneLifecycleState.SUBMITTED}
+    {
+        LaneLifecycleState.ALLOCATING,
+        LaneLifecycleState.ACTIVE,
+        LaneLifecycleState.SUBMITTED,
+    }
 )
 
 

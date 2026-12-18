@@ -6,12 +6,13 @@ synchronous; the SDK runs them in a worker thread.
 
 from __future__ import annotations
 
+import builtins
 import hashlib
 from collections.abc import Callable
 
 from pydantic import BaseModel, ConfigDict
 
-from glebe_connector import environment, facts, files, lifecycle
+from glebe_connector import environment, facts, files, lifecycle, trust
 from glebe_connector.auth import acting_user, service_reader
 from glebe_connector.errors import (
     WORKSPACE_STATE_ILLEGAL,
@@ -38,7 +39,6 @@ from glebe_connector.models import (
     decode_content,
 )
 from glebe_connector.services import Services
-from glebe_connector import trust
 from glebe_connector.trust import apply_trust_event
 
 CHANNEL_KINDS = ("watch", "collab", "presence")
@@ -101,11 +101,13 @@ class WorkspaceApi:
             if w.principal == actor
         ]
 
-    def facts(self) -> list[WorkspaceFact]:
+    def facts(self) -> builtins.list[WorkspaceFact]:
         """Report the facts of every workspace of the caller's tenant (service principals)."""
         service_reader(self._services.settings)
         return [
-            WorkspaceFact.model_validate(facts.workspace_fact(trust.served(self._services, w)))
+            WorkspaceFact.model_validate(
+                facts.workspace_fact(trust.served(self._services, w))
+            )
             for w in self._services.workspaces.list(self._services.settings.tenant)
         ]
 

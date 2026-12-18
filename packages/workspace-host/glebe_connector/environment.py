@@ -129,7 +129,11 @@ def resolve(services: Services, workspace: StoredWorkspace) -> ResolvedEnvironme
         else:
             resolved = _resolve_manifests(Path(stored.root))
     except Refusal:
-        _store(services, stored, Environment(source="container", status=EnvironmentStatus.UNRESOLVED))
+        _store(
+            services,
+            stored,
+            Environment(source="container", status=EnvironmentStatus.UNRESOLVED),
+        )
         raise
     _store(services, stored, resolved.environment)
     return resolved

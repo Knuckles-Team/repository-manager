@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import pytest
-
 from scion_sdk.privacy_reference import persistence_reference
 
 from repository_manager.governance.concept_reservation import (
@@ -15,10 +14,9 @@ from repository_manager.governance.concept_reservation import (
     ConceptReservationFenceConflict,
     ConceptReservationState,
     ConceptReservationUnauthorized,
-    ConceptReservationVisibility,
     FixtureConceptReservationAuthority,
-    reservation_transition,
     reservation_request,
+    reservation_transition,
 )
 
 pytestmark = pytest.mark.spec("RM-GOVERNANCE-R041.3")
@@ -159,19 +157,27 @@ def test_refusal_of_a_stale_fence_another_owner_and_a_pair_without_an_edge():
         _move(authority, record, S.MATERIALIZED, owner="owner-b")
     with pytest.raises(ConceptReservationConflict):
         _move(authority, record, S.LANDED)
-    assert authority.get(record.reservation_id, tenant_ref=record.tenant_ref).fence == record.fence
+    assert (
+        authority.get(record.reservation_id, tenant_ref=record.tenant_ref).fence
+        == record.fence
+    )
 
 
 def test_refusal_of_another_tenant_reading_the_claim():
     authority = FixtureConceptReservationAuthority()
     record = _claim(authority)
     with pytest.raises(ConceptReservationUnauthorized):
-        authority.get(record.reservation_id, tenant_ref=persistence_reference("concept_tenant", "tenant-b"))
+        authority.get(
+            record.reservation_id,
+            tenant_ref=persistence_reference("concept_tenant", "tenant-b"),
+        )
 
 
 def test_a_landed_id_is_never_reissued_and_only_leaves_by_tombstone():
     authority = FixtureConceptReservationAuthority()
-    record = _move(authority, _move(authority, _claim(authority), S.MATERIALIZED), S.LANDED)
+    record = _move(
+        authority, _move(authority, _claim(authority), S.MATERIALIZED), S.LANDED
+    )
     # a demoting event on an id that reached the repository is kept as a tombstone
     assert _move(authority, record, S.RELEASED).state is S.TOMBSTONED
     record = authority.get(record.reservation_id, tenant_ref=record.tenant_ref)
@@ -183,7 +189,10 @@ def test_a_landed_id_is_never_reissued_and_only_leaves_by_tombstone():
 def test_the_clock_alone_never_expires_a_claim_and_expire_needs_the_deadline():
     authority = FixtureConceptReservationAuthority()
     record = _claim(authority)
-    assert authority.get(record.reservation_id, tenant_ref=record.tenant_ref).state is S.RESERVED
+    assert (
+        authority.get(record.reservation_id, tenant_ref=record.tenant_ref).state
+        is S.RESERVED
+    )
     with pytest.raises(ConceptReservationConflict):
         _move(authority, record, S.EXPIRED)
 
@@ -191,5 +200,3 @@ def test_the_clock_alone_never_expires_a_claim_and_expire_needs_the_deadline():
 def test_the_tables_agree_with_the_spec_edge_count():
     assert len(RESERVATION_EDGES) == 11
     assert len(S) * len(V) - len(RESERVATION_EDGES) == 19
-    assert ConceptReservationVisibility
-    assert timedelta(0) == timedelta()

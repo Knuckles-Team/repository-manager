@@ -100,5 +100,5 @@ One transition function, `git_write_transition(state, event)` in `repository_man
 
 Initial: Drafted.
 Terminal: Written, Refused, Failed.
-Refusal: `GIT_WRITE_STATE_ILLEGAL` for a pair that has no edge, `GIT_WRITE_NOT_APPROVED` for a Write before Approved or an approver equal to the author, `GIT_WRITE_DIGEST_MISMATCH` when the digest to write differs from the approved digest, `WORKSPACE_STATE_ILLEGAL` and `WORKSPACE_FORBIDDEN` from the lease guard. A refusal leaves the record and the checkout unchanged.
+Refusal: `GIT_WRITE_STATE_ILLEGAL` for a pair that has no edge, `GIT_WRITE_NOT_APPROVED` for a Write before Approved or an approver equal to the author when the proof names no principal, `GIT_WRITE_SELF_APPROVAL` when the verified proof names the author as approver, `GIT_WRITE_DIGEST_MISMATCH` when the digest to write differs from the approved digest, `WORKSPACE_STATE_ILLEGAL` and `WORKSPACE_FORBIDDEN` from the lease guard. A refusal leaves the record and the checkout unchanged.
 Illegal pairs: every pair of the six states and the six events that is not in the table above.

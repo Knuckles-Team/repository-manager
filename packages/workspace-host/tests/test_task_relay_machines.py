@@ -113,8 +113,11 @@ def test_the_task_table_equals_the_specification():
         for (source, event), target in task_machine.EDGES.items()
     }
     assert task_machine.INITIAL is TaskState.QUEUED
-    assert {s.value for s in task_machine.TERMINALS} == {"Succeeded", "Failed", "Cancelled"}
-
+    assert {s.value for s in task_machine.TERMINALS} == {
+        "Succeeded",
+        "Failed",
+        "Cancelled",
+    }
 
 
 # spec: RM-WORKSPACE-PROCESSES-R001.1

@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-SPEC = Path(__file__).resolve().parents[4] / "specs" / "workspace-processes" / "data-model.md"
+SPEC = (
+    Path(__file__).resolve().parents[4]
+    / "specs"
+    / "workspace-processes"
+    / "data-model.md"
+)
 
 
 def table(machine: str) -> set[tuple[str, str, str]]:

@@ -24,7 +24,9 @@ def test_a_terminal_session_runs_from_open_to_kill_on_close(api, channels, trust
     assert wire2.wait_for(b"echoed\n")
     terminals.send(second, 1, DATA, b"again\n")
     assert wire2.wait_for(b"again\n")
-    others = [terminals.open_terminal(channels, trusted, "shell.default") for _ in range(7)]
+    others = [
+        terminals.open_terminal(channels, trusted, "shell.default") for _ in range(7)
+    ]
     with pytest.raises(Refusal) as limit:
         channels.open_terminal("alice", hosts.TENANT, trusted.id)
     assert limit.value.code == TERMINAL_LIMIT

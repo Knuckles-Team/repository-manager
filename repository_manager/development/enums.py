@@ -8,7 +8,9 @@ the string value is the wire-level API.
 from enum import StrEnum
 
 #: The lane lifecycle is declared once, in ``lane_record``; this module only re-exports it.
-from ..lane_record import LaneLifecycleState as LaneState
+from ..lane_record import LaneLifecycleState
+
+LaneState = LaneLifecycleState
 
 
 class OperationKind(StrEnum):

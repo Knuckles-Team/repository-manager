@@ -12,7 +12,6 @@ from repository_manager.workspace_checkout import (
     WorkspaceCheckouts,
 )
 from repository_manager.workspace_refusal import WorkspaceRefusal
-from repository_manager.workspace_vcs import WorkspaceVcs
 from tests import workspace_fixtures as fx
 
 pytestmark = pytest.mark.spec("RM-GOVERNANCE-R040.2")
@@ -94,7 +93,9 @@ def test_stage_hunk_commit_reviewed_paths_and_queue_push(
     (Path(lease["path"]) / "b.txt").write_text("b2\n")
     vcs.stage_hunks(*who, paths=["b.txt"])
     head = fx.git("rev-parse HEAD", lease["path"])
-    assert _code(lambda: fx.commit(vcs, who, ["a.txt"], "edit a")) == "PATH_NOT_REVIEWED"
+    assert (
+        _code(lambda: fx.commit(vcs, who, ["a.txt"], "edit a")) == "PATH_NOT_REVIEWED"
+    )
     assert fx.git("rev-parse HEAD", lease["path"]) == head
 
     done = fx.commit(vcs, who, ["a.txt", "b.txt"], "edit a and b")
@@ -158,24 +159,65 @@ def test_commit_and_push_need_an_approval_bound_to_the_reviewed_digest(
     head = fx.git("rev-parse HEAD", lease["path"])
 
     # no approval, a proof for another tool, and a digest that is not the staged one all refuse
-    assert _code(lambda: vcs.commit(*who, ["a.txt"], "m", None, "", digest)) == "GIT_WRITE_NOT_APPROVED"
-    assert _code(lambda: vcs.commit(*who, ["a.txt"], "m", None, fx.approval("rm_workspace_vcs_push"), digest)) == "GIT_WRITE_NOT_APPROVED"
-    assert _code(lambda: vcs.commit(*who, ["a.txt"], "m", None, fx.approval("rm_workspace_vcs_commit"), "")) == "GIT_WRITE_DIGEST_MISMATCH"
-    assert _code(lambda: vcs.commit(*who, ["a.txt"], "m", None, fx.approval("rm_workspace_vcs_commit"), "0" * 64)) == "GIT_WRITE_DIGEST_MISMATCH"
+    assert (
+        _code(lambda: vcs.commit(*who, ["a.txt"], "m", None, "", digest))
+        == "GIT_WRITE_NOT_APPROVED"
+    )
+    assert (
+        _code(
+            lambda: vcs.commit(
+                *who, ["a.txt"], "m", None, fx.approval("rm_workspace_vcs_push"), digest
+            )
+        )
+        == "GIT_WRITE_NOT_APPROVED"
+    )
+    assert (
+        _code(
+            lambda: vcs.commit(
+                *who, ["a.txt"], "m", None, fx.approval("rm_workspace_vcs_commit"), ""
+            )
+        )
+        == "GIT_WRITE_DIGEST_MISMATCH"
+    )
+    assert (
+        _code(
+            lambda: vcs.commit(
+                *who,
+                ["a.txt"],
+                "m",
+                None,
+                fx.approval("rm_workspace_vcs_commit"),
+                "0" * 64,
+            )
+        )
+        == "GIT_WRITE_DIGEST_MISMATCH"
+    )
     assert fx.git("rev-parse HEAD", lease["path"]) == head
 
     proof = fx.approval("rm_workspace_vcs_commit")
     done = vcs.commit(*who, ["a.txt"], "edit", None, proof, digest)
     assert done["commit"] == fx.git("rev-parse HEAD", lease["path"])
     # the proof is spent once
-    assert _code(lambda: vcs.commit(*who, ["a.txt"], "again", None, proof, digest)) == "GIT_WRITE_NOT_APPROVED"
+    assert (
+        _code(lambda: vcs.commit(*who, ["a.txt"], "again", None, proof, digest))
+        == "GIT_WRITE_NOT_APPROVED"
+    )
 
     head_digest = vcs.status(*who)["head_digest"]
-    assert _code(lambda: vcs.push(*who, "", None, fx.approval("rm_workspace_vcs_push"), "1" * 64)) == "GIT_WRITE_DIGEST_MISMATCH"
+    assert (
+        _code(
+            lambda: vcs.push(
+                *who, "", None, fx.approval("rm_workspace_vcs_push"), "1" * 64
+            )
+        )
+        == "GIT_WRITE_DIGEST_MISMATCH"
+    )
     assert queue.offered == []
     pushed = vcs.push(*who, "", None, fx.approval("rm_workspace_vcs_push"), head_digest)
     assert pushed["queued"] is True and len(queue.offered) == 1
-    written = [r for r in vcs.ledger_for(None)._db.execute("select state from git_write")]
+    written = [
+        r for r in vcs.ledger_for(None)._db.execute("select state from git_write")
+    ]
     assert sorted(r[0] for r in written).count("written") == 2
 
 

@@ -17,7 +17,7 @@ from glebe_connector.errors import (
     Refusal,
 )
 from glebe_connector.idempotency import digest
-from glebe_connector.models import Event, State, StoredWorkspace, Trust
+from glebe_connector.models import Event, State, StoredWorkspace
 from glebe_connector.services import Services
 from glebe_connector.store import WorkspaceStore
 

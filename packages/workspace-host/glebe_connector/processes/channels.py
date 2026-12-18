@@ -15,7 +15,6 @@ from scion_sdk.channel.session import ChannelServer, ChannelSession, SessionStat
 from scion_sdk.channel.spec import ChannelSpec, OpenParam, declare_channel
 
 from glebe_connector import lifecycle
-from glebe_connector.errors import CHANNEL_RESUME_EXPIRED, Refusal
 from glebe_connector.processes import identity as who
 from glebe_connector.processes.terminal import ShellCatalog, Terminal, TerminalManager
 from glebe_connector.services import Services
@@ -103,7 +102,9 @@ class ChannelHost:
         """Open a ``terminal`` channel; the open parameters name the workspace and, to reattach, the terminal."""
         session = self.server.open(kind, principal, tenant, params)
         terminal = self.handler.bound[session.session_id]
-        self.terminals.activate(terminal)  # the replay, and output that arrived while the session was opening
+        self.terminals.activate(
+            terminal
+        )  # the replay, and output that arrived while the session was opening
         return session, terminal
 
     def open_terminal(
@@ -117,7 +118,11 @@ class ChannelHost:
         rows: int = 24,
     ) -> tuple[ChannelSession, Terminal]:
         """Open a ``terminal`` channel for a new shell, or for ``terminal_id`` when it is given."""
-        params: dict[str, Any] = {"workspace_id": workspace_id, "cols": cols, "rows": rows}
+        params: dict[str, Any] = {
+            "workspace_id": workspace_id,
+            "cols": cols,
+            "rows": rows,
+        }
         if terminal_id:
             params["terminal_id"] = terminal_id
         if shell_id:
@@ -145,7 +150,12 @@ class ChannelHost:
         )
         terminal = self.handler.bound.get(session_id)
         if terminal is not None and session.state is SessionState.OPEN:
-            self.terminals.attach(who.Identity(principal, tenant), terminal.terminal_id, session, replay=False)
+            self.terminals.attach(
+                who.Identity(principal, tenant),
+                terminal.terminal_id,
+                session,
+                replay=False,
+            )
         return session, frames
 
     def tick(self) -> dict[str, list[Any]]:

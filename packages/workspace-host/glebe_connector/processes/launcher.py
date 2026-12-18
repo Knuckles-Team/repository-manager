@@ -8,7 +8,7 @@ adds the audit event at the start and at the exit, which hold no input and no va
 from __future__ import annotations
 
 from glebe_connector import audit, spawn
-from glebe_connector.audit import AuditKind
+from glebe_connector.audit import AuditKind, Outcome
 from glebe_connector.models import StoredWorkspace
 from glebe_connector.services import Services
 
@@ -40,5 +40,5 @@ class Launcher:
         self, workspace: StoredWorkspace, spec: spawn.StartSpec, exit_code: int | None
     ) -> None:
         """Audit the exit of a process this launcher started."""
-        outcome = "ok" if exit_code == 0 else "failed"
+        outcome: Outcome = "ok" if exit_code == 0 else "failed"
         audit.emit(self.services, _CLOSE[spec.kind], workspace, outcome, exit_code)

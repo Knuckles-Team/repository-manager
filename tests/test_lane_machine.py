@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import threading
 from pathlib import Path
+from typing import cast
 
 import pytest
+from rdflib.term import Node
 
 from repository_manager import lane_record, native_lane_authority
 from repository_manager.development import enums, transitions
@@ -29,7 +31,11 @@ pytestmark = pytest.mark.spec("RM-GOVERNANCE-R041.1")
     ("source", "event", "target"),
     [
         (LaneLifecycleState.ALLOCATING, LaneEvent.ACTIVATE, LaneLifecycleState.ACTIVE),
-        (LaneLifecycleState.ALLOCATING, LaneEvent.HEARTBEAT, LaneLifecycleState.ALLOCATING),
+        (
+            LaneLifecycleState.ALLOCATING,
+            LaneEvent.HEARTBEAT,
+            LaneLifecycleState.ALLOCATING,
+        ),
         (LaneLifecycleState.ALLOCATING, LaneEvent.ABORT, LaneLifecycleState.ABORTED),
         (LaneLifecycleState.ALLOCATING, LaneEvent.EXPIRE, LaneLifecycleState.EXPIRED),
         (LaneLifecycleState.ACTIVE, LaneEvent.HEARTBEAT, LaneLifecycleState.ACTIVE),
@@ -37,15 +43,35 @@ pytestmark = pytest.mark.spec("RM-GOVERNANCE-R041.1")
         (LaneLifecycleState.ACTIVE, LaneEvent.FINISH, LaneLifecycleState.LANDED),
         (LaneLifecycleState.ACTIVE, LaneEvent.ABORT, LaneLifecycleState.ABORTED),
         (LaneLifecycleState.ACTIVE, LaneEvent.EXPIRE, LaneLifecycleState.EXPIRED),
-        (LaneLifecycleState.ACTIVE, LaneEvent.QUARANTINE, LaneLifecycleState.QUARANTINED),
-        (LaneLifecycleState.SUBMITTED, LaneEvent.HEARTBEAT, LaneLifecycleState.SUBMITTED),
+        (
+            LaneLifecycleState.ACTIVE,
+            LaneEvent.QUARANTINE,
+            LaneLifecycleState.QUARANTINED,
+        ),
+        (
+            LaneLifecycleState.SUBMITTED,
+            LaneEvent.HEARTBEAT,
+            LaneLifecycleState.SUBMITTED,
+        ),
         (LaneLifecycleState.SUBMITTED, LaneEvent.FINISH, LaneLifecycleState.LANDED),
         (LaneLifecycleState.SUBMITTED, LaneEvent.REJECT, LaneLifecycleState.REJECTED),
         (LaneLifecycleState.SUBMITTED, LaneEvent.ABORT, LaneLifecycleState.ABORTED),
         (LaneLifecycleState.SUBMITTED, LaneEvent.EXPIRE, LaneLifecycleState.EXPIRED),
-        (LaneLifecycleState.SUBMITTED, LaneEvent.QUARANTINE, LaneLifecycleState.QUARANTINED),
-        (LaneLifecycleState.EXPIRED, LaneEvent.QUARANTINE, LaneLifecycleState.QUARANTINED),
-        (LaneLifecycleState.OBSERVED_LEGACY, LaneEvent.ADOPT, LaneLifecycleState.ACTIVE),
+        (
+            LaneLifecycleState.SUBMITTED,
+            LaneEvent.QUARANTINE,
+            LaneLifecycleState.QUARANTINED,
+        ),
+        (
+            LaneLifecycleState.EXPIRED,
+            LaneEvent.QUARANTINE,
+            LaneLifecycleState.QUARANTINED,
+        ),
+        (
+            LaneLifecycleState.OBSERVED_LEGACY,
+            LaneEvent.ADOPT,
+            LaneLifecycleState.ACTIVE,
+        ),
     ],
     ids=[
         "allocating_activate",
@@ -221,7 +247,9 @@ def test_an_expired_lane_is_live_until_it_is_quarantined():
 
 def test_a_target_names_the_event_that_reaches_it_and_an_unknown_operation_refuses():
     submitted = LaneLifecycleState.SUBMITTED
-    assert lane_event(submitted, "finish", LaneLifecycleState.REJECTED) is LaneEvent.REJECT
+    assert (
+        lane_event(submitted, "finish", LaneLifecycleState.REJECTED) is LaneEvent.REJECT
+    )
     with pytest.raises(LaneTransitionError):
         lane_event(LaneLifecycleState.ACTIVE, "bogus")
     with pytest.raises(LaneTransitionError):
@@ -243,7 +271,9 @@ def test_both_registries_and_the_native_authority_share_one_table():
     assert derived == moves
     assert not hasattr(LaneRegistry, "_legal")
     assert not hasattr(FakeDurableLaneAuthority, "_legal")
-    assert not hasattr(native_lane_authority.NativeLaneAuthority, "_resolve_transition_target")
+    assert not hasattr(
+        native_lane_authority.NativeLaneAuthority, "_resolve_transition_target"
+    )
 
 
 def test_an_unmapped_hold_state_is_refused():
@@ -290,18 +320,23 @@ def test_the_ontology_declares_the_lane_machine_of_the_code():
     from rdflib import Graph, Namespace
 
     core = Namespace("https://knuckles-team.github.io/ontology/core#")
-    pack = Namespace("https://knuckles-team.github.io/ontology/connector/repository-manager#")
+    pack = Namespace(
+        "https://knuckles-team.github.io/ontology/connector/repository-manager#"
+    )
     graph = Graph().parse(
         str(resources.files("repository_manager") / "ontology" / "repository.ttl"),
         format="turtle",
     )
     machine = pack["LaneMachine"]
-    stored = {s: str(graph.value(s, core.storedForm)) for s in graph.objects(machine, core.hasState)}
+    stored = {
+        s: str(graph.value(s, core.storedForm))
+        for s in graph.objects(machine, core.hasState)
+    }
     declared = {
         (
-            stored[graph.value(edge, core.fromState)],
+            stored[cast(Node, graph.value(edge, core.fromState))],
             str(graph.value(graph.value(edge, core.firedBy), core.storedForm)),
-            stored[graph.value(edge, core.toState)],
+            stored[cast(Node, graph.value(edge, core.toState))],
         )
         for edge in graph.subjects(core.fromState, None)
         if graph.value(edge, core.fromState) in stored
@@ -311,6 +346,6 @@ def test_the_ontology_declares_the_lane_machine_of_the_code():
         (source.value, event.value, target.value)
         for (source, event), target in lane_record.LANE_EDGES.items()
     }
-    assert str(graph.value(graph.value(machine, core.initialState), core.storedForm)) == (
-        lane_record.INITIAL.value
-    )
+    assert str(
+        graph.value(graph.value(machine, core.initialState), core.storedForm)
+    ) == (lane_record.INITIAL.value)

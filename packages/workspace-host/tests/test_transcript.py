@@ -44,7 +44,11 @@ def test_no_source_writes_scrollback_bytes_to_a_file_or_a_logger():
                     assert "payload" not in ast.unparse(node), module.name
         text = module.read_text()
         if module.name == "scrollback.py":
-            assert "open(" not in text and "write_bytes" not in text and "logging" not in text
+            assert (
+                "open(" not in text
+                and "write_bytes" not in text
+                and "logging" not in text
+            )
 
 
 # spec: RM-WORKSPACE-PROCESSES-R001.6
@@ -55,5 +59,7 @@ def test_the_scrollback_replay_goes_to_the_owner_principal_only(channels, truste
     session, terminal, _ = terminals.open_terminal(channels, trusted)
     channels.connection_lost(session)
     with pytest.raises(Refusal) as refused:
-        channels.open_terminal("mallory", hosts.TENANT, trusted.id, terminal_id=terminal.terminal_id)
+        channels.open_terminal(
+            "mallory", hosts.TENANT, trusted.id, terminal_id=terminal.terminal_id
+        )
     assert refused.value.code == WORKSPACE_FORBIDDEN

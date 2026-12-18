@@ -33,7 +33,11 @@ class TaskEvent(StrEnum):
 
 
 INITIAL = TaskState.QUEUED
-TERMINALS = (TaskState.SUCCEEDED, TaskState.FAILED, TaskState.CANCELLED,)
+TERMINALS = (
+    TaskState.SUCCEEDED,
+    TaskState.FAILED,
+    TaskState.CANCELLED,
+)
 
 _S, _E = TaskState, TaskEvent
 EDGES: dict[tuple[TaskState, TaskEvent], TaskState] = {

@@ -36,12 +36,14 @@ def test_the_view_takes_its_state_from_the_engine_state_and_names_it():
 
 
 def test_a_view_built_from_a_state_records_the_engine_state_it_mirrors():
-    view = DurableJobView(state=JobState.FAILED, **FIELDS)
+    view = DurableJobView.model_validate({"state": JobState.FAILED, **FIELDS})
     assert view.engine_state == "failed"
 
 
 def test_no_function_of_jobs_assigns_a_job_state_but_the_projection():
     source = inspect.getsource(jobs)
-    assigned = re.findall(r"""update=\{\s*["']state["']|["']state["']\s*:\s*(?:state|JobState)""", source)
+    assigned = re.findall(
+        r"""update=\{\s*["']state["']|["']state["']\s*:\s*(?:state|JobState)""", source
+    )
     assert assigned == []
     assert not [n for n in dir(DurableJobView) if "transition" in n]

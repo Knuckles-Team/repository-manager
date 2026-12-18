@@ -12,8 +12,8 @@ from glebe_connector import spawn, trust
 from glebe_connector.errors import (
     REFERENCE_UNRESOLVED,
     WORKSPACE_STATE_ILLEGAL,
-    WORKSPACE_TRUST_STATE_ILLEGAL,
     WORKSPACE_TRUST_REQUIRED,
+    WORKSPACE_TRUST_STATE_ILLEGAL,
 )
 from glebe_connector.models import State, Trust, TrustEvent
 from support import hosts, scans
@@ -85,7 +85,9 @@ def trust_is_stored_once_and_the_workspace_reads_it_from_the_table(
     assert api.get(workspace.id).trust is Trust.TRUSTED
     assert [w.trust for w in api.list()] == [Trust.TRUSTED]
     with sqlite3.connect(services.workspaces.database.path) as db:
-        bodies = [json.loads(row[0]) for row in db.execute("select body from workspace")]
+        bodies = [
+            json.loads(row[0]) for row in db.execute("select body from workspace")
+        ]
     assert bodies and all("trust" not in body for body in bodies)
     api.trust_set(workspace.id, "Revoke")
     assert api.get(workspace.id).trust is Trust.UNTRUSTED

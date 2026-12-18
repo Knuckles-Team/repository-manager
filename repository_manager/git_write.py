@@ -16,8 +16,8 @@ import sqlite3
 import threading
 import uuid
 from collections.abc import Awaitable, Callable, Iterable, Mapping
-from datetime import UTC, datetime
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -117,10 +117,14 @@ def _default_redeemer() -> tuple[Redeemer, bool]:
     return approval.redeem, approval.gate_admitted()
 
 
+async def _run(redeemer: Redeemer, reference: str, call: Mapping[str, Any]) -> None:
+    await redeemer(reference, **call)
+
+
 def _redeem_blocking(redeemer: Redeemer, reference: str, **call: Any) -> None:
     """Redeem once; a refusal of the verifier is ``GIT_WRITE_NOT_APPROVED`` with its code."""
     try:
-        asyncio.run(redeemer(reference, **call))
+        asyncio.run(_run(redeemer, reference, call))
     except WorkspaceRefusal:
         raise
     except Exception as refused:
@@ -197,7 +201,7 @@ class GitWriteLedger:
             ).fetchone()
         if row is None:
             raise WorkspaceRefusal(WORKSPACE_NOT_FOUND, "the write is unknown")
-        return GitWrite(*row[:3], GitWriteState(row[3]), row[4], row[5])
+        return GitWrite(row[0], row[1], row[2], GitWriteState(row[3]), row[4], row[5])
 
     def review(self, write_id: str, digest: str) -> GitWrite:
         """Review the changeset of ``digest``."""

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from glebe_connector.errors import (
     WORKSPACE_STATE_ILLEGAL,
-    WORKSPACE_TRUST_STATE_ILLEGAL,
     WORKSPACE_TRUST_REQUIRED,
+    WORKSPACE_TRUST_STATE_ILLEGAL,
     Refusal,
 )
 from glebe_connector.models import (

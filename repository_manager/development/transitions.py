@@ -26,6 +26,7 @@ def _lane_transitions() -> dict[StrEnum, frozenset[StrEnum]]:
             table[source].add(target)
     return {state: frozenset(targets) for state, targets in table.items()}
 
+
 _TRANSITIONS: dict[type[StrEnum], dict[StrEnum, frozenset[StrEnum]]] = {
     JobState: {
         JobState.SUBMITTED: frozenset({JobState.READY, JobState.CANCELLED}),

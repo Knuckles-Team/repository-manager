@@ -127,9 +127,7 @@ def approval(tool: str, caller: str = "alice") -> str:
     import json
     import uuid
 
-    return json.dumps(
-        {"approval_id": uuid.uuid4().hex, "tool": tool, "caller": caller}
-    )
+    return json.dumps({"approval_id": uuid.uuid4().hex, "tool": tool, "caller": caller})
 
 
 def commit(vcs, who, paths, message, tenant=None):

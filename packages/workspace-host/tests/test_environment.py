@@ -22,7 +22,9 @@ def a_container_file_resolves_through_the_cli(tmp_path, host, api, workspace, ro
     assert log.read_text().split() == ["read-configuration", "up"]
     record = api.get(workspace.id)
     assert record.environment == Environment(
-        source="container", status=EnvironmentStatus.RESOLVED, versions={"image": "base:1"}
+        source="container",
+        status=EnvironmentStatus.RESOLVED,
+        versions={"image": "base:1"},
     )
     assert "FROM_CONTAINER" not in record.model_dump_json()
     resolved = environment.resolve(
