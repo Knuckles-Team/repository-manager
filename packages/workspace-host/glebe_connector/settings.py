@@ -40,6 +40,9 @@ class Settings:
     sniff: int = 8192
     lease_ttl_s: int = 3600
     manager_url: str = ""
+    max_terminals: int = 8
+    terminal_retain_s: int = 300
+    terminal_detach_ttl_s: int = 1800
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -66,4 +69,7 @@ class Settings:
             sniff=_int(env, "WORKSPACE_SNIFF", 8192),
             lease_ttl_s=_int(env, "WORKSPACE_LEASE_TTL_S", 3600),
             manager_url=env.get("WORKSPACE_MANAGER_URL", "").strip(),
+            max_terminals=_int(env, "WORKSPACE_MAX_TERMINALS", 8),
+            terminal_retain_s=_int(env, "WORKSPACE_TERMINAL_RETAIN_S", 300),
+            terminal_detach_ttl_s=_int(env, "WORKSPACE_TERMINAL_DETACH_TTL_S", 1800),
         )

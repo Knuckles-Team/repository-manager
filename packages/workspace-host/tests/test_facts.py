@@ -64,7 +64,7 @@ def the_pack_extends_core_and_redeclares_nothing():
     declared = re.findall(r"^:(\w+) a owl:(?:Class|ObjectProperty)", text, re.M)
     machine_terms = [
         f"{name}{kind}"
-        for name in ("Workspace", "Trust")
+        for name in ("Workspace", "Trust", "Terminal")
         for kind in ("State", "TerminalState", "Transition", "Event", "Guard")
     ]
     assert sorted(declared) == sorted(

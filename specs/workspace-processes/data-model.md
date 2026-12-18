@@ -6,7 +6,7 @@ Governing spec: [spec.md](spec.md). Rows: [requirements.md](requirements.md).
 
 | Entity | Fields | Held where |
 |---|---|---|
-| `Terminal` | `terminal_id`, `workspace_id`, `principal`, `shell_id`, `state`, `cols`, `rows`, `started_at`, `exit` (`code` or `signal`) | Memory of the connector |
+| `Terminal` | `terminal_id`, `workspace_id`, `principal`, `shell_id`, `state`, `cols`, `rows`, `mark` (a monotonic reading that the detach timeout and the retention read), `exit` (`code` or `signal`) | Memory of the connector |
 | `Scrollback` | A byte ring of 1048576 bytes per terminal | Memory only, never on disk |
 | `ToolCatalogEntry` | `id`, `language_ids`, `argv`, `exe`, `env_allow`, `rss_limit_mib`, `attach_argv`, `source` (`builtin` or `pack`), `pack`, `digest`, `kind` (`language`, `adapter`, `shell`, `task`), `results_args` | `packages/workspace-host/glebe_connector/processes/catalog/tools.toml` (planned) |
 | `RelayProcess` | `workspace_id`, `entry_id`, `state`, `restarts`, `crash_times`, `started_at`, `last_exit` | Memory of the connector |
@@ -76,7 +76,7 @@ The first byte is the tag. Tag `0x00` is standard output bytes and tag `0x01` is
 
 ## State machine: terminal
 
-One machine per terminal. A serial event queue per terminal orders the events, so two events never run at once. `Kill` carries a cause: `caller` or `workspace_closed`. `SpawnFailed` ends in Exited with the reason `spawn_failed`. A client that attaches to an Exited terminal within 300 s reads the retained scrollback and exit frame; that read is no event and leaves the state unchanged.
+One machine per terminal. A serial event queue per terminal orders the events, so two events never run at once. `Kill` is one event; the caller kill (`TerminalManager.kill`) and the workspace close (`TerminalManager.kill_all`) both post it. `SpawnFailed` ends in Exited with the reason `spawn_failed`. A client that attaches to an Exited terminal within 300 s reads the retained scrollback and exit frame; that read is no event and leaves the state unchanged.
 
 | From | Event | To |
 |---|---|---|

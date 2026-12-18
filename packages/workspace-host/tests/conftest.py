@@ -53,3 +53,14 @@ def root(host, workspace):
     from pathlib import Path
 
     return Path(services.workspaces.get(workspace.id, hosts.TENANT).root)
+
+
+@pytest.fixture
+def channels(host, tmp_path, trusted):
+    """A channel host over the trusted workspace; its terminals end at teardown."""
+    from support import terminals
+
+    services, _ = host
+    channel_host = terminals.make_host(services, tmp_path)
+    yield channel_host
+    terminals.settle(channel_host, trusted.id)

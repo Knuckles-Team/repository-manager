@@ -1,0 +1,158 @@
+"""The channel kinds of the process family, declared and served through the SDK runtime.
+
+``declare_all`` puts each kind in the handshake. ``ChannelHost`` is the runtime the
+host's wire calls: it owns the SDK ``ChannelServer`` and the terminal manager, and it
+is the only path to the terminal manager. The SDK runtime is synchronous and in memory;
+the wire that carries frames and the one-use ticket belongs to the door.
+"""
+
+from __future__ import annotations
+
+import contextvars
+from dataclasses import dataclass
+from typing import Any
+
+from scion_sdk.channel.session import ChannelServer, ChannelSession, SessionState
+from scion_sdk.channel.spec import ChannelSpec, declare_channel
+
+from glebe_connector import lifecycle
+from glebe_connector.errors import CHANNEL_RESUME_EXPIRED, Refusal
+from glebe_connector.processes import identity as who
+from glebe_connector.processes.terminal import ShellCatalog, Terminal, TerminalManager
+from glebe_connector.services import Services
+
+EXEC = "workspace:exec"
+
+TERMINAL_SPEC = ChannelSpec(
+    kind="terminal",
+    direction="both",
+    framing="binary",
+    max_message_bytes=65536,
+    resumable=True,
+    replay_bytes=1_048_576,
+    idle_timeout_s=3600,
+    secret_bearing=True,
+    required_scope=EXEC,
+)
+SPECS: tuple[ChannelSpec, ...] = (TERMINAL_SPEC,)
+
+
+def declare_all(server: Any) -> None:
+    """Declare every kind the connector serves; the scope registry must be registered first."""
+    for spec in SPECS:
+        declare_channel(server, spec)
+
+
+@dataclass(frozen=True)
+class _Opening:
+    """The open request of the call in flight; the handler reads it when the runtime admits."""
+
+    identity: who.Identity
+    workspace_id: str
+    terminal_id: str
+    shell_id: str
+    cols: int
+    rows: int
+    resumed: bool = False
+
+
+_OPENING: contextvars.ContextVar[_Opening | None] = contextvars.ContextVar(
+    "terminal_opening", default=None
+)
+
+
+class TerminalHandler:
+    """The SDK handler of the ``terminal`` kind."""
+
+    def __init__(self, manager: TerminalManager) -> None:
+        self.manager = manager
+        self.bound: dict[str, Terminal] = {}
+
+    def admit(self, session: ChannelSession) -> None:
+        """Bind the new session to a new terminal, or to the one the open names."""
+        opening = _OPENING.get()
+        if opening is None:
+            raise Refusal(CHANNEL_RESUME_EXPIRED, "no open request")
+        if opening.terminal_id:
+            terminal = self.manager.attach(
+                opening.identity, opening.terminal_id, session, start=False
+            )
+        else:
+            terminal = self.manager.open(
+                opening.identity,
+                opening.workspace_id,
+                session,
+                opening.shell_id,
+                opening.cols,
+                opening.rows,
+            )
+        self.bound[session.session_id] = terminal
+
+    def on_message(self, session: ChannelSession, seq: int, payload: Any) -> None:
+        """Hand one client frame to its terminal."""
+        self.manager.handle_frame(self.bound[session.session_id], bytes(payload))
+
+    def on_close(self, session: ChannelSession) -> None:
+        """The channel session closed: the client is gone, the terminal lives on."""
+        terminal = self.bound.pop(session.session_id, None)
+        if terminal is not None:
+            self.manager.detach(terminal)
+
+
+class ChannelHost:
+    """The runtime the host's wire drives: open, resume, lose a connection, tick."""
+
+    def __init__(
+        self, services: Services, clock: Any = None, shells: ShellCatalog | None = None
+    ) -> None:
+        self.services = services
+        self.terminals = TerminalManager(services, shells=shells)
+        self.handler = TerminalHandler(self.terminals)
+        kwargs = {} if clock is None else {"clock": clock}
+        self.server = ChannelServer(SPECS, {"terminal": self.handler}, **kwargs)
+        lifecycle.register_stop_hook(self.terminals.on_workspace_stopped)
+
+    def open_terminal(
+        self,
+        principal: str,
+        tenant: str,
+        workspace_id: str,
+        terminal_id: str = "",
+        shell_id: str = "",
+        cols: int = 80,
+        rows: int = 24,
+    ) -> tuple[ChannelSession, Terminal]:
+        """Open a ``terminal`` channel for a new shell, or for ``terminal_id`` when it is given."""
+        opening = _Opening(
+            who.Identity(principal, tenant), workspace_id, terminal_id, shell_id, cols, rows
+        )
+        token = _OPENING.set(opening)
+        try:
+            session = self.server.open("terminal", principal, tenant)
+        finally:
+            _OPENING.reset(token)
+        terminal = self.handler.bound[session.session_id]
+        self.terminals.activate(terminal)  # the replay, and output that arrived while the session was opening
+        return session, terminal
+
+    def connection_lost(self, session: ChannelSession) -> None:
+        """The wire dropped: the session detaches and so does the terminal."""
+        session.connection_lost()
+        terminal = self.handler.bound.get(session.session_id)
+        if terminal is not None:
+            self.terminals.detach(terminal)
+
+    def resume(
+        self, session_id: str, principal: str, tenant: str, from_seq: int
+    ) -> tuple[ChannelSession, list[Any]]:
+        """Resume a session; the terminal continues from its delivery cursor."""
+        session, frames = self.server.resume(session_id, principal, tenant, from_seq)
+        terminal = self.handler.bound.get(session_id)
+        if terminal is not None and session.state is SessionState.OPEN:
+            self.terminals.attach(who.Identity(principal, tenant), terminal.terminal_id, session, replay=False)
+        return session, frames
+
+    def tick(self) -> dict[str, list[Any]]:
+        """Apply time to sessions and terminals; returns the heartbeats due."""
+        self.terminals.tick()
+        return self.server.tick()

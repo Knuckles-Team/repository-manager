@@ -19,6 +19,7 @@ from scion_sdk.mcp.tool_surface import registered_tools
 from glebe_connector import facts
 from glebe_connector.api_client import WorkspaceApi
 from glebe_connector.auth import get_client
+from glebe_connector.processes import channels
 
 __all__ = ["SCOPES", "TOOL_SCOPES", "WorkspaceApi", "connector"]
 
@@ -107,6 +108,7 @@ def _declare(context: RegistrationContext) -> None:
         {name: _descriptor(name, TOOL_SCOPES[name]) for name in tools},
         SCOPES,
     )
+    channels.declare_all(server)
 
 
 connector = Connector(

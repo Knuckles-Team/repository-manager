@@ -249,3 +249,141 @@
     core:fromState :TrustMachine_Trusted ;
     core:toState :TrustMachine_Untrusted ;
     core:firedBy :TrustMachine_Event_HostChanged .
+
+# Terminal. The edge table in the code is the same table; a test asserts equal edge sets.
+:TerminalState a owl:Class ;
+    rdfs:label "Terminal State" ;
+    rdfs:subClassOf core:State .
+
+:TerminalTerminalState a owl:Class ;
+    rdfs:label "Terminal TerminalState" ;
+    rdfs:subClassOf core:TerminalState, :TerminalState .
+
+:TerminalTransition a owl:Class ;
+    rdfs:label "Terminal Transition" ;
+    rdfs:subClassOf core:Transition .
+
+:TerminalEvent a owl:Class ;
+    rdfs:label "Terminal Event" ;
+    rdfs:subClassOf core:TransitionEvent .
+
+:TerminalGuard a owl:Class ;
+    rdfs:label "Terminal Guard" ;
+    rdfs:subClassOf core:TransitionGuard .
+
+:TerminalMachine a core:StateMachine ;
+    rdfs:label "Terminal" ;
+    rdfs:comment "The lifecycle of one shell session in a workspace: five states, Starting to Exited or Killed. One stored field holds the state." ;
+    core:initialState :TerminalMachine_Starting ;
+    core:hasState :TerminalMachine_Starting, :TerminalMachine_Running, :TerminalMachine_Detached, :TerminalMachine_Exited, :TerminalMachine_Killed .
+
+:TerminalMachine_Starting a :TerminalState ;
+    rdfs:label "Terminal state Starting" ;
+    core:storedForm "Starting" .
+
+:TerminalMachine_Running a :TerminalState ;
+    rdfs:label "Terminal state Running" ;
+    core:storedForm "Running" .
+
+:TerminalMachine_Detached a :TerminalState ;
+    rdfs:label "Terminal state Detached" ;
+    core:storedForm "Detached" .
+
+:TerminalMachine_Exited a :TerminalTerminalState ;
+    rdfs:label "Terminal state Exited" ;
+    core:storedForm "Exited" .
+
+:TerminalMachine_Killed a :TerminalTerminalState ;
+    rdfs:label "Terminal state Killed" ;
+    core:storedForm "Killed" .
+
+:TerminalMachine_Event_Started a :TerminalEvent ;
+    rdfs:label "Terminal event Started" .
+
+:TerminalMachine_Event_SpawnFailed a :TerminalEvent ;
+    rdfs:label "Terminal event SpawnFailed" .
+
+:TerminalMachine_Event_Kill a :TerminalEvent ;
+    rdfs:label "Terminal event Kill" .
+
+:TerminalMachine_Event_ClientDetached a :TerminalEvent ;
+    rdfs:label "Terminal event ClientDetached" .
+
+:TerminalMachine_Event_ProcessExited a :TerminalEvent ;
+    rdfs:label "Terminal event ProcessExited" .
+
+:TerminalMachine_Event_ClientAttached a :TerminalEvent ;
+    rdfs:label "Terminal event ClientAttached" .
+
+:TerminalMachine_Event_DetachTimeout a :TerminalEvent ;
+    rdfs:label "Terminal event DetachTimeout" .
+
+:TerminalMachine_E01 a :TerminalTransition ;
+    rdfs:label "Terminal E01" ;
+    core:edgeId "E01" ;
+    core:fromState :TerminalMachine_Starting ;
+    core:toState :TerminalMachine_Running ;
+    core:firedBy :TerminalMachine_Event_Started .
+
+:TerminalMachine_E02 a :TerminalTransition ;
+    rdfs:label "Terminal E02" ;
+    core:edgeId "E02" ;
+    core:fromState :TerminalMachine_Starting ;
+    core:toState :TerminalMachine_Exited ;
+    core:firedBy :TerminalMachine_Event_SpawnFailed .
+
+:TerminalMachine_E03 a :TerminalTransition ;
+    rdfs:label "Terminal E03" ;
+    core:edgeId "E03" ;
+    core:fromState :TerminalMachine_Starting ;
+    core:toState :TerminalMachine_Killed ;
+    core:firedBy :TerminalMachine_Event_Kill .
+
+:TerminalMachine_E04 a :TerminalTransition ;
+    rdfs:label "Terminal E04" ;
+    core:edgeId "E04" ;
+    core:fromState :TerminalMachine_Running ;
+    core:toState :TerminalMachine_Detached ;
+    core:firedBy :TerminalMachine_Event_ClientDetached .
+
+:TerminalMachine_E05 a :TerminalTransition ;
+    rdfs:label "Terminal E05" ;
+    core:edgeId "E05" ;
+    core:fromState :TerminalMachine_Running ;
+    core:toState :TerminalMachine_Exited ;
+    core:firedBy :TerminalMachine_Event_ProcessExited .
+
+:TerminalMachine_E06 a :TerminalTransition ;
+    rdfs:label "Terminal E06" ;
+    core:edgeId "E06" ;
+    core:fromState :TerminalMachine_Running ;
+    core:toState :TerminalMachine_Killed ;
+    core:firedBy :TerminalMachine_Event_Kill .
+
+:TerminalMachine_E07 a :TerminalTransition ;
+    rdfs:label "Terminal E07" ;
+    core:edgeId "E07" ;
+    core:fromState :TerminalMachine_Detached ;
+    core:toState :TerminalMachine_Running ;
+    core:firedBy :TerminalMachine_Event_ClientAttached .
+
+:TerminalMachine_E08 a :TerminalTransition ;
+    rdfs:label "Terminal E08" ;
+    core:edgeId "E08" ;
+    core:fromState :TerminalMachine_Detached ;
+    core:toState :TerminalMachine_Exited ;
+    core:firedBy :TerminalMachine_Event_ProcessExited .
+
+:TerminalMachine_E09 a :TerminalTransition ;
+    rdfs:label "Terminal E09" ;
+    core:edgeId "E09" ;
+    core:fromState :TerminalMachine_Detached ;
+    core:toState :TerminalMachine_Killed ;
+    core:firedBy :TerminalMachine_Event_Kill .
+
+:TerminalMachine_E10 a :TerminalTransition ;
+    rdfs:label "Terminal E10" ;
+    core:edgeId "E10" ;
+    core:fromState :TerminalMachine_Detached ;
+    core:toState :TerminalMachine_Killed ;
+    core:firedBy :TerminalMachine_Event_DetachTimeout .

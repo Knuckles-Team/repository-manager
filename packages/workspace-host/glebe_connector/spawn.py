@@ -38,6 +38,7 @@ __all__ = [
     "StartSpec",
     "child_environment",
     "kill_all",
+    "release",
     "run_capture",
     "spawn",
 ]
@@ -271,6 +272,11 @@ def run_capture(
         return CapturedProcess(-9, out or b"", err or b"", timed_out=True)
     _forget(handle)
     return CapturedProcess(handle.process.returncode, out or b"", err or b"")
+
+
+def release(handle: SpawnedProcess) -> None:
+    """Drop an ended process from the registry and close its PTY master."""
+    _forget(handle)
 
 
 def _forget(handle: SpawnedProcess) -> None:

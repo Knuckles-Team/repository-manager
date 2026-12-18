@@ -35,3 +35,18 @@ def offenders(package_dir: Path, forbidden_root: str) -> list[str]:
                 f"{module.name}:{getattr(node, 'lineno', 0)} {hit}" for hit in hits
             ]
     return found
+
+
+def importers(package_dir: Path, module: str) -> set[str]:
+    """The names of the files under ``package_dir`` that import ``module`` or a part of it."""
+    found = set()
+    for path in package_dir.rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            names: list[str] = []
+            if isinstance(node, ast.ImportFrom):
+                names = [f"{node.module}.{a.name}" for a in node.names] + [node.module or ""]
+            elif isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            if any(name == module or name.startswith(module + ".") for name in names):
+                found.add(path.name)
+    return found
