@@ -196,6 +196,7 @@ def _skill_markdown_files() -> list[Path]:
     _skill_markdown_files(),
     ids=lambda p: str(p.relative_to(SKILLS_ROOT)),
 )
+# spec: RM-CONNECTOR-R005
 def test_skill_action_references_match_live_schema(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     violations = find_violations(text)

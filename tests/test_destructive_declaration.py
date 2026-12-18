@@ -28,6 +28,7 @@ async def _tools():
 
 
 @pytest.mark.asyncio
+# spec: CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005
 async def test_destructive_actions_are_declared_and_take_confirm():
     tools = await _tools()
     for name in DESTRUCTIVE_TOOLS:

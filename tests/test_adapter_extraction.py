@@ -262,6 +262,7 @@ def test_cli_entrypoint_remains_a_compatibility_shim() -> None:
     )
 
 
+# spec: RM-CONNECTOR-R005
 def test_per_operation_mcp_catalog_matches_contract() -> None:
     mcp, _args, _middlewares, _registered_tags = get_mcp_instance()
     tools = asyncio.run(mcp.list_tools())
