@@ -84,6 +84,16 @@ No unknowns that block planning; no `research.md`. The staged executor and the a
 
 10. **Release train.** `repository_manager/release_train/` is the one ordering and the one publication guard. `declared.py` reads each package's declared dependencies (Python manifests and `package.json`); `order.py` layers them (`compute_order`, `fleet_edges`); `phases.py` checks the manifest phases against that order; `machine.py` is the closed state machine and its only transition function; `store.py` persists the record; `candidate.py` drives `pipelines-hook release-state` for the per-package candidate machine; `service.py` and `cli_commands/release_train.py` are the entry. The phases are redundant once the order is computed: the proposal is to delete `maintenance.phases` and `check_phase_direction` in one hard cutover after the owner approves. The rollout's `_wait_for_released_dependencies` reads `repository_dependencies` (built on `fleet_edges`), so no second ordering exists. Not built: the Lean proof of `Train.noPublishBeforeDependencies`, Cargo manifests as train packages, and a served arbora operation over the train.
 
+The seven design answers that bind every row of the train:
+
+- **Owner.** repository-manager, `repository_manager/release_train/`. Per-package publication is pipelines' release candidate machine; the release order is this package's alone.
+- **Cohesion.** What changes with a package's declared dependencies lives in `declared.py` and `order.py`; the machine, the store and the candidate driver change for other reasons and stay apart.
+- **Dependency direction.** `declared` and `refusal` import nothing of the package; `order` imports them; `machine` imports `order`; `service` imports all and the CLI imports `service`. `rollout_graph` imports `order`, never the reverse.
+- **Interface depth.** One transition function, one order function and one persisted record. `repository_dependencies` is called by `rollout_graph._wait_for_released_dependencies` and `fleet_edges` by `order.compute_order`; the readers, the index and the driver are internal to `service`.
+- **Special cases.** One: a package already on the index is not a member, and a requirement on it is satisfied by the index. No per-package exceptions exist.
+- **State.** The train and each package are explicit machines with named states, events and legal transitions (`TRAIN_TABLE`, `PACKAGE_TABLE`), declared in the ontology and persisted as data.
+- **Environment.** The state directory and the manifest path are configuration; the delay between layers moves from `maintenance.phases` to the train's own policy when the phases are removed. No script lives in an environment repository.
+
 Data entities are the existing frozen plan, census, order and permit types, and the train record (`data-model.md`).
 
 ## Phase 2: Task approach
