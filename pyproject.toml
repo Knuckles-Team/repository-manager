@@ -99,6 +99,107 @@ where = [ ".",]
 [tool.vulture]
 ignore_names = ["request", "config", "kw"]
 
+[tool.pipelines]
+# Tool names the connector no longer serves; each points to its successor:
+#   repository_ingest_repositories -> rm_git_enumerate
+#   repository_manager_add_project -> rm_git_add
+#   repository_manager_add_projects -> rm_git_add
+#   repository_manager_build_projects -> rm_projects_build
+#   repository_manager_bulk_bump -> rm_projects_bulk_bump
+#   repository_manager_bump_version -> rm_projects_bump_version
+#   repository_manager_cleanup_artifacts -> rm_projects_cleanup_artifacts
+#   repository_manager_clone_projects -> rm_git_clone
+#   repository_manager_clone_repository -> rm_git_clone_repository
+#   repository_manager_commit_code_project -> rm_git_commit_code
+#   repository_manager_commit_code_projects -> rm_git_commit_code
+#   repository_manager_commit_project -> rm_git_commit
+#   repository_manager_commit_projects -> rm_git_commit
+#   repository_manager_create_project -> rm_workspace_create_project
+#   repository_manager_discover_projects -> rm_workspace_discover_projects
+#   repository_manager_generate_markdown_summary -> rm_projects_generate_markdown_summary
+#   repository_manager_generate_workspace_template -> rm_workspace_template
+#   repository_manager_get_consolidated_skill_paths -> rm_workspace_get_consolidated_skill_paths
+#   repository_manager_get_project_map -> rm_workspace_get_project_map
+#   repository_manager_get_readme -> rm_workspace_get_readme
+#   repository_manager_get_workspace_projects -> rm_workspace_list
+#   repository_manager_git_action -> rm_git_raw
+#   repository_manager_install_project -> rm_projects_install
+#   repository_manager_install_projects -> rm_projects_install
+#   repository_manager_list_branches -> rm_workspace_list_branches
+#   repository_manager_load_projects_from_yaml -> rm_workspace_load_projects_from_yaml
+#   repository_manager_pre_commit -> rm_git_pre_commit
+#   repository_manager_pre_commit_projects -> rm_git_pre_commit
+#   repository_manager_pull_project -> rm_git_pull
+#   repository_manager_pull_projects -> rm_git_pull
+#   repository_manager_push_project -> rm_git_push
+#   repository_manager_push_projects -> rm_git_push
+#   repository_manager_save_workspace_config -> rm_workspace_save
+#   repository_manager_set_threads -> rm_workspace_set_threads
+#   repository_manager_setup_from_yaml -> rm_workspace_setup
+#   repository_manager_test_projects -> rm_projects_test_projects
+#   repository_manager_update_dependency -> rm_projects_update_dependency
+#   repository_manager_validate_and_release -> rm_projects_validate
+#   repository_manager_validate_single_project -> rm_projects_validate
+#   repository_manager_worktree_hygiene -> rm_worktree_audit
+#   rm_concepts_get -> removed: the dead central-concept-authority facade; the live concept system is the governance CLI
+#   rm_concepts_list -> removed: the dead central-concept-authority facade; the live concept system is the governance CLI
+#   rm_concepts_materialize -> removed: the dead central-concept-authority facade; the live concept system is the governance CLI
+#   rm_concepts_reconcile -> removed: the dead central-concept-authority facade; the live concept system is the governance CLI
+#   rm_concepts_release -> removed: the dead central-concept-authority facade; the live concept system is the governance CLI
+#   rm_concepts_reserve -> removed: the dead central-concept-authority facade; the live concept system is the governance CLI
+#   rm_concepts_verify_candidate -> removed: the dead central-concept-authority facade; the live concept system is the governance CLI
+#   rm_concepts_verify_generation -> removed: the dead central-concept-authority facade; the live concept system is the governance CLI
+retired-tools = [
+  "repository_ingest_repositories",
+  "repository_manager_add_project",
+  "repository_manager_add_projects",
+  "repository_manager_build_projects",
+  "repository_manager_bulk_bump",
+  "repository_manager_bump_version",
+  "repository_manager_cleanup_artifacts",
+  "repository_manager_clone_projects",
+  "repository_manager_clone_repository",
+  "repository_manager_commit_code_project",
+  "repository_manager_commit_code_projects",
+  "repository_manager_commit_project",
+  "repository_manager_commit_projects",
+  "repository_manager_create_project",
+  "repository_manager_discover_projects",
+  "repository_manager_generate_markdown_summary",
+  "repository_manager_generate_workspace_template",
+  "repository_manager_get_consolidated_skill_paths",
+  "repository_manager_get_project_map",
+  "repository_manager_get_readme",
+  "repository_manager_get_workspace_projects",
+  "repository_manager_git_action",
+  "repository_manager_install_project",
+  "repository_manager_install_projects",
+  "repository_manager_list_branches",
+  "repository_manager_load_projects_from_yaml",
+  "repository_manager_pre_commit",
+  "repository_manager_pre_commit_projects",
+  "repository_manager_pull_project",
+  "repository_manager_pull_projects",
+  "repository_manager_push_project",
+  "repository_manager_push_projects",
+  "repository_manager_save_workspace_config",
+  "repository_manager_set_threads",
+  "repository_manager_setup_from_yaml",
+  "repository_manager_test_projects",
+  "repository_manager_update_dependency",
+  "repository_manager_validate_and_release",
+  "repository_manager_validate_single_project",
+  "repository_manager_worktree_hygiene",
+  "rm_concepts_get",
+  "rm_concepts_list",
+  "rm_concepts_materialize",
+  "rm_concepts_reconcile",
+  "rm_concepts_release",
+  "rm_concepts_reserve",
+  "rm_concepts_verify_candidate",
+  "rm_concepts_verify_generation",
+]
+
 [tool.pipelines.codespell]
 ignore_words = ["unparseable"]
 

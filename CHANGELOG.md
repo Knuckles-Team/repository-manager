@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Breaking: 48 tools of the previous release are no longer served (the direct repository_manager_* tools are served once, as rm_*, and the concept tools are removed). They are listed under `[tool.pipelines] retired-tools` with their successors.
+
 ## [3.5.7] - 2026-10-30
 
 ### Fixed
