@@ -191,7 +191,7 @@ EXPECTED_TOOL_NAMES = (
 # authority they consumed never existed); the development_surfaces domain
 # keeps serving rm_remote_workers_*.
 BASELINE_CATALOG_SHA256 = (
-    "6367a769a1638a21f566f068fb844c53047f5d3f0f3432d8556530449ebe3693"
+    "b81f5539da39e2bbfe8782579d8982df9c5c182c52db9db826254836a4737c41"
 )
 
 
