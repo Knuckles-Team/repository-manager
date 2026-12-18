@@ -44,3 +44,4 @@ One task per leaf row of `requirements.md`, producer first: the single authority
 - [ ] T048 [US1] RM-GOVERNANCE-R041.2 Write `require_live` and route every checkout write through it
 - [ ] T049 [US1] RM-GOVERNANCE-R041.3 Write `reservation_transition` and call it from both authorities
 - [ ] T050 [US1] RM-GOVERNANCE-R041.4 Write `finding_transition` and make `DurableJobView` a projection only
+- [ ] T051 [US1] RM-GOVERNANCE-R041.5 Write `git_write_transition` and route `commit` and `push` through it

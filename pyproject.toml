@@ -113,6 +113,6 @@ exempt = ["specs/*", "specs/**/*"]
 repository-manager = "repository_manager:connector"
 
 [tool.pipelines_hooks.state_machine]
-paths = ["packages/workspace-host/glebe_connector", "packages/workspace-host/tests", "repository_manager/workspace_checkout.py", "repository_manager/workspace_vcs.py", "repository_manager/lane_record.py", "repository_manager/governance/concept_reservation.py", "tests/test_lane_machine.py", "tests/governance/test_concept_reservation_machine.py"]
+paths = ["packages/workspace-host/glebe_connector", "packages/workspace-host/tests", "repository_manager/workspace_checkout.py", "repository_manager/workspace_vcs.py", "repository_manager/lane_record.py", "repository_manager/git_write.py", "tests/test_git_write_machine.py", "repository_manager/governance/concept_reservation.py", "tests/test_lane_machine.py", "tests/governance/test_concept_reservation_machine.py"]
 languages = ["python"]
 mode = "blocking"
