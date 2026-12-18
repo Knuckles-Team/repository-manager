@@ -53,6 +53,7 @@ class GitActionArgs:
     projects: str | None = None
     message: str | None = None
     run_precommit: bool = True
+    max_repos: int | None = None
 
 
 async def _handle_raw(
@@ -90,9 +91,13 @@ async def _handle_enumerate(
     )
     run_id = uuid.uuid4().hex[:10]
     if vcs == "github":
-        refs = await run_blocking(enumerate_github, orgs=scopes, user=not scopes)
+        refs = await run_blocking(
+            enumerate_github, orgs=scopes, user=not scopes, max_repos=args.max_repos
+        )
     else:
-        refs = await run_blocking(enumerate_gitlab, groups=scopes)
+        refs = await run_blocking(
+            enumerate_gitlab, groups=scopes, max_repos=args.max_repos
+        )
     manifest_path = await run_blocking(write_manifest, refs, run_id)
     ingested = None
     try:
@@ -242,7 +247,7 @@ def register_git_operations_tools(
                 "for the ordered stage → gate → commit operation. Legacy 'raw' "
                 "is permanently retired. 'enumerate' lists all repos across a "
                 "GitLab instance/GitHub org into an ingest manifest "
-                "(command=vcs, projects=groups/orgs)."
+                "(command=vcs, projects=groups/orgs, max_repos=cap)."
             )
         ),
         command: str | None = Field(
@@ -264,6 +269,10 @@ def register_git_operations_tools(
         run_precommit: bool = Field(
             default=True,
             description="For 'commit_code': run pre-commit hooks before committing. Default True.",
+        ),
+        max_repos: int | None = Field(
+            default=None,
+            description="For 'enumerate': optional cap on the number of repositories enumerated + ingested.",
         ),
         job_id: str | None = Field(
             default=None,
@@ -320,6 +329,7 @@ def register_git_operations_tools(
             projects=projects,
             message=message,
             run_precommit=run_precommit,
+            max_repos=max_repos,
         )
         handler = _ACTION_HANDLERS.get(action)
         if handler is not None:

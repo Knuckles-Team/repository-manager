@@ -158,7 +158,7 @@ CONTRACTS = (
         steps=(
             ToolStep(
                 tool="rm_git_enumerate",
-                params=("command", "path", "projects"),
+                params=("command", "path", "projects", "max_repos"),
                 result=("repositories",),
                 refusals=(
                     Refusal(

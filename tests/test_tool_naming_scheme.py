@@ -85,3 +85,54 @@ def test_no_prompt_or_contract_names_a_first_generation_tool() -> None:
     for prompt in sorted((PACKAGE / "prompts").glob("*.json")):
         text += json.dumps(json.loads(prompt.read_text(encoding="utf-8")))
     assert [name for name in FIRST_GENERATION if f'"{name}"' in text] == []
+
+
+def test_rm_git_enumerate_keeps_the_max_repos_cap():
+    """The cap of the retired ingest tool is served on rm_git_enumerate and reaches the enumerators."""
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    mcp, _, _, _ = get_mcp_instance()
+    tools = {t.name: t for t in asyncio.run(mcp.list_tools())}
+    tool = tools["rm_git_enumerate"]
+    field = tool.parameters["properties"]["max_repos"]
+    assert (
+        "required" not in tool.parameters
+        or "max_repos" not in tool.parameters["required"]
+    )
+    assert field.get("default") is None
+
+    seen: dict[str, dict] = {}
+
+    def fake(kind):
+        def _enum(**kw):
+            seen[kind] = kw
+            return []
+
+        return _enum
+
+    for vcs, kind in (("gitlab", "gitlab"), ("github", "github")):
+        with (
+            patch("repository_manager.vcs_enumerator.enumerate_gitlab", fake("gitlab")),
+            patch("repository_manager.vcs_enumerator.enumerate_github", fake("github")),
+            patch("repository_manager.vcs_enumerator.write_manifest", return_value="m"),
+            patch(
+                "repository_manager.kg_ingest.ingest_repositories",
+                new=AsyncMock(return_value=0),
+            ),
+            patch(
+                "repository_manager.mcp_server.get_git_instance",
+                return_value=MagicMock(),
+            ),
+        ):
+            res = asyncio.run(
+                tool.fn(
+                    command=vcs,
+                    path=None,
+                    threads=None,
+                    projects=None,
+                    max_repos=3,
+                    ctx=None,
+                )
+            )
+        assert res["status"] == "ok"
+        assert seen[kind]["max_repos"] == 3
