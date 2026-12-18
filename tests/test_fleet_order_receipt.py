@@ -121,6 +121,7 @@ def test_fleet_order_refuses_missing_receipt_unknown_endpoint_and_cycle():
     )
 
 
+# spec: RM-RELEASE-R003
 def test_fleet_scc_census_reports_each_exact_component():
     nodes = tuple(f"repo:service/{name}" for name in "abcd")
     components = find_fleet_sccs(
@@ -139,6 +140,7 @@ def test_fleet_scc_census_reports_each_exact_component():
     assert all(len(item.edges) == 2 and len(item.digest) == 64 for item in components)
 
 
+# spec: RM-RELEASE-R004
 def test_fleet_plan_binding_rejects_stale_or_tampered_order():
     plan = _plan()
     order = build_fleet_order_receipt(

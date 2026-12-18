@@ -1744,6 +1744,7 @@ def test_worker_rejects_descriptor_view_identity_mismatch(
 
 
 @pytest.mark.parametrize("release_behavior", [False, "raise"])
+# spec: RM-RELEASE-R007
 def test_worker_surfaces_release_reconciliation_without_rerunning(
     tmp_path: Path, release_behavior: object
 ) -> None:

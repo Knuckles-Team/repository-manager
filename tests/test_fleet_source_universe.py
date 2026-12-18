@@ -102,6 +102,7 @@ def test_clean_git_tree_can_independently_certify_source_universe(
     )
 
 
+# spec: RM-RELEASE-R002
 def test_extra_tracked_source_refuses_manifest_self_attestation(tmp_path: Path) -> None:
     repository = _fixture(tmp_path)
     (repository / "hidden.py").write_text("import importlib\n")

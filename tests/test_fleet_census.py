@@ -24,6 +24,7 @@ def _write(root: Path, name: str, content: str) -> None:
     path.write_text(content)
 
 
+# spec: RM-RELEASE-R002
 def test_bounded_census_captures_four_evidence_families(tmp_path: Path) -> None:
     _write(tmp_path, "workspace.yml", "repositories: []\n")
     _write(

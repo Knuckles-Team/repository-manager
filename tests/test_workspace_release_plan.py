@@ -249,6 +249,7 @@ def test_diamond_stage_dag_keeps_independent_projects_parallel() -> None:
     assert all(stage.input_digest and stage.stage_id for stage in plan.stages)
 
 
+# spec: RM-RELEASE-R004
 def test_plan_digest_and_stages_are_independent_of_input_order() -> None:
     graph, selection, version_plan = _fixture()
     first = freeze_release_plan(
@@ -464,6 +465,7 @@ def test_validate_against_rejects_a_forged_stage_masked_by_hostile_equality() ->
         forged.validate_against(graph, selection)
 
 
+# spec: RM-RELEASE-R004
 def test_profile_source_and_consent_changes_change_exact_digest() -> None:
     first = _plan()
     graph, selection, version_plan = _fixture()

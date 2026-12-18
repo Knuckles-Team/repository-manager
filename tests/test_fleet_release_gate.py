@@ -31,6 +31,7 @@ from repository_manager.repository_manager import Git
 from tests.test_workspace_release_plan import _plan
 
 
+# spec: RM-RELEASE-R001
 def test_incomplete_census_refuses_before_any_live_release_authority(tmp_path):
     assert FLEET_RELEASE_ACTIVATION == "closed_pending_source_universe_proof"
     (tmp_path / "workspace.yml").write_text("repositories: []\n")
@@ -124,6 +125,7 @@ def test_open_switch_alone_cannot_supply_source_universe_proof(tmp_path, monkeyp
         lambda git: git.update_dependency("missing", "a", "1.2.3"),
     ],
 )
+# spec: RM-RELEASE-R006
 def test_open_cutover_refuses_legacy_git_routes_before_effect(
     tmp_path, monkeypatch, invoke
 ):
