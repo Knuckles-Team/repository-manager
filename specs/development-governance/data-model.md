@@ -84,7 +84,7 @@ Illegal pairs: Open+Reappear, Resolved+Vanish, Resolved+Accept, Resolved+Superse
 
 ## State machine: git-write
 
-One transition function, `git_write_transition(state, event)` in `repository_manager/workspace_vcs.py`. `Review` and `Approve` carry the changeset digest; `Revise` returns the write to Drafted and clears the approval.
+One transition function, `git_write_transition(state, event)` in `repository_manager/git_write.py`. `Review` and `Approve` carry the changeset digest; `Revise` returns the write to Drafted and clears the approval.
 
 | From | Event | To |
 |---|---|---|

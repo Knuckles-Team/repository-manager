@@ -65,6 +65,49 @@ class FindingLifecycle(StrEnum):
     SUPERSEDED = "superseded"
 
 
+class FindingEvent(StrEnum):
+    """The closed set of finding events."""
+
+    VANISH = "vanish"
+    REAPPEAR = "reappear"
+    ACCEPT = "accept"
+    SUPERSEDE = "supersede"
+
+
+class FindingRefusal(ValueError):
+    """A finding event that has no edge from the current state (``FINDING_STATE_ILLEGAL``)."""
+
+    code = "FINDING_STATE_ILLEGAL"
+
+
+_L, _F = FindingLifecycle, FindingEvent
+
+#: A finding is Open when it is first reported; Superseded is the only terminal state.
+INITIAL = _L.OPEN
+TERMINALS = (_L.SUPERSEDED,)
+
+#: The one edge table of the finding lifecycle (``RM-GOVERNANCE-R041.4``).
+FINDING_EDGES: dict[tuple[FindingLifecycle, FindingEvent], FindingLifecycle] = {
+    (_L.OPEN, _F.VANISH): _L.RESOLVED,
+    (_L.OPEN, _F.ACCEPT): _L.ACCEPTED,
+    (_L.OPEN, _F.SUPERSEDE): _L.SUPERSEDED,
+    (_L.RESOLVED, _F.REAPPEAR): _L.OPEN,
+    (_L.ACCEPTED, _F.SUPERSEDE): _L.SUPERSEDED,
+}
+
+
+def finding_transition(
+    state: FindingLifecycle, event: FindingEvent
+) -> FindingLifecycle:
+    """The next state of ``state`` under ``event``; any other pair refuses."""
+    try:
+        return FINDING_EDGES[(FindingLifecycle(state), FindingEvent(event))]
+    except KeyError:
+        raise FindingRefusal(
+            f"a {state} finding does not accept {event}"
+        ) from None
+
+
 @dataclass(frozen=True)
 class RuleReference:
     """Exact rule identity attached to every emitted finding."""
@@ -432,6 +475,25 @@ def _dedupe_prior_findings(
     return prior_by_id
 
 
+def apply_finding_event(
+    finding: DocumentationFinding, event: FindingEvent, **changes: object
+) -> DocumentationFinding:
+    """The one assigner of a finding state: take ``event``, keep the other ``changes``."""
+    return replace(
+        finding, lifecycle=finding_transition(finding.lifecycle, event), **changes
+    )
+
+
+def accept_finding(finding: DocumentationFinding) -> DocumentationFinding:
+    """A reviewer accepts an Open finding."""
+    return apply_finding_event(finding, FindingEvent.ACCEPT)
+
+
+def supersede_finding(finding: DocumentationFinding) -> DocumentationFinding:
+    """A reviewer supersedes an Open or Accepted finding."""
+    return apply_finding_event(finding, FindingEvent.SUPERSEDE)
+
+
 def _dedupe_current_candidates(
     current: Iterable[FindingCandidate],
 ) -> dict[str, FindingCandidate]:
@@ -453,7 +515,7 @@ def _reconciled_lifecycle_for_candidate(
     if prior is None:
         return FindingLifecycle.OPEN
     if prior.lifecycle is FindingLifecycle.RESOLVED:
-        return FindingLifecycle.OPEN
+        return finding_transition(prior.lifecycle, FindingEvent.REAPPEAR)
     return prior.lifecycle
 
 
@@ -481,12 +543,11 @@ def _merge_candidate_finding(
 def _carry_forward_finding(
     prior: DocumentationFinding, revision: str
 ) -> DocumentationFinding:
-    lifecycle = (
-        FindingLifecycle.RESOLVED
-        if prior.lifecycle is FindingLifecycle.OPEN
-        else prior.lifecycle
-    )
-    return replace(prior, lifecycle=lifecycle, last_seen_revision=revision)
+    if prior.lifecycle is FindingLifecycle.OPEN:
+        return apply_finding_event(
+            prior, FindingEvent.VANISH, last_seen_revision=revision
+        )
+    return replace(prior, last_seen_revision=revision)
 
 
 def review_change(
@@ -761,6 +822,13 @@ def _impact_as_dict(decision: ImpactDecision | None) -> dict[str, str] | None:
 
 
 __all__ = [
+    "FINDING_EDGES",
+    "FindingEvent",
+    "FindingRefusal",
+    "accept_finding",
+    "apply_finding_event",
+    "finding_transition",
+    "supersede_finding",
     "CONTRACT_NAME",
     "CONTRACT_OWNER",
     "CONTRACT_VERSION",

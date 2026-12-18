@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from glebe_connector.errors import (
     WORKSPACE_STATE_ILLEGAL,
+    WORKSPACE_TRUST_STATE_ILLEGAL,
     WORKSPACE_TRUST_REQUIRED,
     Refusal,
 )
@@ -33,7 +34,7 @@ def trust_transition(state: Trust, event: TrustEvent) -> Trust:
         return TRUST_EDGES[(Trust(state), TrustEvent(event))]
     except KeyError:
         raise Refusal(
-            WORKSPACE_STATE_ILLEGAL, f"{state} does not accept {event}"
+            WORKSPACE_TRUST_STATE_ILLEGAL, f"{state} does not accept {event}"
         ) from None
 
 

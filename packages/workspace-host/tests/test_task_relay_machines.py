@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from glebe_connector.errors import WORKSPACE_STATE_ILLEGAL, Refusal
+from glebe_connector.errors import RELAY_STATE_ILLEGAL, TASK_STATE_ILLEGAL, Refusal
 from glebe_connector.processes import relay_machine, task_machine
 from glebe_connector.processes.relay_machine import RelayEvent, RelayState
 from glebe_connector.processes.task_machine import TaskEvent, TaskState
@@ -93,7 +93,7 @@ def test_task_edge(source, event, target):
 def test_task_refusal_of_every_other_pair(source, event):
     with pytest.raises(Refusal) as refused:
         task_machine.transition(source, event)
-    assert refused.value.code == WORKSPACE_STATE_ILLEGAL
+    assert refused.value.code == TASK_STATE_ILLEGAL
 
 
 # spec: RM-WORKSPACE-HOST-R009.4
@@ -200,7 +200,7 @@ def test_relay_edge(source, event, target):
 def test_relay_refusal_of_every_other_pair(source, event):
     with pytest.raises(Refusal) as refused:
         relay_machine.transition(source, event)
-    assert refused.value.code == WORKSPACE_STATE_ILLEGAL
+    assert refused.value.code == RELAY_STATE_ILLEGAL
 
 
 # spec: RM-WORKSPACE-HOST-R009.4

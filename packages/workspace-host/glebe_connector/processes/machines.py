@@ -2,14 +2,14 @@
 
 A terminal starts in ``Starting`` and ends in ``Exited`` or ``Killed``. The state is the
 single field ``Terminal.state``; no flag and no nullable timestamp encodes it. An event
-with no edge is the refusal ``WORKSPACE_STATE_ILLEGAL`` and changes nothing.
+with no edge is the refusal ``TERMINAL_STATE_ILLEGAL`` and changes nothing.
 """
 
 from __future__ import annotations
 
 from enum import StrEnum
 
-from glebe_connector.errors import WORKSPACE_STATE_ILLEGAL, Refusal
+from glebe_connector.errors import TERMINAL_STATE_ILLEGAL, Refusal
 
 
 class TerminalState(StrEnum):
@@ -58,5 +58,5 @@ def transition(state: TerminalState, event: TerminalEvent) -> TerminalState:
         return EDGES[(TerminalState(state), TerminalEvent(event))]
     except KeyError:
         raise Refusal(
-            WORKSPACE_STATE_ILLEGAL, f"a {state} terminal does not accept {event}"
+            TERMINAL_STATE_ILLEGAL, f"a {state} terminal does not accept {event}"
         ) from None

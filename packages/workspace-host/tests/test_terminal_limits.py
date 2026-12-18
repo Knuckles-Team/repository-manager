@@ -6,7 +6,7 @@ import time
 
 import pytest
 from glebe_connector import spawn
-from glebe_connector.errors import TERMINAL_LIMIT, WORKSPACE_STATE_ILLEGAL, Refusal
+from glebe_connector.errors import TERMINAL_LIMIT, TERMINAL_STATE_ILLEGAL, Refusal
 from glebe_connector.processes.machines import TerminalState
 from support import hosts, terminals
 from support.terminals import Wire
@@ -61,7 +61,7 @@ def test_a_caller_kill_ends_the_terminal_and_a_second_kill_refuses(channels, tru
     assert wire.wait_exit() is not None
     with pytest.raises(Refusal) as refused:
         channels.terminals.kill(terminal)
-    assert refused.value.code == WORKSPACE_STATE_ILLEGAL
+    assert refused.value.code == TERMINAL_STATE_ILLEGAL
     assert terminal.state is TerminalState.KILLED
 
 
@@ -95,7 +95,7 @@ def test_input_after_the_terminal_ended_is_refused_and_the_process_group_is_gone
     with pytest.raises(Exception) as refused:
         terminals.send(session, 1, terminals.DATA, b"x")
     assert getattr(refused.value, "reason", getattr(refused.value, "code", "")) in (
-        WORKSPACE_STATE_ILLEGAL,
+        TERMINAL_STATE_ILLEGAL,
         "CHANNEL_STATE_ILLEGAL",
     )
     assert not [p for p in spawn.running(trusted.id) if p.pid == terminal.process.pid]

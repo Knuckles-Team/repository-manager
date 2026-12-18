@@ -12,6 +12,10 @@ The connector declares each kind it can serve with the SDK `declare_channel(serv
 
 The values per kind are in `data-model.md` under Channel kinds and specs. The SDK server runtime adds a sequence number to each frame, keeps the replay ring of `replay_bytes`, bounds the queue at 256 frames and sends a heartbeat every 15 s. The door serves the route `GET /api/v1/workspaces/{id}/channel/{kind}`. Its WebSocket upgrade presents the one-use `channel_id` (30 s) that `workspace.channel.open` returned. The connector never sees the ticket. A handler receives the open request with the principal, the tenant and the workspace id from the SDK context, and then frames in order. A kind appears in the handshake only after its handler is registered.
 
+## Frames of the terminal kind
+
+The open parameters of `terminal` are `workspace_id` (required), `terminal_id` (to reattach), `shell_id`, `cols` and `rows`, declared as the closed `open_params` schema of the spec. A client frame is a JSON object whose `type` is `input` (bytes of the keyboard), `resize` (`cols`, `rows`), `kill` or `ack` (the highest host sequence the client holds). A host frame is a JSON object whose `type` is `output` (bytes of the shell), `state` (the terminal state after an event) or `exit` (the exit status or the signal, sent once). No frame payload is logged, stored or traced, because the kind is secret bearing.
+
 ## Refusal codes
 
 - `CHANNEL_KIND_UNKNOWN`: an open names a kind that is not registered.

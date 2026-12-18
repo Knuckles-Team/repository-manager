@@ -8,11 +8,14 @@ and clears the approval, so an approval never outlives a change of content.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import json
 import sqlite3
 import threading
 import uuid
-from collections.abc import Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable, Mapping
+from datetime import UTC, datetime
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -87,6 +90,41 @@ def changeset_digest(hunks: Iterable[str]) -> str:
     return digest.hexdigest()
 
 
+Redeemer = Callable[..., Awaitable[Any]]
+
+
+def _approval_id(reference: str) -> str:
+    try:
+        value = str(json.loads(reference)["approval_id"])
+    except (ValueError, KeyError, TypeError):
+        raise WorkspaceRefusal(
+            GIT_WRITE_NOT_APPROVED, "the approval is not a proof"
+        ) from None
+    return value
+
+
+def _default_redeemer() -> tuple[Redeemer, bool]:
+    """The SDK redeemer, and whether the serving gate already redeemed this call."""
+    try:
+        from scion_sdk.mcp import approval
+    except ImportError:
+        raise WorkspaceRefusal(
+            GIT_WRITE_NOT_APPROVED, "the approval verifier is unavailable"
+        ) from None
+    return approval.redeem, approval.gate_admitted()
+
+
+def _redeem_blocking(redeemer: Redeemer, reference: str, **call: Any) -> None:
+    """Redeem once; a refusal of the verifier is ``GIT_WRITE_NOT_APPROVED`` with its code."""
+    try:
+        asyncio.run(redeemer(reference, **call))
+    except WorkspaceRefusal:
+        raise
+    except Exception as refused:
+        code = str(getattr(refused, "code", "approval_refused"))
+        raise WorkspaceRefusal(GIT_WRITE_NOT_APPROVED, code) from None
+
+
 @dataclass(frozen=True)
 class GitWrite:
     """One stored write; ids and digests only, never a fence or a credential."""
@@ -140,19 +178,44 @@ class GitWriteLedger:
         """Review the changeset of ``digest``."""
         return self._apply(write_id, GitWriteEvent.REVIEW, digest=digest)
 
-    def approve(self, write_id: str, approver: str, digest: str) -> GitWrite:
-        """Approve the reviewed digest; the author cannot approve their own write."""
+    def approve_from_proof(
+        self,
+        write_id: str,
+        reference: str,
+        *,
+        tool: str,
+        arguments: Mapping[str, Any],
+        caller: str,
+        redeem: Redeemer | None = None,
+        now: datetime | None = None,
+    ) -> GitWrite:
+        """Approve the reviewed digest from a verified proof bound to this call.
+
+        The approver is the identifier of the approval the verifier spent and the digest is
+        the one reviewed; neither is a free parameter. The call arguments carry the claimed
+        changeset digest, so the proof is bound to it. A proof the verifier does not accept,
+        or that is bound to another call, refuses ``GIT_WRITE_NOT_APPROVED``.
+        """
         current = self.get(write_id)
         git_write_transition(current.state, GitWriteEvent.APPROVE)
-        if approver == current.author:
+        if not reference:
+            raise WorkspaceRefusal(GIT_WRITE_NOT_APPROVED, "the write has no approval")
+        approval_id = _approval_id(reference)
+        if approval_id == current.author:
             raise WorkspaceRefusal(
                 GIT_WRITE_NOT_APPROVED, "the author cannot approve their own write"
             )
-        if digest != current.digest:
-            raise WorkspaceRefusal(
-                GIT_WRITE_DIGEST_MISMATCH, "the digest is not the reviewed digest"
+        redeemer, admitted = _default_redeemer() if redeem is None else (redeem, False)
+        if not admitted:
+            _redeem_blocking(
+                redeemer,
+                reference,
+                tool=tool,
+                arguments=arguments,
+                caller=caller,
+                now=now or datetime.now(UTC),
             )
-        return self._apply(write_id, GitWriteEvent.APPROVE, approver=approver)
+        return self._apply(write_id, GitWriteEvent.APPROVE, approver=approval_id)
 
     def revise(self, write_id: str) -> GitWrite:
         """Return a reviewed or approved write to Drafted and clear the approval."""

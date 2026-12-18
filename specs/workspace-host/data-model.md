@@ -50,5 +50,5 @@ Illegal pairs: Absent+Provisioned, Absent+ProvisionFailed, Absent+Suspend, Absen
 
 Initial: Untrusted (a missing record reads Untrusted).
 Terminal: none (Trusted and Untrusted alternate).
-Refusal: `WORKSPACE_STATE_ILLEGAL` (a Grant on a Trusted record, a Revoke or a HostChanged on an Untrusted record).
+Refusal: `WORKSPACE_TRUST_STATE_ILLEGAL` (a Grant on a Trusted record, a Revoke or a HostChanged on an Untrusted record).
 Illegal pairs: Untrusted+Revoke, Untrusted+HostChanged, Trusted+Grant.

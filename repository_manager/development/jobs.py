@@ -230,6 +230,7 @@ class DurableJobView(BaseModel):
     operation: StrictStr
     kind: StrictStr = "repository.operation"
     state: JobState
+    engine_state: StrictStr = ""
     repository_id: StrictStr
     tenant_id: StrictStr
     owner_id: StrictStr
@@ -342,6 +343,29 @@ class DurableJobView(BaseModel):
         if value is not None and not _PAYLOAD_DIGEST_RE.fullmatch(value):
             raise ValueError("operation payload digest is invalid")
         return value
+
+    @model_validator(mode="before")
+    @classmethod
+    def project_state(cls, data: Any) -> Any:
+        """The one place a job state is assigned: the projection of the engine state.
+
+        A view built from the engine state takes ``state`` from it; a view that already carries a
+        ``state`` records that value as the engine state it mirrors. The manager holds no
+        transition function for a job (``RM-GOVERNANCE-R041.4``).
+        """
+        if not isinstance(data, Mapping):
+            return data
+        values = dict(data)
+        if values.get("state") is not None:
+            values["engine_state"] = JobState(values["state"]).value
+        elif values.get("engine_state"):
+            values["state"] = JobState(values["engine_state"])
+        return values
+
+    @classmethod
+    def project(cls, engine_state: JobState | str, **fields: Any) -> DurableJobView:
+        """The view of a job at ``engine_state``."""
+        return cls.model_validate({**fields, "engine_state": JobState(engine_state).value})
 
     @field_validator("dependencies", "host_labels", "anti_affinity", mode="before")
     @classmethod
@@ -2052,7 +2076,7 @@ class FakeRepositoryJobPort:
     def _identity_kwargs(raw: Mapping[str, Any], repository_id: str) -> dict[str, Any]:
         tenant_id = str(raw.get("tenant_id") or raw.get("tenant") or "")
         job_id = FakeRepositoryJobPort._job_id(tenant_id, str(raw["idempotency_key"]))
-        state = JobState.READY if not raw.get("dependencies") else JobState.SUBMITTED
+        engine_state = "submitted" if raw.get("dependencies") else "ready"
         return {
             "job_id": job_id,
             "work_item_id": FakeRepositoryJobPort._work_item_id(job_id),
@@ -2063,7 +2087,7 @@ class FakeRepositoryJobPort:
             "session_id": str(raw.get("session_id") or ""),
             "base_ref": str(raw["base_ref"]),
             "base_sha": str(raw["base_sha"]),
-            "state": state,
+            "engine_state": engine_state,
         }
 
     @staticmethod
@@ -2348,8 +2372,12 @@ class FakeRepositoryJobPort:
         self.cancel_calls += 1
         if view.state == JobState.CANCELLED:
             return JobMutationResult(job=view, changed=False)
-        updated = view.model_copy(
-            update={"state": JobState.CANCELLED, "updated_at": _timestamp(now)}
+        updated = DurableJobView.project(
+            JobState.CANCELLED,
+            **{
+                **view.model_dump(exclude={"state", "engine_state"}),
+                "updated_at": _timestamp(now),
+            },
         )
         self.rows[job_id] = updated
         return JobMutationResult(job=updated, changed=True)

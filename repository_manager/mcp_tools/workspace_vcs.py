@@ -54,10 +54,19 @@ def run_action(vcs: WorkspaceVcs, action: str, a: dict[str, Any]) -> Any:
         "unstage_hunks": lambda: vcs.unstage_hunks(
             *who, a["hunk_ids"], a["paths"], a["tenant"]
         ),
-        "commit": lambda: vcs.commit(*who, a["paths"], a["message"], a["tenant"]),
+        "commit": lambda: vcs.commit(
+            *who,
+            a["paths"],
+            a["message"],
+            a["tenant"],
+            a["approval_ref"],
+            a["changeset_digest"],
+        ),
         "branch": lambda: vcs.branch(*who, a["name"], a["tenant"]),
         "switch": lambda: vcs.switch(*who, a["name"], a["tenant"]),
-        "push": lambda: vcs.push(*who, a["name"], a["tenant"]),
+        "push": lambda: vcs.push(
+            *who, a["name"], a["tenant"], a["approval_ref"], a["changeset_digest"]
+        ),
     }
     try:
         return calls[action]()
@@ -99,6 +108,14 @@ def register_workspace_vcs_tools(
         name: str | None = Field(
             default=None, description="Branch name for 'branch', 'switch' and 'push'."
         ),
+        approval_ref: str | None = Field(
+            default=None,
+            description="The approval proof of 'commit' and 'push': bound to this call, redeemed once.",
+        ),
+        changeset_digest: str | None = Field(
+            default=None,
+            description="The digest the reviewer saw: 'changeset_digest' of status for 'commit', 'head_digest' for 'push'.",
+        ),
     ) -> dict[str, Any]:
         """Stage hunks, commit reviewed paths and promote through the merge queue.
 
@@ -116,5 +133,7 @@ def register_workspace_vcs_tools(
             "paths": paths or [],
             "message": message or "",
             "name": name or "",
+            "approval_ref": approval_ref or "",
+            "changeset_digest": changeset_digest or "",
         }
         return await run_blocking(run_action, make(context), resolved, args)

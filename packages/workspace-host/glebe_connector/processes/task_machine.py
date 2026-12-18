@@ -1,14 +1,14 @@
 """The task run state machine: one stored state, one edge table, one transition function.
 
 One task run is one stored state; ``Cancel`` carries a cause that is data of the run, not a state.
-An event with no edge is the refusal ``WORKSPACE_STATE_ILLEGAL`` and changes nothing.
+An event with no edge is the refusal ``TASK_STATE_ILLEGAL`` and changes nothing.
 """
 
 from __future__ import annotations
 
 from enum import StrEnum
 
-from glebe_connector.errors import WORKSPACE_STATE_ILLEGAL, Refusal
+from glebe_connector.errors import TASK_STATE_ILLEGAL, Refusal
 
 
 class TaskState(StrEnum):
@@ -53,5 +53,5 @@ def transition(state: TaskState, event: TaskEvent) -> TaskState:
         return EDGES[(TaskState(state), TaskEvent(event))]
     except KeyError:
         raise Refusal(
-            WORKSPACE_STATE_ILLEGAL, f"a {state} task run does not accept {event}"
+            TASK_STATE_ILLEGAL, f"a {state} task run does not accept {event}"
         ) from None

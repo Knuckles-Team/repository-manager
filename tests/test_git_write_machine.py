@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import timedelta
 from pathlib import Path
 
@@ -144,6 +145,42 @@ class _Clock:
         return self.now
 
 
+class _Refused(Exception):
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+class _Verifier:
+    """A redeemer that binds a proof to one tool and caller and spends it once."""
+
+    def __init__(self) -> None:
+        self.spent: set[str] = set()
+
+    async def __call__(self, reference, *, tool, arguments, caller, now):
+        proof = json.loads(reference)
+        if proof["tool"] != tool or proof["caller"] != caller:
+            raise _Refused("approval_unbound")
+        if proof["approval_id"] in self.spent:
+            raise _Refused("approval_spent")
+        self.spent.add(proof["approval_id"])
+
+
+def _proof(approval_id: str = "ap-1", tool: str = "rm_workspace_vcs_commit", caller: str = "alice") -> str:
+    return json.dumps({"approval_id": approval_id, "tool": tool, "caller": caller})
+
+
+def _approve(ledger, write_id, reference=None, *, verifier=None, caller="alice"):
+    return ledger.approve_from_proof(
+        write_id,
+        _proof() if reference is None else reference,
+        tool="rm_workspace_vcs_commit",
+        arguments={"checkout_id": "c"},
+        caller=caller,
+        redeem=verifier or _Verifier(),
+    )
+
+
 def _approved(tmp_path: Path, ttl: int = 600):
     clock = _Clock()
     service = fx.make_service(tmp_path, fx.make_repository(tmp_path), clock=clock)
@@ -152,13 +189,13 @@ def _approved(tmp_path: Path, ttl: int = 600):
     digest = changeset_digest(["@@ a", "@@ b"])
     write = ledger.draft(lease["checkout_id"], "alice")
     ledger.review(write.write_id, digest)
-    approved = ledger.approve(write.write_id, "bob", digest)
+    approved = _approve(ledger, write.write_id)
     return clock, service, lease, ledger, approved, digest
 
 
 def test_a_write_needs_the_approved_digest(tmp_path: Path):
     _, service, lease, ledger, approved, digest = _approved(tmp_path)
-    assert approved.state is S.APPROVED and approved.approver == "bob"
+    assert approved.state is S.APPROVED and approved.approver == "ap-1"
     ran = []
     ledger.write(approved.write_id, service, lease["fence_token"], "acme", digest, lambda: ran.append(1))
     assert ran == [1] and ledger.get(approved.write_id).state is S.WRITTEN
@@ -174,17 +211,34 @@ def test_an_unreviewed_write_and_a_changed_review_refuse(tmp_path: Path):
     draft = ledger.draft(lease["checkout_id"], "alice")
     assert _code(lambda: ledger.write(draft.write_id, service, lease["fence_token"], "acme", digest, lambda: None)) == "GIT_WRITE_NOT_APPROVED"
     ledger.review(draft.write_id, digest)
-    assert _code(lambda: ledger.approve(draft.write_id, "bob", "f" * 64)) == "GIT_WRITE_DIGEST_MISMATCH"
+    assert _code(lambda: _approve(ledger, draft.write_id, "")) == "GIT_WRITE_NOT_APPROVED"
+    assert _code(lambda: _approve(ledger, draft.write_id, "not json")) == "GIT_WRITE_NOT_APPROVED"
     assert ledger.revise(approved.write_id).state is S.DRAFTED
     assert ledger.get(approved.write_id).digest == "" and ledger.get(approved.write_id).approver == ""
 
 
 def test_an_author_cannot_approve_their_own_write(tmp_path: Path):
     _, _, lease, ledger, _, digest = _approved(tmp_path)
+    write = ledger.draft(lease["checkout_id"], "ap-9")
+    ledger.review(write.write_id, digest)
+    assert _code(lambda: _approve(ledger, write.write_id, _proof("ap-9"))) == "GIT_WRITE_NOT_APPROVED"
+    assert ledger.get(write.write_id).state is S.REVIEWED
+
+
+def test_a_proof_for_another_call_or_caller_or_a_spent_proof_refuses_and_a_free_digest_is_not_taken(tmp_path: Path):
+    _, _, lease, ledger, _, digest = _approved(tmp_path)
+    verifier = _Verifier()
     write = ledger.draft(lease["checkout_id"], "alice")
     ledger.review(write.write_id, digest)
-    assert _code(lambda: ledger.approve(write.write_id, "alice", digest)) == "GIT_WRITE_NOT_APPROVED"
-    assert ledger.get(write.write_id).state is S.REVIEWED
+    assert _code(lambda: _approve(ledger, write.write_id, _proof(tool="rm_workspace_vcs_push"), verifier=verifier)) == "GIT_WRITE_NOT_APPROVED"
+    assert _code(lambda: _approve(ledger, write.write_id, caller="mallory", verifier=verifier)) == "GIT_WRITE_NOT_APPROVED"
+    approved = _approve(ledger, write.write_id, verifier=verifier)
+    assert approved.digest == digest and approved.approver == "ap-1"
+    second = ledger.draft(lease["checkout_id"], "alice")
+    ledger.review(second.write_id, digest)
+    assert _code(lambda: _approve(ledger, second.write_id, verifier=verifier)) == "GIT_WRITE_NOT_APPROVED"
+    assert ledger.get(second.write_id).state is S.REVIEWED
+    assert not hasattr(ledger, "approve")
 
 
 def test_a_lapsed_lease_refuses_the_write(tmp_path: Path):

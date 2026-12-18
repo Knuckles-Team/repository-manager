@@ -235,7 +235,7 @@ EXPECTED_TOOL_NAMES = (
 # Recomputed for the repository_manager_bump_version description: the tool bumps
 # with autoversioner now, and its description says so.
 BASELINE_CATALOG_SHA256 = (
-    "81429a151ce6e859feb206b50cc246a1a2fcd9258de17a5dac60167eaa0b6f8a"
+    "018a4438af3f0aa6c36b904fc5cad4739588bc8812917d5f8e9e49decf70ad50"
 )
 
 

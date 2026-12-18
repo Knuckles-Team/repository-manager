@@ -19,6 +19,13 @@ EXPECTED_TERMINAL = {
     "idle_timeout_s": 3600,
     "secret_bearing": True,
     "required_scope": "workspace:exec",
+    "open_params": [
+        {"name": "workspace_id", "type": "string", "required": True, "max_length": 128, "minimum": None, "maximum": None},
+        {"name": "terminal_id", "type": "string", "required": False, "max_length": 128, "minimum": None, "maximum": None},
+        {"name": "shell_id", "type": "string", "required": False, "max_length": 64, "minimum": None, "maximum": None},
+        {"name": "cols", "type": "integer", "required": False, "max_length": None, "minimum": 1, "maximum": 1000},
+        {"name": "rows", "type": "integer", "required": False, "max_length": None, "minimum": 1, "maximum": 1000},
+    ],
 }
 
 
@@ -37,6 +44,21 @@ def test_a_kind_that_is_not_declared_is_unknown(channels, trusted):
     with pytest.raises(ChannelRefusal) as refused:
         channels.server.open("lsp", "alice", hosts.TENANT)
     assert refused.value.reason == "CHANNEL_KIND_UNKNOWN"
+
+
+# spec: RM-WORKSPACE-PROCESSES-R006.1
+def test_the_open_parameters_are_a_closed_schema(channels, trusted):
+    from support import hosts
+
+    for bad in (
+        {},
+        {"workspace_id": "w", "extra": "x"},
+        {"workspace_id": "w", "cols": 0},
+        {"workspace_id": 7},
+    ):
+        with pytest.raises(ChannelRefusal) as refused:
+            channels.server.open("terminal", "alice", hosts.TENANT, bad)
+        assert refused.value.reason == "CHANNEL_OPEN_PARAMS_INVALID"
 
 
 # spec: RM-WORKSPACE-PROCESSES-R006.1

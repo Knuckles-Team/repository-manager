@@ -87,3 +87,65 @@ def make_service(
     fake = RealGit(str(repo.parent), {"x": str(repo)})
     settings = CheckoutSettings(kind, str(tmp_path / "tenants"))
     return WorkspaceCheckouts(fake, registry, settings, clock)
+
+
+class Verifier:
+    """A redeemer that binds a proof to one tool and caller and spends it once."""
+
+    def __init__(self) -> None:
+        self.spent: set[str] = set()
+        self.count = 0
+
+    async def __call__(self, reference, *, tool, arguments, caller, now):
+        import json
+
+        proof = json.loads(reference)
+        if proof["tool"] != tool or proof["caller"] != caller:
+            raise _Unbound("approval_unbound")
+        if proof["approval_id"] in self.spent:
+            raise _Unbound("approval_spent")
+        self.spent.add(proof["approval_id"])
+
+
+class _Unbound(Exception):
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+def make_vcs(checkouts, **kwargs):
+    """A version control service whose approvals redeem through :class:`Verifier`."""
+    from repository_manager.workspace_vcs import WorkspaceVcs
+
+    kwargs.setdefault("redeem", Verifier())
+    kwargs.setdefault("caller", lambda: "alice")
+    return WorkspaceVcs(checkouts, **kwargs)
+
+
+def approval(tool: str, caller: str = "alice") -> str:
+    """A proof for one call of ``tool``, with a fresh identifier."""
+    import json
+    import uuid
+
+    return json.dumps(
+        {"approval_id": uuid.uuid4().hex, "tool": tool, "caller": caller}
+    )
+
+
+def commit(vcs, who, paths, message, tenant=None):
+    """Commit as an approved write: the digest is the one status reports."""
+    digest = vcs.status(*who, tenant)["changeset_digest"]
+    return vcs.commit(
+        *who,
+        paths,
+        message,
+        tenant,
+        approval("rm_workspace_vcs_commit"),
+        digest,
+    )
+
+
+def push(vcs, who, name="", tenant=None):
+    """Offer the branch as an approved write: the digest is the one status reports."""
+    digest = vcs.status(*who, tenant)["head_digest"]
+    return vcs.push(*who, name, tenant, approval("rm_workspace_vcs_push"), digest)

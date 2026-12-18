@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from glebe_connector.errors import WORKSPACE_STATE_ILLEGAL, Refusal
+from glebe_connector.errors import TERMINAL_STATE_ILLEGAL, Refusal
 from glebe_connector.processes import machines
 from glebe_connector.processes.machines import TerminalEvent, TerminalState
 from support import ontology
@@ -102,7 +102,7 @@ def test_terminal_edge(source, event, target):
 def test_terminal_refusal_of_every_other_pair(source, event):
     with pytest.raises(Refusal) as refused:
         machines.transition(source, event)
-    assert refused.value.code == WORKSPACE_STATE_ILLEGAL
+    assert refused.value.code == TERMINAL_STATE_ILLEGAL
 
 
 # spec: RM-WORKSPACE-PROCESSES-R001.1

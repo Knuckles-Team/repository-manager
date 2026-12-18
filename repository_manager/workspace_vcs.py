@@ -20,9 +20,12 @@ from pathlib import Path
 from typing import Any
 
 from repository_manager import merge_queue, safe_commit
+from repository_manager.git_write import GitWriteLedger, Redeemer, changeset_digest
 from repository_manager.lane_record import LaneRecord
 from repository_manager.workspace_checkout import WorkspaceCheckouts
 from repository_manager.workspace_refusal import (
+    GIT_WRITE_DIGEST_MISMATCH,
+    GIT_WRITE_NOT_APPROVED,
     WORKSPACE_STATE_ILLEGAL,
     WorkspaceRefusal,
 )
@@ -211,10 +214,63 @@ class WorkspaceVcs:
         *,
         gate: Gate = None,
         enqueue: Callable[..., dict[str, Any]] | None = None,
+        ledger: GitWriteLedger | None = None,
+        redeem: Redeemer | None = None,
+        caller: Callable[[], str] | None = None,
     ) -> None:
         self.checkouts = checkouts
         self.gate = gate
         self._enqueue = enqueue or merge_queue.enqueue
+        self.ledger = ledger or GitWriteLedger()
+        self._redeem = redeem
+        self._caller = caller or _sdk_caller
+
+    def _approved_write(
+        self,
+        tool: str,
+        record: LaneRecord,
+        fence_token: str,
+        tenant: str | None,
+        arguments: dict[str, Any],
+        approval_ref: str,
+        claimed_digest: str,
+        content_digest: str,
+        action: Callable[[], Any],
+    ) -> Any:
+        """Run a git write as a reviewed and approved write (``RM-GOVERNANCE-R041.5``).
+
+        The caller states the digest of the changeset it reviewed; the approval is a proof bound
+        to this call, so it binds that digest. The write runs only when the content now at hand
+        has the same digest, under a live lease.
+        """
+        if not approval_ref:
+            raise WorkspaceRefusal(GIT_WRITE_NOT_APPROVED, "the write has no approval")
+        if not claimed_digest:
+            raise WorkspaceRefusal(
+                GIT_WRITE_DIGEST_MISMATCH, "the call names no changeset digest"
+            )
+        write = self.ledger.draft(record.lane_id, record.owner_id)
+        self.ledger.review(write.write_id, claimed_digest)
+        try:
+            self.ledger.approve_from_proof(
+                write.write_id,
+                approval_ref,
+                tool=tool,
+                arguments=arguments,
+                caller=self._caller(),
+                redeem=self._redeem,
+            )
+        except WorkspaceRefusal:
+            self.ledger.refuse(write.write_id)
+            raise
+        return self.ledger.write(
+            write.write_id,
+            self.checkouts,
+            fence_token,
+            tenant,
+            content_digest,
+            action,
+        )
 
     def _tree(
         self, checkout_id: str, fence_token: str, tenant: str | None
@@ -268,7 +324,12 @@ class WorkspaceVcs:
         names = [n for n in untracked.split("\0") if n]
         for name in names:
             files.setdefault(name, {"path": name, "hunks": [], "untracked": True})
-        return {"files": list(files.values()), "conflicts": []}
+        return {
+            "files": list(files.values()),
+            "conflicts": [],
+            "changeset_digest": _staged_digest(tree),
+            "head_digest": _head_digest(tree),
+        }
 
     # -- staging -----------------------------------------------------------------
     def stage_hunks(
@@ -329,9 +390,31 @@ class WorkspaceVcs:
         paths: Sequence[str],
         message: str,
         tenant: str | None = None,
+        approval_ref: str = "",
+        changeset_digest: str = "",
     ) -> dict[str, Any]:
-        """Commit the reviewed ``paths`` through ``safe_commit`` and its declared gate."""
-        _, tree = self._writable(checkout_id, fence_token, tenant)
+        """Commit the reviewed ``paths`` as an approved write through ``safe_commit`` and its gate."""
+        record, tree = self._writable(checkout_id, fence_token, tenant)
+        return self._approved_write(
+            "rm_workspace_vcs_commit",
+            record,
+            fence_token,
+            tenant,
+            {
+                "checkout_id": checkout_id,
+                "paths": list(paths),
+                "message": message,
+                "changeset_digest": changeset_digest,
+            },
+            approval_ref,
+            changeset_digest,
+            _staged_digest(tree),
+            lambda: self._commit(tree, paths, message),
+        )
+
+    def _commit(
+        self, tree: str, paths: Sequence[str], message: str
+    ) -> dict[str, Any]:
         staged = [
             n
             for n in _must(
@@ -392,9 +475,28 @@ class WorkspaceVcs:
         fence_token: str,
         name: str = "",
         tenant: str | None = None,
+        approval_ref: str = "",
+        changeset_digest: str = "",
     ) -> dict[str, Any]:
-        """Offer the branch to the merge queue; the queue promotes it."""
+        """Offer the branch to the merge queue as an approved write; the queue promotes it."""
         record, tree = self._writable(checkout_id, fence_token, tenant)
+        return self._approved_write(
+            "rm_workspace_vcs_push",
+            record,
+            fence_token,
+            tenant,
+            {
+                "checkout_id": checkout_id,
+                "name": name,
+                "changeset_digest": changeset_digest,
+            },
+            approval_ref,
+            changeset_digest,
+            _head_digest(tree),
+            lambda: self._offer(record, tree, name),
+        )
+
+    def _offer(self, record: LaneRecord, tree: str, name: str) -> dict[str, Any]:
         branch = name or record.branch
         offered = self._enqueue(
             branch,
@@ -404,6 +506,22 @@ class WorkspaceVcs:
             lane_registry=self.checkouts.registry,
         )
         return {"candidate": str(offered.get("id", branch)), "queued": True}
+
+
+def _staged_digest(tree: str) -> str:
+    """The digest of the staged changeset of a checkout."""
+    return changeset_digest([_diff_texts(tree)[0]])
+
+
+def _head_digest(tree: str) -> str:
+    """The digest of the commit a push offers."""
+    return changeset_digest([_must(_git(tree, "rev-parse", "HEAD"), "rev-parse").strip()])
+
+
+def _sdk_caller() -> str:
+    from scion_sdk.identity import current_actor
+
+    return current_actor().actor_id
 
 
 def _chosen(

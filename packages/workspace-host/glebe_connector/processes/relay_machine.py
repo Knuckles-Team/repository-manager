@@ -1,14 +1,14 @@
 """The relay process state machine: one stored state, one edge table, one transition function.
 
 One relayed process (a language server or a debug adapter) is one stored state; the restart budget is data of the channel kind.
-An event with no edge is the refusal ``WORKSPACE_STATE_ILLEGAL`` and changes nothing.
+An event with no edge is the refusal ``RELAY_STATE_ILLEGAL`` and changes nothing.
 """
 
 from __future__ import annotations
 
 from enum import StrEnum
 
-from glebe_connector.errors import WORKSPACE_STATE_ILLEGAL, Refusal
+from glebe_connector.errors import RELAY_STATE_ILLEGAL, Refusal
 
 
 class RelayState(StrEnum):
@@ -57,5 +57,5 @@ def transition(state: RelayState, event: RelayEvent) -> RelayState:
         return EDGES[(RelayState(state), RelayEvent(event))]
     except KeyError:
         raise Refusal(
-            WORKSPACE_STATE_ILLEGAL, f"a {state} relay process does not accept {event}"
+            RELAY_STATE_ILLEGAL, f"a {state} relay process does not accept {event}"
         ) from None

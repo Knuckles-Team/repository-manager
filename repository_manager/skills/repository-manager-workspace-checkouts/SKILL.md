@@ -39,12 +39,14 @@ The served tool names are one per action: `rm_workspace_checkout_allocate`, `rm_
 1. Allocate with an `idempotency_key`. A repeat with the same key returns the same checkout. Keep the `fence_token`: it is a bearer credential. Never print or store it, and log at most the first 8 hex characters of its SHA-256.
 2. Heartbeat before `lease_expires_at`. A lease that is not renewed expires and frees the branch for reclaim; it removes no file.
 3. Read `status`. A hunk id does not change when other hunks are staged. Stage the hunks to commit; a hunk that is already staged changes nothing.
-4. Commit only the reviewed `paths`. The commit runs the declared gate; a red gate commits nothing.
+4. `commit` and `push` are approved writes. Read `changeset_digest` (for `commit`) or `head_digest` (for `push`) from `status`, get an approval proof bound to that call from the owner, and pass both as `approval_ref` and `changeset_digest`. The proof is spent once; a digest that differs from the content now at hand refuses `GIT_WRITE_DIGEST_MISMATCH` and writes nothing. Commit only the reviewed `paths`. The commit runs the declared gate; a red gate commits nothing.
 5. `push` offers the branch to the merge queue and returns the candidate id. The queue promotes it. Nothing here runs `git push`.
 6. Release when the work ends. A clean checkout whose commits are all in the base is removed with its own directory only. Any other checkout stays and returns its recovery anchor.
 
 ## Refusals
 - `WORKSPACE_STATE_ILLEGAL`: another lane holds the branch, the lease is not live (any write action on a lane that is not Active or whose expiry has passed refuses), a switch finds a dirty checkout, or a staged path still holds conflict regions.
+- `GIT_WRITE_NOT_APPROVED`: no proof, a proof for another call or caller, or one already spent.
+- `GIT_WRITE_DIGEST_MISMATCH`: the digest is missing or differs from the content to write.
 - `WORKSPACE_FORBIDDEN`: the principal or fence token does not match the lane.
 - `WORKSPACE_NOT_FOUND`: the checkout id is unknown or belongs to another tenant.
 - `LANE_QUOTA_EXCEEDED`: a count or disk quota refuses the allocation.

@@ -93,7 +93,7 @@ One machine per terminal. A serial event queue per terminal orders the events, s
 
 Initial: Starting
 Terminal: Exited, Killed
-Refusal: `WORKSPACE_STATE_ILLEGAL` for an event that has no edge; the state stays unchanged.
+Refusal: `TERMINAL_STATE_ILLEGAL` for an event that has no edge; the state stays unchanged.
 Illegal pairs: every pair not in the table. From Starting: ClientDetached, ClientAttached, ProcessExited, DetachTimeout. From Running: Started, SpawnFailed, ClientAttached, DetachTimeout. From Detached: Started, SpawnFailed, ClientDetached. From Exited: every event. From Killed: every event.
 
 ## State machine: task
@@ -112,7 +112,7 @@ One machine per task run. `Cancel` carries a cause: `caller` or `workspace_close
 
 Initial: Queued
 Terminal: Succeeded, Failed, Cancelled
-Refusal: `WORKSPACE_STATE_ILLEGAL` for an event that has no edge; the state stays unchanged.
+Refusal: `TASK_STATE_ILLEGAL` for an event that has no edge; the state stays unchanged.
 Illegal pairs: every pair not in the table. From Queued: ExitZero, ExitNonZero, TimedOut. From Running: SlotGranted, StartFailed. From Succeeded: every event. From Failed: every event. From Cancelled: every event.
 
 ## State machine: relay-process
@@ -135,5 +135,5 @@ One machine per relayed process: a language server or a debug adapter. The resta
 
 Initial: Starting
 Terminal: Stopped
-Refusal: `WORKSPACE_STATE_ILLEGAL` for an event that has no edge; input bytes that arrive while the state is not Running are discarded and answered with a state frame.
+Refusal: `RELAY_STATE_ILLEGAL` for an event that has no edge; input bytes that arrive while the state is not Running are discarded and answered with a state frame.
 Illegal pairs: every pair not in the table. From Starting: BackoffElapsed, ClientOpened. From Running: Spawned, BackoffElapsed, ClientOpened. From Backoff: Spawned, CrashedWithBudget, CrashedNoBudget, ClientOpened. From Failed: Spawned, CrashedWithBudget, CrashedNoBudget, BackoffElapsed. From Stopped: every event.

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 from glebe_connector import lifecycle, trust
-from glebe_connector.errors import WORKSPACE_STATE_ILLEGAL, Refusal
+from glebe_connector.errors import WORKSPACE_STATE_ILLEGAL, WORKSPACE_TRUST_STATE_ILLEGAL, Refusal
 from support import ontology
 from glebe_connector.models import Event, State, Trust, TrustEvent
 
@@ -58,7 +58,7 @@ def test_trust_edge(source, event, target):
 def test_trust_refusal_of_every_other_pair(source, event):
     with pytest.raises(Refusal) as refused:
         trust.trust_transition(source, event)
-    assert refused.value.code == WORKSPACE_STATE_ILLEGAL
+    assert refused.value.code == WORKSPACE_TRUST_STATE_ILLEGAL
 
 
 # spec: RM-WORKSPACE-HOST-R005.1

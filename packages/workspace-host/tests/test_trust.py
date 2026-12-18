@@ -12,6 +12,7 @@ from glebe_connector import spawn, trust
 from glebe_connector.errors import (
     REFERENCE_UNRESOLVED,
     WORKSPACE_STATE_ILLEGAL,
+    WORKSPACE_TRUST_STATE_ILLEGAL,
     WORKSPACE_TRUST_REQUIRED,
 )
 from glebe_connector.models import State, Trust, TrustEvent
@@ -35,7 +36,7 @@ def every_edge_applies_and_every_other_pair_refuses():
             else:
                 assert hosts.refusal_code(
                     lambda s=state, e=event: trust.trust_transition(s, e)
-                ) == (WORKSPACE_STATE_ILLEGAL)
+                ) == (WORKSPACE_TRUST_STATE_ILLEGAL)
                 refused += 1
     assert refused == 3
 
@@ -52,7 +53,7 @@ def missing_state_fails_closed_and_a_changed_host_revokes(
     assert api.get(workspace.id).trust is Trust.TRUSTED
     assert (
         hosts.refusal_code(lambda: api.trust_set(workspace.id, "Grant"))
-        == WORKSPACE_STATE_ILLEGAL
+        == WORKSPACE_TRUST_STATE_ILLEGAL
     )
     record = services.workspaces.get(workspace.id, hosts.TENANT)
     trust.require_trusted(services, record)

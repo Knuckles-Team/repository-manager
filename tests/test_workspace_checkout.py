@@ -141,12 +141,12 @@ def test_checkout_edit_commit_and_release_end_to_end(tmp_path: Path) -> None:
 
     service = fx.make_service(tmp_path, fx.make_repository(tmp_path))
     lease = service.allocate(_request(branch="feat/e2e", idempotency_key="e2e"))
-    vcs = WorkspaceVcs(service, gate=["true"])
+    vcs = fx.make_vcs(service, gate=["true"])
     who = (lease["checkout_id"], lease["fence_token"])
     (Path(lease["path"]) / "a.txt").write_text("one\nTWO\nthree\n")
     (hunk,) = vcs.status(*who)["files"][0]["hunks"]
     vcs.stage_hunks(*who, hunk_ids=[hunk["id"]])
-    done = vcs.commit(*who, ["a.txt"], "edit a")
+    done = fx.commit(vcs, who, ["a.txt"], "edit a")
     assert done["gate_identity"]["gate_invoked"] is True
     assert fx.git("rev-parse HEAD", lease["path"]) == done["commit"]
     # the committed branch is not in the base yet, so release keeps it and names the anchor

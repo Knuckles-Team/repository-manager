@@ -30,7 +30,7 @@ from glebe_connector.errors import (
     TERMINAL_FRAME_INVALID,
     TERMINAL_LIMIT,
     TOOL_NOT_ADMITTED,
-    WORKSPACE_STATE_ILLEGAL,
+    TERMINAL_STATE_ILLEGAL,
     Refusal,
 )
 from glebe_connector.models import StoredWorkspace
@@ -440,7 +440,7 @@ class TerminalManager:
     def handle_frame(self, terminal: Terminal, payload: bytes) -> None:
         """Take one client frame: input bytes or a resize."""
         if terminal.state is not TerminalState.RUNNING:
-            raise Refusal(WORKSPACE_STATE_ILLEGAL, f"the terminal is {terminal.state}")
+            raise Refusal(TERMINAL_STATE_ILLEGAL, f"the terminal is {terminal.state}")
         if not payload:
             raise Refusal(TERMINAL_FRAME_INVALID, "an empty frame")
         tag, body = payload[0], bytes(payload[1:])
@@ -469,7 +469,7 @@ class TerminalManager:
                 view = view[os.write(fd, view) :]
             except BlockingIOError:
                 if time.monotonic() >= deadline:
-                    raise Refusal(WORKSPACE_STATE_ILLEGAL, "the shell is not reading input") from None
+                    raise Refusal(TERMINAL_STATE_ILLEGAL, "the shell is not reading input") from None
                 select.select([], [fd], [], 0.2)
 
     # -- end -------------------------------------------------------------------
