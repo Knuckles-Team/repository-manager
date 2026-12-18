@@ -13,12 +13,13 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import subprocess
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import pytest
 from fastmcp import Client, FastMCP
+from medulla.generated.index_repository import IndexFileOutcome
 
 from repository_manager.mcp_tools.repository_hydrate import (
     register_repository_hydrate_tools,
@@ -49,18 +50,22 @@ def _digest(content: bytes) -> str:
     return f"sha256:{hashlib.sha256(content).hexdigest()}"
 
 
-@dataclass
-class _Outcome:
-    file_path: str
-    status: str
-    content_digest: str
-    parser_capability_digest: str = f"sha256:{'c' * 64}"
-    diagnostics: list[object] = field(default_factory=list)
+def _outcome(path: str, content: bytes) -> IndexFileOutcome:
+    """The engine's own outcome model; the wire keeps the field name `status`."""
+    return IndexFileOutcome.model_validate(
+        {
+            "file_path": path,
+            "status": "success",
+            "content_digest": _digest(content),
+            "parser_capability_digest": "sha256:" + "c" * 64,
+            "diagnostics": [],
+        }
+    )
 
 
 @dataclass
 class _Result:
-    file_outcomes: list[_Outcome]
+    file_outcomes: list[IndexFileOutcome]
 
 
 class _RecordedEngine:
@@ -76,7 +81,7 @@ class _RecordedEngine:
                 graph.batches.append(files)
                 return _Result(
                     [
-                        _Outcome(path, "success", _digest(content))
+                        _outcome(path, content)
                         for path, content in files
                     ]
                 )
