@@ -34,6 +34,32 @@ def _init_repo(root: Path) -> Path:
     return root
 
 
+@pytest.fixture(autouse=True)
+def isolated_precommit_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep every heal/diagnose in this file off the host-shared pre-commit store.
+
+    ``lane_doctor._check_precommit_home`` lists ``_SHARED_PRECOMMIT_HOME``
+    (``~/.cache/pre-commit`` -- the single store every lane's pre-commit run
+    on this host uses) through ``_orphaned_patch_paths`` on EVERY diagnose,
+    and ``heal`` diagnoses twice per call (before and after repair). That
+    directory is written by other processes at any moment -- the D-OB-12
+    hazard documented on the constant itself (orphaned patch files nobody
+    replays, ``db.db`` ``database is locked`` under concurrent lanes) -- so
+    while this test iterated a directory it does not own, the check's
+    evidence depended on other lanes' pre-commit runs. Everything else the
+    test touches is already per-test: the tmp_path repos, the per-worktree
+    ``repository-manager-mutation.lease``, and the per-worktree tree
+    baseline all live under this test's own git dirs. Point the constant at
+    a private directory; the checks' verdicts (which key off the
+    ``PRE_COMMIT_HOME`` env, not the constant) are unchanged.
+    """
+    store = tmp_path / "private-pre-commit-store"
+    (store / "patch1").mkdir(parents=True)
+    monkeypatch.setattr(lane_doctor, "_SHARED_PRECOMMIT_HOME", store)
+
+
 @pytest.fixture
 def canonical(tmp_path: Path) -> Path:
     return _init_repo(tmp_path / "canonical")
