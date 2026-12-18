@@ -92,6 +92,7 @@ def test_history_identity_cli_reports_a_clean_preview(tmp_path, capsys):
     assert len(out["combined_digest"]) == 64
 
 
+# spec: RM-IDENTITY-R004
 def test_history_identity_cli_output_is_deterministic_across_two_runs(tmp_path, capsys):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init", author=AUTHOR_A)
@@ -106,6 +107,7 @@ def test_history_identity_cli_output_is_deterministic_across_two_runs(tmp_path, 
     assert first == second
 
 
+# spec: RM-IDENTITY-R004
 def test_history_identity_cli_surfaces_unmapped_identity_without_refusing(
     tmp_path, capsys
 ):
@@ -121,6 +123,7 @@ def test_history_identity_cli_surfaces_unmapped_identity_without_refusing(
     assert out["previews"][0]["unmapped_commit_count"] == 1
 
 
+# spec: RM-IDENTITY-R002
 def test_history_identity_cli_refuses_on_diverged_history(tmp_path, capsys):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init", author=AUTHOR_A)
@@ -138,6 +141,7 @@ def test_history_identity_cli_refuses_on_diverged_history(tmp_path, capsys):
     assert "diverged branch histories" in out["refused"]
 
 
+# spec: RM-IDENTITY-R003
 def test_history_identity_cli_refuses_on_incomplete_discovery(tmp_path, capsys):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init", author=AUTHOR_A)
@@ -158,6 +162,7 @@ def test_history_identity_cli_refuses_on_incomplete_discovery(tmp_path, capsys):
     assert "hidden/unclassified ref" in out["refused"]
 
 
+# spec: RM-IDENTITY-R005
 def test_history_identity_cli_refuses_on_a_missing_approval_key(
     tmp_path, capsys, monkeypatch
 ):
@@ -192,6 +197,7 @@ def test_history_identity_cli_refuses_on_a_missing_approval_key(
     assert "approval-key environment variable" in out["error"]
 
 
+# spec: RM-IDENTITY-R005
 def test_history_identity_cli_refuses_an_approval_bound_to_a_different_plan(
     tmp_path, capsys, monkeypatch
 ):

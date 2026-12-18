@@ -25,6 +25,7 @@ from tests.history_identity_git_fixtures import (
 )
 
 
+# spec: RM-IDENTITY-R003
 def test_discover_enumerates_branches_tags_remotes_and_notes(tmp_path):
     repo = init_repo(tmp_path / "repo")
     first = commit(repo, "init")
@@ -68,6 +69,7 @@ def test_discover_digest_changes_after_a_new_commit(tmp_path):
     assert before.digest != after.digest
 
 
+# spec: RM-IDENTITY-R003
 def test_discover_refuses_hidden_ref(tmp_path):
     repo = init_repo(tmp_path / "repo")
     head = commit(repo, "init")
@@ -79,6 +81,7 @@ def test_discover_refuses_hidden_ref(tmp_path):
         discover(repo)
 
 
+# spec: RM-IDENTITY-R003
 def test_discover_refuses_unreadable_ref(tmp_path):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init")
@@ -92,6 +95,7 @@ def test_discover_refuses_unreadable_ref(tmp_path):
         discover(repo)
 
 
+# spec: RM-IDENTITY-R003
 def test_discover_refuses_unreachable_remote(tmp_path):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init")
@@ -102,6 +106,7 @@ def test_discover_refuses_unreachable_remote(tmp_path):
         discover(repo)
 
 
+# spec: RM-IDENTITY-R003
 def test_discover_refuses_shallow_clone(tmp_path):
     source = init_repo(tmp_path / "source")
     commit(source, "one", author=AUTHOR_A)
@@ -115,6 +120,7 @@ def test_discover_refuses_shallow_clone(tmp_path):
         discover(shallow)
 
 
+# spec: RM-IDENTITY-R003
 def test_discover_detects_a_signed_commit(tmp_path):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init")

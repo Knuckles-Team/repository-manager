@@ -40,6 +40,7 @@ def _binding(
     )
 
 
+# spec: RM-IDENTITY-R005
 def test_verify_approval_accepts_a_valid_matching_signature():
     binding = _binding()
     approval = sign_approval(binding, signer="maintainer", key=_KEY)
@@ -49,11 +50,13 @@ def test_verify_approval_accepts_a_valid_matching_signature():
     assert verified is approval
 
 
+# spec: RM-IDENTITY-R005
 def test_verify_approval_rejects_missing_approval():
     with pytest.raises(ApprovalError, match="no approval supplied"):
         verify_approval(None, _binding(), key=_KEY)
 
 
+# spec: RM-IDENTITY-R005
 def test_verify_approval_rejects_expired_approval():
     binding = _binding(expires_at="2000-01-01T00:00:00+00:00")
     approval = sign_approval(binding, signer="maintainer", key=_KEY)
@@ -94,6 +97,7 @@ def test_verify_approval_rejects_a_binding_that_no_longer_matches_the_current_ru
         verify_approval(approval, current_expected, key=_KEY)
 
 
+# spec: RM-IDENTITY-R005
 def test_verify_approval_rejects_a_forged_signature():
     binding = _binding()
     approval = sign_approval(binding, signer="maintainer", key=_KEY)
@@ -103,6 +107,7 @@ def test_verify_approval_rejects_a_forged_signature():
         verify_approval(forged, binding, key=_KEY)
 
 
+# spec: RM-IDENTITY-R005
 def test_verify_approval_rejects_the_wrong_key():
     binding = _binding()
     approval = sign_approval(binding, signer="maintainer", key=_KEY)

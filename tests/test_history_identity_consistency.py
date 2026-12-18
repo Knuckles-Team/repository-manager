@@ -24,6 +24,7 @@ def test_check_history_consistency_passes_for_a_normal_branch(tmp_path):
     admit_for_rewrite_plan(report)  # does not raise
 
 
+# spec: RM-IDENTITY-R002
 def test_check_history_consistency_detects_an_orphan_branch(tmp_path):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init")
@@ -41,6 +42,7 @@ def test_check_history_consistency_detects_an_orphan_branch(tmp_path):
     ) in pair_names
 
 
+# spec: RM-IDENTITY-R002
 def test_admit_for_rewrite_plan_raises_on_a_diverged_report(tmp_path):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init")

@@ -43,6 +43,7 @@ def _policy_mapping_author_a(tmp_path) -> IdentityPolicy:
     )
 
 
+# spec: RM-IDENTITY-R004
 def test_generate_preview_is_deterministic_across_runs(tmp_path):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init", author=AUTHOR_A)
@@ -57,6 +58,7 @@ def test_generate_preview_is_deterministic_across_runs(tmp_path):
     assert first.unmapped_commit_count == 0
 
 
+# spec: RM-IDENTITY-R004
 def test_generate_preview_digest_changes_when_source_mutates(tmp_path):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init", author=AUTHOR_A)
@@ -73,6 +75,7 @@ def test_generate_preview_digest_changes_when_source_mutates(tmp_path):
     assert before.discovery_digest != after.discovery_digest
 
 
+# spec: RM-IDENTITY-R004
 def test_generate_preview_surfaces_collision_warning_for_unmapped_identity(tmp_path):
     repo = init_repo(tmp_path / "repo")
     commit(repo, "init", author=AUTHOR_A)
@@ -87,6 +90,7 @@ def test_generate_preview_surfaces_collision_warning_for_unmapped_identity(tmp_p
     assert any(AUTHOR_B[1] in warning for warning in preview.collision_warnings)
 
 
+# spec: RM-IDENTITY-R004
 def test_generate_preview_folds_policy_digest_and_is_sensitive_to_policy_change(
     tmp_path,
 ):
