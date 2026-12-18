@@ -7,6 +7,6 @@ One task per row of `requirements.md`, in dependency order: governance first, co
 - [x] T001 [US2] RM-CONNECTOR-R004 Keep governance imports under repository-manager authority
 - [x] T002 [US2] RM-CONNECTOR-R003 Route connector transport imports through the public SDK
 - [x] T003 [US1] RM-CONNECTOR-R001 Migrate connector imports to the public SDK boundary
-- [ ] T004 [US2] RM-CONNECTOR-R002 Classify every import from the orchestration package
+- [x] T004 [US2] RM-CONNECTOR-R002 Classify every import from the orchestration package
 - [x] T005 [US1] RM-CONNECTOR-R005 Preserve MCP/CLI contract during connector migration
-- [ ] T006 [US2] RM-CONNECTOR-R006 Remove dead connector adapters after cutover
+- [x] T006 [US2] RM-CONNECTOR-R006 Remove dead connector adapters after cutover
