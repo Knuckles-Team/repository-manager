@@ -48,8 +48,13 @@ Run `pre-commit run --all-files`, the applicable CCCC staged complexity check (n
 
 - `RM-GOVERNANCE-R018.1`: `tests/test_dependency_readiness.py::test_uv_cache_symlink_install_resolves_the_packaged_seed` installs this package with `uv pip install --link-mode=symlink` into a disposable virtual environment, asserts the installed packaged seed really carries symlink components, observes the packaged branch of `_find_workspace_manifest` resolve it to a real path that `_load_manifest_table` reads, and observes the same symlinked path passed as a user-supplied manifest is still refused.
 
+- Test: `tests/governance/test_workspace_provision.py::test_provision_clones_once_reports_the_path_and_refuses_a_root_outside_the_partition` (planned). *(RM-GOVERNANCE-R038)*
+- Test: `tests/governance/test_workspace_provision.py::test_deprovision_removes_only_contained_paths_and_refuses_unmerged_work_without_discard` (planned). *(RM-GOVERNANCE-R039)*
+
 ## Failure modes
 
 | Row | Invalid input | Missing dependency | Concurrency or race | Partial failure | Retry and idempotency | Timeout or limit | Authz boundary | Upgrade, migration, rollback |
 |---|---|---|---|---|---|---|---|---|
 | `RM-GOVERNANCE-R018.1` | RM-GOVERNANCE-R018.1 | n/a: the row reads the installed seed and never consults a package index | n/a: one read of one static package file | n/a: the load is a single typed read; a malformed manifest is refused per file | n/a: a pure read with no state to retry | n/a: no I/O beyond one file read | RM-GOVERNANCE-R018.1 | n/a: no state or artifact to migrate |
+| `RM-GOVERNANCE-R038` | RM-GOVERNANCE-R038 (a root outside the partition or an unreadable manifest refuses) | n/a: git is the only dependency and its absence fails the row | n/a: each environment root is its own tree | RM-GOVERNANCE-R038 (a failed clone leaves the others and reports it) | RM-GOVERNANCE-R038 (a re-run changes nothing that is present) | n/a: bounded by the repository count | n/a: no credential is held by the action | n/a: nothing to migrate |
+| `RM-GOVERNANCE-R039` | RM-GOVERNANCE-R039 (a root outside the partition or an unreadable manifest refuses) | n/a: git is the only dependency and its absence fails the row | n/a: each environment root is its own tree | RM-GOVERNANCE-R039 (a failed clone leaves the others and reports it) | RM-GOVERNANCE-R039 (a re-run changes nothing that is present) | n/a: bounded by the repository count | n/a: no credential is held by the action | n/a: nothing to migrate |

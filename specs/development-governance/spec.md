@@ -79,6 +79,7 @@ Independent test: the bound tests of `RM-GOVERNANCE-R019` and the planned tests 
 - **FR-010**: Quality gates fail closed and pass together (`RM-GOVERNANCE-R019`, `RM-GOVERNANCE-R022`).
 - **FR-012**: The generated code-enhancement report uses the standard hyphenated name (`RM-GOVERNANCE-R033`).
 - **FR-011**: Heavy gates run on a leased inventory host slot (`RM-GOVERNANCE-R023`).
+- **FR-014**: A provisioned development environment receives its checkouts from the workspace manifest, inside its partition, and removal proves containment first (`RM-GOVERNANCE-R038`, `RM-GOVERNANCE-R039`).
 - **FR-013**: New worktrees are populated by copy-on-write from a sibling worktree where the filesystem allows it, optionally with warm build directories, and always report the path taken (`RM-GOVERNANCE-R034`, `RM-GOVERNANCE-R035`, `RM-GOVERNANCE-R036`, `RM-GOVERNANCE-R037`).
 
 ## Success Criteria
