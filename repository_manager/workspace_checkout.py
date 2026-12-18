@@ -21,8 +21,7 @@ from typing import Any
 
 from scion_sdk.config import setting
 
-from repository_manager.checkout_lease import LeaseEvent, LeaseLedger, LeaseState
-from repository_manager.lane_record import LaneRecord
+from repository_manager.lane_record import LaneLifecycleState, LaneRecord
 from repository_manager.workspace_refusal import (
     INVALID_ARGUMENT,
     LANE_QUOTA_EXCEEDED,
@@ -144,9 +143,6 @@ class WorkspaceCheckouts:
         self.registry = registry
         self.settings = settings or CheckoutSettings.from_env()
         self._clock = clock or (lambda: datetime.now(UTC))
-        self.leases = LeaseLedger(
-            os.path.join(self.settings.tenant_root, ".checkout-leases", "leases.sqlite")
-        )
         self._paths: dict[str, dict[str, Any]] = {}
 
     # -- helpers -----------------------------------------------------------------
@@ -221,28 +217,7 @@ class WorkspaceCheckouts:
             raise _refusal_from(result)
         record = self.registry.require(result["lane_id"])
         self._contain(request.tenant, record)
-        self.leases.apply(record.lane_id, LeaseEvent.ALLOCATE)
         return self._answer(record, result)
-
-    def _settle(self, record: LaneRecord) -> None:
-        """Fire ``EXPIRE`` when the deadline of a live lease has passed."""
-        live = self.leases.get(record.lane_id) in (
-            LeaseState.LEASED,
-            LeaseState.RETAINED,
-        )
-        if live and self._clock() >= record.expires_at:
-            self.leases.apply(record.lane_id, LeaseEvent.EXPIRE)
-
-    def expire_due(self) -> tuple[str, ...]:
-        """Expire every live workspace lease whose deadline has passed; the ids that expired."""
-        due = []
-        for record in self.registry.list_records():
-            if _is_workspace(record):
-                before = self.leases.get(record.lane_id)
-                self._settle(record)
-                if before != self.leases.get(record.lane_id):
-                    due.append(record.lane_id)
-        return tuple(due)
 
     def _contain(self, tenant: str, record: LaneRecord) -> None:
         root = os.path.realpath(os.path.join(self.settings.tenant_root, tenant))
@@ -250,13 +225,41 @@ class WorkspaceCheckouts:
         if os.path.commonpath((root, path)) != root:
             raise WorkspaceRefusal(PATH_ESCAPE, "the checkout leaves the tenant root")
 
+    def _settle(self, record: LaneRecord) -> LaneRecord:
+        """Fire ``Expire`` when the deadline of a live lane has passed, and return the lane as stored."""
+        lapsed = (
+            record.state in _LIVE and self._clock() >= record.expires_at
+        )
+        if not lapsed:
+            return record
+        return self.registry.expire(
+            record.lane_id, owner_id=record.owner_id or "", fence=record.fence
+        )
+
+    def expire_due(self) -> tuple[str, ...]:
+        """Expire every workspace lane whose deadline has passed; the ids that expired."""
+        due = []
+        for record in self.registry.list_records():
+            if _is_workspace(record) and self._settle(record).state is not record.state:
+                due.append(record.lane_id)
+        return tuple(due)
+
+    def require_live(
+        self, checkout_id: str, fence_token: str, tenant: str | None = None
+    ) -> LaneRecord:
+        """The one admission point of a write: Active, the fence of the lane, before the expiry."""
+        record = self._settle(self._lane(checkout_id, fence_token, tenant))
+        if record.state is not LaneLifecycleState.ACTIVE:
+            raise WorkspaceRefusal(
+                WORKSPACE_STATE_ILLEGAL, f"the lease is {record.state.value}"
+            )
+        return record
+
     def heartbeat(
         self, checkout_id: str, fence_token: str, tenant: str | None = None
     ) -> dict[str, Any]:
         """Extend the lease of a checkout."""
-        record = self._lane(checkout_id, fence_token, tenant)
-        self._settle(record)
-        self.leases.guard(checkout_id, LeaseEvent.HEARTBEAT)
+        record = self._settle(self._lane(checkout_id, fence_token, tenant))
         try:
             updated = self.registry.heartbeat(
                 checkout_id, owner_id=record.owner_id or "", fence=fence_token
@@ -264,25 +267,24 @@ class WorkspaceCheckouts:
         except Exception as error:
             code = _REGISTRY_REFUSALS.get(type(error).__name__, WORKSPACE_STATE_ILLEGAL)
             raise WorkspaceRefusal(code, str(error)[:200]) from None
-        self.leases.apply(checkout_id, LeaseEvent.HEARTBEAT)
         return {"lease_expires_at": updated.expires_at.isoformat()}
 
     def release(
         self, checkout_id: str, fence_token: str, tenant: str | None = None
     ) -> dict[str, Any]:
         """Release a checkout: a clean one whose commits are all in the base is removed; any other stays."""
-        record = self._lane(checkout_id, fence_token, tenant)
-        self._settle(record)
-        self.leases.guard(checkout_id, LeaseEvent.RELEASE_CLEAN)
+        record = self._settle(self._lane(checkout_id, fence_token, tenant))
+        if record.state not in _LIVE:
+            raise WorkspaceRefusal(
+                WORKSPACE_STATE_ILLEGAL, f"the lease is {record.state.value}"
+            )
         manager = self._worktrees(_tenant_of(record))
         row = self._audit_row(manager, record)
         if row is None or not _nothing_to_lose(row):
-            self.leases.apply(checkout_id, LeaseEvent.RELEASE_DIRTY)
             return {"removed": False, "recovery_anchor": self._anchor(record)}
         self.registry.finish(
             checkout_id, owner_id=record.owner_id or "", fence=fence_token
         )
-        self.leases.apply(checkout_id, LeaseEvent.RELEASE_CLEAN)
         removed = manager.remove(
             record.repository_path,
             record.branch,
@@ -319,6 +321,12 @@ def _nothing_to_lose(row: dict[str, Any]) -> bool:
     if row.get("dirty"):
         return False
     return bool(row.get("merged") or row.get("at_base")) and not row.get("ahead")
+
+
+#: The live lane states: a lease in one of them keeps its branch and its files.
+_LIVE = frozenset(
+    {LaneLifecycleState.ALLOCATING, LaneLifecycleState.ACTIVE, LaneLifecycleState.SUBMITTED}
+)
 
 
 def _is_workspace(record: LaneRecord) -> bool:

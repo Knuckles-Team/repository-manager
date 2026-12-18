@@ -222,6 +222,13 @@ class WorkspaceVcs:
         record = self.checkouts._lane(checkout_id, fence_token, tenant)
         return record, record.worktree_path
 
+    def _writable(
+        self, checkout_id: str, fence_token: str, tenant: str | None
+    ) -> tuple[LaneRecord, str]:
+        """The checkout of a write: admitted only under a live lease (``RM-GOVERNANCE-R041.2``)."""
+        record = self.checkouts.require_live(checkout_id, fence_token, tenant)
+        return record, record.worktree_path
+
     # -- reads -------------------------------------------------------------------
     def _located(
         self, tree: str, texts: tuple[str, str] | None = None
@@ -273,7 +280,7 @@ class WorkspaceVcs:
         tenant: str | None = None,
     ) -> dict[str, Any]:
         """Stage the named hunks, or whole ``paths``; a staged hunk changes nothing."""
-        _, tree = self._tree(checkout_id, fence_token, tenant)
+        _, tree = self._writable(checkout_id, fence_token, tenant)
         if paths:
             self._stage_paths(tree, paths)
         if hunk_ids:
@@ -289,7 +296,7 @@ class WorkspaceVcs:
         tenant: str | None = None,
     ) -> dict[str, Any]:
         """Unstage the named hunks, or whole ``paths``."""
-        _, tree = self._tree(checkout_id, fence_token, tenant)
+        _, tree = self._writable(checkout_id, fence_token, tenant)
         if paths:
             _must(_git(tree, "restore", "--staged", "--", *paths), "unstage")
         if hunk_ids:
@@ -324,7 +331,7 @@ class WorkspaceVcs:
         tenant: str | None = None,
     ) -> dict[str, Any]:
         """Commit the reviewed ``paths`` through ``safe_commit`` and its declared gate."""
-        _, tree = self._tree(checkout_id, fence_token, tenant)
+        _, tree = self._writable(checkout_id, fence_token, tenant)
         staged = [
             n
             for n in _must(
@@ -363,7 +370,7 @@ class WorkspaceVcs:
         self, checkout_id: str, fence_token: str, name: str, tenant: str | None = None
     ) -> dict[str, Any]:
         """Create a branch of the checkout from its base."""
-        record, tree = self._tree(checkout_id, fence_token, tenant)
+        record, tree = self._writable(checkout_id, fence_token, tenant)
         _must(_git(tree, "branch", name, record.base_ref), "branch")
         return {"branch": name}
 
@@ -371,7 +378,7 @@ class WorkspaceVcs:
         self, checkout_id: str, fence_token: str, name: str, tenant: str | None = None
     ) -> dict[str, Any]:
         """Switch the checkout to a branch; a dirty checkout refuses."""
-        _, tree = self._tree(checkout_id, fence_token, tenant)
+        _, tree = self._writable(checkout_id, fence_token, tenant)
         if _must(
             _git(tree, "status", "--porcelain", "--untracked-files=no"), "status"
         ).strip():
@@ -387,7 +394,7 @@ class WorkspaceVcs:
         tenant: str | None = None,
     ) -> dict[str, Any]:
         """Offer the branch to the merge queue; the queue promotes it."""
-        record, tree = self._tree(checkout_id, fence_token, tenant)
+        record, tree = self._writable(checkout_id, fence_token, tenant)
         branch = name or record.branch
         offered = self._enqueue(
             branch,

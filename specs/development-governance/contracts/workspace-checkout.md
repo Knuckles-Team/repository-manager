@@ -6,7 +6,8 @@ Provider: repository-manager RM-GOVERNANCE-R040
 Provider: repository-manager RM-GOVERNANCE-R040.1
 Provider: repository-manager RM-GOVERNANCE-R040.2
 Provider: repository-manager RM-GOVERNANCE-R040.3
-Provider: repository-manager RM-GOVERNANCE-R040.4
+Provider: repository-manager RM-GOVERNANCE-R041.1
+Provider: repository-manager RM-GOVERNANCE-R041.2
 Consumer: repository-manager RM-WORKSPACE-HOST-R001.2
 Consumer: arbora ARBORA-OPS-R996.1
 
@@ -28,7 +29,7 @@ The workspace host is the separate distribution `glebe-connector` of this reposi
 
 ## Lease machine
 
-The lease of a checkout is one explicit state machine (`RM-GOVERNANCE-R040.4`). The states are `Absent` (initial), `Leased`, `Retained`, `Expired` and `Released`; `Expired` and `Released` are terminal. The events are `Allocate`, `Heartbeat`, `ReleaseClean`, `ReleaseDirty` and `Expire`. `Allocate` leases an absent checkout; `Heartbeat` keeps a leased one and resumes a retained one; `ReleaseClean` ends a leased or retained lease released and removes the checkout; `ReleaseDirty` retains a checkout with work at risk and names its recovery anchor; `Expire` fires when the deadline of a leased or retained lease passes. The state is stored, and any other pair refuses `WORKSPACE_STATE_ILLEGAL`. The ontology declares it as `CheckoutLeaseMachine`.
+The lease of a checkout is the lane record of `RM-GOVERNANCE-R041.1`: allocate creates the lane, `heartbeat` is the `Heartbeat` event, `release` is `Finish` or `Abort`, and an expired lease stays live until it is quarantined. A write is admitted only under a live lease (`RM-GOVERNANCE-R041.2`).
 
 ## Refusal codes
 

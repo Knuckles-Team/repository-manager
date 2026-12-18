@@ -67,8 +67,27 @@ def missing_state_fails_closed_and_a_changed_host_revokes(
     changed = trust.host_changed(moved)
     assert [c.state for c in changed] == [Trust.UNTRUSTED]
     assert moved.trusts.get("alice", "repo", "local").state is Trust.UNTRUSTED
-    assert moved.workspaces.get(workspace.id, hosts.TENANT).trust is Trust.UNTRUSTED
+    stored = moved.workspaces.get(workspace.id, hosts.TENANT)
+    assert trust.served_trust(moved, stored) is Trust.UNTRUSTED
     assert trust.host_changed(moved) == []
+
+
+# spec: RM-WORKSPACE-HOST-R005.1
+def trust_is_stored_once_and_the_workspace_reads_it_from_the_table(
+    host, api, workspace
+):
+    import json
+    import sqlite3
+
+    services, _ = host
+    api.trust_set(workspace.id, "Grant")
+    assert api.get(workspace.id).trust is Trust.TRUSTED
+    assert [w.trust for w in api.list()] == [Trust.TRUSTED]
+    with sqlite3.connect(services.workspaces.database.path) as db:
+        bodies = [json.loads(row[0]) for row in db.execute("select body from workspace")]
+    assert bodies and all("trust" not in body for body in bodies)
+    api.trust_set(workspace.id, "Revoke")
+    assert api.get(workspace.id).trust is Trust.UNTRUSTED
 
 
 # spec: RM-WORKSPACE-HOST-R005.5

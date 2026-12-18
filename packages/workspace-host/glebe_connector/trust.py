@@ -13,6 +13,7 @@ from glebe_connector.models import (
     Trust,
     TrustEvent,
     TrustRecord,
+    Workspace,
 )
 from glebe_connector.services import Services
 
@@ -53,7 +54,6 @@ def apply_trust_event(
     saved = services.trusts.save(
         current.model_copy(update={"state": target, "host_id": services.host_id})
     )
-    _mirror(services, saved)
     if target is Trust.UNTRUSTED:
         from glebe_connector import spawn
 
@@ -72,12 +72,21 @@ def _affected(services: Services, record: TrustRecord) -> list[StoredWorkspace]:
     ]
 
 
-def _mirror(services: Services, record: TrustRecord) -> None:
-    for workspace in _affected(services, record):
-        if workspace.trust != record.state:
-            services.workspaces.save(
-                workspace.model_copy(update={"trust": record.state})
-            )
+def served_trust(services: Services, workspace: StoredWorkspace) -> Trust:
+    """The trust of a workspace, read from the trust table on every call.
+
+    The table is the only stored copy; a record of another host identity reads Untrusted.
+    """
+    record = services.trusts.get(
+        workspace.principal, workspace.repository, workspace.location
+    )
+    held = record.state is Trust.TRUSTED and record.host_id == services.host_id
+    return Trust.TRUSTED if held else Trust.UNTRUSTED
+
+
+def served(services: Services, workspace: StoredWorkspace) -> Workspace:
+    """The caller's view of a stored workspace, with its derived trust."""
+    return workspace.served(served_trust(services, workspace))
 
 
 def host_changed(services: Services) -> list[TrustRecord]:

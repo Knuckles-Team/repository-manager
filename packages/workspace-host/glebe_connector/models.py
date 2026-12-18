@@ -117,11 +117,14 @@ class StoredWorkspace(Workspace):
     fence_token: str = Field(default="", repr=False)
     secret_targets: dict[str, str] = Field(default_factory=dict, repr=False)
 
-    def served(self) -> Workspace:
-        """The record a caller may see: no root, checkout id, fence token or reference path."""
-        return Workspace.model_validate(
-            self.model_dump(include=set(Workspace.model_fields))
-        )
+    def served(self, trust: Trust) -> Workspace:
+        """The record a caller may see: no root, checkout id, fence token or reference path.
+
+        ``trust`` is read from the trust table by the caller; the stored body holds no copy.
+        """
+        body = self.model_dump(include=set(Workspace.model_fields))
+        body["trust"] = trust
+        return Workspace.model_validate(body)
 
 
 class TrustRecord(_Closed):

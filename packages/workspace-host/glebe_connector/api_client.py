@@ -38,6 +38,7 @@ from glebe_connector.models import (
     decode_content,
 )
 from glebe_connector.services import Services
+from glebe_connector import trust
 from glebe_connector.trust import apply_trust_event
 
 CHANNEL_KINDS = ("watch", "collab", "presence")
@@ -95,7 +96,7 @@ class WorkspaceApi:
         """List the workspaces of this tenant that the acting user opened."""
         actor = self._actor()
         return [
-            w.served()
+            trust.served(self._services, w)
             for w in self._services.workspaces.list(self._services.settings.tenant)
             if w.principal == actor
         ]
@@ -104,13 +105,13 @@ class WorkspaceApi:
         """Report the facts of every workspace of the caller's tenant (service principals)."""
         service_reader(self._services.settings)
         return [
-            WorkspaceFact.model_validate(facts.workspace_fact(w.served()))
+            WorkspaceFact.model_validate(facts.workspace_fact(trust.served(self._services, w)))
             for w in self._services.workspaces.list(self._services.settings.tenant)
         ]
 
     def get(self, workspace_id: str) -> Workspace:
         """Get one workspace record."""
-        return self._record(workspace_id).served()
+        return trust.served(self._services, self._record(workspace_id))
 
     def open(
         self,
@@ -123,21 +124,26 @@ class WorkspaceApi:
     ) -> Workspace:
         """Open a workspace: lease one checkout for the repository and branch."""
         actor = self._actor()
-        return lifecycle.open(
+        return trust.served(
             self._services,
-            actor,
-            repository,
-            branch,
-            idempotency_key,
-            base,
-            location,
-            secret_refs,
-        ).served()
+            lifecycle.open(
+                self._services,
+                actor,
+                repository,
+                branch,
+                idempotency_key,
+                base,
+                location,
+                secret_refs,
+            ),
+        )
 
     def close(self, workspace_id: str) -> Workspace:
         """Close a workspace: end its processes and release its checkout."""
         self._record(workspace_id)
-        return lifecycle.close(self._services, workspace_id).served()
+        return trust.served(
+            self._services, lifecycle.close(self._services, workspace_id)
+        )
 
     def capabilities(self) -> Capabilities:
         """Get the limits and channel kinds of this host."""
@@ -191,6 +197,13 @@ class WorkspaceApi:
             record.root, self._services.settings, path, offset, length
         )
 
+    def _writable(self, workspace_id: str) -> StoredWorkspace:
+        """A Ready workspace whose checkout lease is live: the manager heartbeat refuses a lapsed one."""
+        record = self._ready(workspace_id)
+        if record.checkout_id:
+            self._services.port.heartbeat(record.checkout_id, record.fence_token)
+        return record
+
     def files_write(
         self,
         workspace_id: str,
@@ -201,7 +214,7 @@ class WorkspaceApi:
         encoding: str = "utf-8",
     ) -> FileWriteResult:
         """Write a file atomically; `if_match` is the revision read, or none for a new file."""
-        record = self._ready(workspace_id)
+        record = self._writable(workspace_id)
         data = decode_content(content, encoding)
         settings = self._services.settings
 
@@ -238,7 +251,7 @@ class WorkspaceApi:
         encoding: str = "utf-8",
     ) -> FileEntry:
         """Create a file or a directory; an existing path refuses."""
-        record = self._ready(workspace_id)
+        record = self._writable(workspace_id)
         data = decode_content(content, encoding)
 
         def create() -> str:
@@ -261,7 +274,7 @@ class WorkspaceApi:
         recursive: bool = False,
     ) -> RemovedPaths:
         """Delete a file or an empty directory; a non-empty directory needs `recursive`."""
-        record = self._ready(workspace_id)
+        record = self._writable(workspace_id)
 
         def delete() -> str:
             return files.delete(record.root, path, recursive).model_dump_json()
@@ -278,7 +291,7 @@ class WorkspaceApi:
         self, workspace_id: str, path: str, new_path: str, idempotency_key: str
     ) -> FileEntry:
         """Rename or move a path inside the root; an existing target refuses."""
-        record = self._ready(workspace_id)
+        record = self._writable(workspace_id)
 
         def rename() -> str:
             return files.rename(

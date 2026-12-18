@@ -6,7 +6,7 @@ Every closed record carries `schema_version` (integer, starting at 1). A reader 
 
 | Entity | Fields | Storage |
 |---|---|---|
-| `Workspace` | `id` (string, 26 characters), `tenant`, `repository`, `branch`, `revision` (string or null), `provider` (`host` or `graph`), `location` (`local`, `remote`, `container`, `cloud`), `principal`, `state`, `trust` (`Untrusted` or `Trusted`), `environment` (`source`, `status`, `versions`), `secret_refs` (list of `name`, `scheme`), `denied` (list of paths), `rev`, `updated_at` | SQLite table `workspace`, one row per workspace, body as JSON |
+| `Workspace` | `id` (string, 26 characters), `tenant`, `repository`, `branch`, `revision` (string or null), `provider` (`host` or `graph`), `location` (`local`, `remote`, `container`, `cloud`), `principal`, `state`, `trust` (`Untrusted` or `Trusted`, derived on read from the `trust` table and never stored in this table), `environment` (`source`, `status`, `versions`), `secret_refs` (list of `name`, `scheme`), `denied` (list of paths), `rev`, `updated_at` | SQLite table `workspace`, one row per workspace, body as JSON |
 | `FileEntry` | `name`, `kind` (`file`, `dir`, `symlink`, `unknown`), `size`, `mtime_ns`, `rev`, `secret_hint`, `link_target` | Not stored; read from the file system |
 | `FileRead` | `path`, `offset`, `length`, `content` (`x-secret-bearing`), `encoding` (`utf-8` or `base64`), `binary`, `rev`, `next_offset` | Not stored |
 | `FileWriteResult` | `path`, `rev`, `size` | Not stored; idempotency table holds it 600 s |

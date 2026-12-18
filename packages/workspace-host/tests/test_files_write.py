@@ -120,3 +120,32 @@ def a_crash_leaves_no_partial_file(host, api, workspace, root, monkeypatch):
         )
         == PATH_ESCAPE
     )
+
+
+# spec: RM-GOVERNANCE-R041.2
+def test_every_file_write_checks_the_lease_first_and_a_lapsed_lease_refuses(host, api, workspace, root):
+    from glebe_connector.errors import WORKSPACE_STATE_ILLEGAL, Refusal
+
+    _, manager = host
+    before = len(manager.actions())
+    api.files_write(workspace.id, "lease.txt", "one", "none", "lw-1")
+    assert manager.actions()[before:] == ["heartbeat"]
+    api.files_create(workspace.id, "made.txt", "lw-2")
+    api.files_rename(workspace.id, "made.txt", "moved.txt", "lw-3")
+    api.files_delete(workspace.id, "moved.txt", "lw-4")
+    assert manager.actions()[before:].count("heartbeat") == 4
+    manager.failure = RuntimeError("WORKSPACE_STATE_ILLEGAL: the lease is expired")
+    for call in (
+        lambda: api.files_write(workspace.id, "lease.txt", "two", "none", "lw-5"),
+        lambda: api.files_create(workspace.id, "other.txt", "lw-6"),
+        lambda: api.files_delete(workspace.id, "lease.txt", "lw-7"),
+        lambda: api.files_rename(workspace.id, "lease.txt", "x.txt", "lw-8"),
+    ):
+        try:
+            call()
+        except Refusal as refusal:
+            assert refusal.code == WORKSPACE_STATE_ILLEGAL
+        else:
+            raise AssertionError("a lapsed lease must refuse the write")
+    assert (root / "lease.txt").read_text() == "one"
+    assert not (root / "other.txt").exists()

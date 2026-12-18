@@ -23,9 +23,14 @@ from . import portable_fs as pfs
 from .lane_quota import LaneQuota, LaneQuotaDecision, LaneQuotaPolicy
 from .lane_record import (
     ACTIVE_STATES,
+    LaneEvent,
     LaneLifecycleState,
     LaneRecord,
+    LaneRegistryError,
+    LaneTransitionError,
+    lane_event,
     lane_id_for,
+    lane_transition,
     new_fence,
     repository_id_for,
 )
@@ -34,20 +39,12 @@ ACTIVE_SQL_STATES = tuple(state.value for state in ACTIVE_STATES)
 _ACTIVE_SQL = "(" + ",".join("?" for _ in ACTIVE_SQL_STATES) + ")"
 
 
-class LaneRegistryError(ValueError):
-    """Base class for stable lane registry refusals."""
-
-
 class LaneConflictError(LaneRegistryError):
     """An immutable identity or uniqueness key conflicts with durable state."""
 
 
 class LaneAuthorizationError(LaneRegistryError):
     """Owner or fencing token does not match the current lane attempt."""
-
-
-class LaneTransitionError(LaneRegistryError):
-    """Lifecycle transition is not legal for the current state."""
 
 
 class LaneQuotaError(LaneRegistryError):
@@ -152,36 +149,6 @@ class FakeDurableLaneAuthority:
             LaneLifecycleState.SUBMITTED,
             LaneLifecycleState.EXPIRED,
         }
-
-    @staticmethod
-    def _legal(current: LaneLifecycleState, target: LaneLifecycleState) -> bool:
-        return target in {
-            LaneLifecycleState.ALLOCATING: {
-                LaneLifecycleState.ACTIVE,
-                LaneLifecycleState.ABORTED,
-                LaneLifecycleState.EXPIRED,
-            },
-            LaneLifecycleState.ACTIVE: {
-                LaneLifecycleState.SUBMITTED,
-                LaneLifecycleState.LANDED,
-                LaneLifecycleState.ABORTED,
-                LaneLifecycleState.EXPIRED,
-                LaneLifecycleState.QUARANTINED,
-            },
-            LaneLifecycleState.SUBMITTED: {
-                LaneLifecycleState.LANDED,
-                LaneLifecycleState.REJECTED,
-                LaneLifecycleState.ABORTED,
-                LaneLifecycleState.EXPIRED,
-                LaneLifecycleState.QUARANTINED,
-            },
-            LaneLifecycleState.EXPIRED: {LaneLifecycleState.QUARANTINED},
-            LaneLifecycleState.OBSERVED_LEGACY: {LaneLifecycleState.ACTIVE},
-            LaneLifecycleState.QUARANTINED: set(),
-            LaneLifecycleState.LANDED: set(),
-            LaneLifecycleState.ABORTED: set(),
-            LaneLifecycleState.REJECTED: set(),
-        }.get(current, set())
 
     def _authorize(
         self, record: LaneRecord, owner_id: str | None, fence: str | None
@@ -349,26 +316,11 @@ class FakeDurableLaneAuthority:
             if record is None:
                 raise LaneRegistryError(f"unknown lane: {lane_id}")
             self._authorize(record, owner_id, fence)
-            target = (
-                LaneLifecycleState(target)
-                if target is not None
-                else {
-                    "activate": LaneLifecycleState.ACTIVE,
-                    "submit": LaneLifecycleState.SUBMITTED,
-                    "finish": LaneLifecycleState.LANDED,
-                    "abort": LaneLifecycleState.ABORTED,
-                    "expire": LaneLifecycleState.EXPIRED,
-                    "quarantine": LaneLifecycleState.QUARANTINED,
-                }.get(operation)
-            )
-            if target is None:
-                raise LaneTransitionError(f"unknown lane operation: {operation}")
+            target = None if target is None else LaneLifecycleState(target)
             if record.state == target:
                 return record
-            if not self._legal(record.state, target):
-                raise LaneTransitionError(
-                    f"illegal lane transition: {record.state.value} -> {target.value}"
-                )
+            event = lane_event(record.state, operation, target)
+            target = lane_transition(record.state, event)
             values = dict(updates or {})
             values.update(
                 {
@@ -398,14 +350,7 @@ class FakeDurableLaneAuthority:
             if record is None:
                 raise LaneRegistryError(f"unknown lane: {lane_id}")
             self._authorize(record, owner_id, fence)
-            if record.state not in {
-                LaneLifecycleState.ALLOCATING,
-                LaneLifecycleState.ACTIVE,
-                LaneLifecycleState.SUBMITTED,
-            }:
-                raise LaneTransitionError(
-                    f"lane in state {record.state.value} cannot heartbeat"
-                )
+            lane_transition(record.state, LaneEvent.HEARTBEAT)
             values = dict(updates)
             values.update(
                 {
@@ -1427,37 +1372,6 @@ class LaneRegistry:
                 "lane mutation refused: owner or fencing token is not current"
             )
         self._check_job_fence_current(record)
-
-    @staticmethod
-    def _legal(current: LaneLifecycleState, target: LaneLifecycleState) -> bool:
-        legal = {
-            LaneLifecycleState.ALLOCATING: {
-                LaneLifecycleState.ACTIVE,
-                LaneLifecycleState.ABORTED,
-                LaneLifecycleState.EXPIRED,
-            },
-            LaneLifecycleState.ACTIVE: {
-                LaneLifecycleState.SUBMITTED,
-                LaneLifecycleState.LANDED,
-                LaneLifecycleState.ABORTED,
-                LaneLifecycleState.EXPIRED,
-                LaneLifecycleState.QUARANTINED,
-            },
-            LaneLifecycleState.SUBMITTED: {
-                LaneLifecycleState.LANDED,
-                LaneLifecycleState.REJECTED,
-                LaneLifecycleState.ABORTED,
-                LaneLifecycleState.EXPIRED,
-                LaneLifecycleState.QUARANTINED,
-            },
-            LaneLifecycleState.EXPIRED: {LaneLifecycleState.QUARANTINED},
-            LaneLifecycleState.QUARANTINED: set(),
-            LaneLifecycleState.LANDED: set(),
-            LaneLifecycleState.ABORTED: set(),
-            LaneLifecycleState.REJECTED: set(),
-            LaneLifecycleState.OBSERVED_LEGACY: {LaneLifecycleState.ACTIVE},
-        }
-        return target in legal.get(current, set())
 
     def _transition(
         self,

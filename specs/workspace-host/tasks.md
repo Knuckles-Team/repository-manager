@@ -33,3 +33,4 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T029 [US2] RM-WORKSPACE-HOST-R010.1 Write the host `pyproject.toml`, the `release-packages` declaration and the import walker test
 - [ ] T030 [US2] RM-WORKSPACE-HOST-R010.2 Write `child_environment`, `FORBIDDEN_ENV` (in `secrets.py`) and `validate_refs`
 - [ ] T031 [US2] RM-WORKSPACE-HOST-R010.3 Write the manager side import test
+- [ ] T032 [US2] RM-WORKSPACE-HOST-R009.4 Render the machine classes into the pack and type `WorkspaceFact.state`

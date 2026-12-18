@@ -58,6 +58,89 @@ ACTIVE_STATES = frozenset(
 )
 
 
+class LaneRegistryError(ValueError):
+    """Base class for stable lane registry refusals."""
+
+
+class LaneTransitionError(LaneRegistryError):
+    """Lifecycle transition is not legal for the current state."""
+
+
+class LaneEvent(StrEnum):
+    """The closed set of lane events; an operation of the registry is one of them."""
+
+    ACTIVATE = "activate"
+    HEARTBEAT = "heartbeat"
+    SUBMIT = "submit"
+    FINISH = "finish"
+    REJECT = "reject"
+    ABORT = "abort"
+    EXPIRE = "expire"
+    QUARANTINE = "quarantine"
+    ADOPT = "adopt"
+
+
+_S, _E = LaneLifecycleState, LaneEvent
+
+#: A new lane is allocating; a discovery scan creates ObservedLegacy and only Adopt leaves it.
+INITIAL = _S.ALLOCATING
+
+#: The one edge table of the lane lifecycle. An Expired lane is still live until it is quarantined.
+LANE_EDGES: dict[tuple[LaneLifecycleState, LaneEvent], LaneLifecycleState] = {
+    (_S.ALLOCATING, _E.ACTIVATE): _S.ACTIVE,
+    (_S.ALLOCATING, _E.HEARTBEAT): _S.ALLOCATING,
+    (_S.ALLOCATING, _E.ABORT): _S.ABORTED,
+    (_S.ALLOCATING, _E.EXPIRE): _S.EXPIRED,
+    (_S.ACTIVE, _E.HEARTBEAT): _S.ACTIVE,
+    (_S.ACTIVE, _E.SUBMIT): _S.SUBMITTED,
+    (_S.ACTIVE, _E.FINISH): _S.LANDED,
+    (_S.ACTIVE, _E.ABORT): _S.ABORTED,
+    (_S.ACTIVE, _E.EXPIRE): _S.EXPIRED,
+    (_S.ACTIVE, _E.QUARANTINE): _S.QUARANTINED,
+    (_S.SUBMITTED, _E.HEARTBEAT): _S.SUBMITTED,
+    (_S.SUBMITTED, _E.FINISH): _S.LANDED,
+    (_S.SUBMITTED, _E.REJECT): _S.REJECTED,
+    (_S.SUBMITTED, _E.ABORT): _S.ABORTED,
+    (_S.SUBMITTED, _E.EXPIRE): _S.EXPIRED,
+    (_S.SUBMITTED, _E.QUARANTINE): _S.QUARANTINED,
+    (_S.EXPIRED, _E.QUARANTINE): _S.QUARANTINED,
+    (_S.OBSERVED_LEGACY, _E.ADOPT): _S.ACTIVE,
+}
+
+
+def lane_transition(state: LaneLifecycleState, event: LaneEvent) -> LaneLifecycleState:
+    """The next lane state of ``state`` under ``event``; any other pair refuses."""
+    try:
+        return LANE_EDGES[(LaneLifecycleState(state), LaneEvent(event))]
+    except KeyError:
+        raise LaneTransitionError(
+            f"illegal lane transition: {LaneLifecycleState(state).value} does not accept {event}"
+        ) from None
+
+
+def lane_event(
+    state: LaneLifecycleState,
+    operation: str,
+    target: LaneLifecycleState | None = None,
+) -> LaneEvent:
+    """The event of a registry operation; a given target names the event that reaches it."""
+    if target is not None:
+        reaching = [
+            event
+            for (source, event), end in LANE_EDGES.items()
+            if source == state and end == target and event is not LaneEvent.HEARTBEAT
+        ]
+        if len(reaching) != 1:
+            raise LaneTransitionError(
+                f"illegal lane transition: {state.value} -> {target.value}"
+            )
+        return reaching[0]
+    try:
+        return LaneEvent(operation)
+    except ValueError:
+        raise LaneTransitionError(f"unknown lane operation: {operation}") from None
+
+
 def _nonblank(value: str, field_name: str) -> str:
     if not isinstance(value, str) or not value or value.strip() != value:
         raise ValueError(f"{field_name} must be a non-blank string")

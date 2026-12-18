@@ -85,7 +85,7 @@ class WorkspaceStore:
                     saved.tenant,
                     saved.state.value,
                     saved.rev,
-                    saved.model_dump_json(),
+                    saved.model_dump_json(exclude={"trust"}),
                 ),
             )
         return saved

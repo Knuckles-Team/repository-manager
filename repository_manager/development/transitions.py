@@ -5,6 +5,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import TypeVar
 
+from ..lane_record import LANE_EDGES
 from .enums import (
     CandidateState,
     GenerationState,
@@ -15,6 +16,15 @@ from .enums import (
 )
 
 StateT = TypeVar("StateT", bound=StrEnum)
+
+
+def _lane_transitions() -> dict[StrEnum, frozenset[StrEnum]]:
+    """The lane table read from the one lane machine; self edges are heartbeats, not moves."""
+    table: dict[StrEnum, set[StrEnum]] = {state: set() for state in LaneState}
+    for (source, _event), target in LANE_EDGES.items():
+        if source != target:
+            table[source].add(target)
+    return {state: frozenset(targets) for state, targets in table.items()}
 
 _TRANSITIONS: dict[type[StrEnum], dict[StrEnum, frozenset[StrEnum]]] = {
     JobState: {
@@ -36,27 +46,7 @@ _TRANSITIONS: dict[type[StrEnum], dict[StrEnum, frozenset[StrEnum]]] = {
         JobState.CANCELLED: frozenset(),
         JobState.DEAD_LETTER: frozenset(),
     },
-    LaneState: {
-        LaneState.ALLOCATING: frozenset(
-            {LaneState.ACTIVE, LaneState.ABORTED, LaneState.EXPIRED}
-        ),
-        LaneState.ACTIVE: frozenset(
-            {
-                LaneState.SUBMITTED,
-                LaneState.ABORTED,
-                LaneState.EXPIRED,
-                LaneState.QUARANTINED,
-            }
-        ),
-        LaneState.SUBMITTED: frozenset(
-            {LaneState.LANDED, LaneState.REJECTED, LaneState.ABORTED}
-        ),
-        LaneState.EXPIRED: frozenset({LaneState.QUARANTINED}),
-        LaneState.LANDED: frozenset(),
-        LaneState.ABORTED: frozenset(),
-        LaneState.REJECTED: frozenset(),
-        LaneState.QUARANTINED: frozenset(),
-    },
+    LaneState: _lane_transitions(),
     CandidateState: {
         CandidateState.QUEUED: frozenset(
             {

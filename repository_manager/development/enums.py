@@ -7,6 +7,9 @@ the string value is the wire-level API.
 
 from enum import StrEnum
 
+#: The lane lifecycle is declared once, in ``lane_record``; this module only re-exports it.
+from ..lane_record import LaneLifecycleState as LaneState
+
 
 class OperationKind(StrEnum):
     """Repository-development operation families."""
@@ -46,19 +49,6 @@ class JobState(StrEnum):
     FAILED = "failed"
     CANCELLED = "cancelled"
     DEAD_LETTER = "dead-letter"
-
-
-class LaneState(StrEnum):
-    """Lifecycle of an isolated development lane."""
-
-    ALLOCATING = "allocating"
-    ACTIVE = "active"
-    SUBMITTED = "submitted"
-    LANDED = "landed"
-    ABORTED = "aborted"
-    REJECTED = "rejected"
-    EXPIRED = "expired"
-    QUARANTINED = "quarantined"
 
 
 class CandidateState(StrEnum):

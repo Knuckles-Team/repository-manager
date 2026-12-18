@@ -387,3 +387,257 @@
     core:fromState :TerminalMachine_Detached ;
     core:toState :TerminalMachine_Killed ;
     core:firedBy :TerminalMachine_Event_DetachTimeout .
+
+:TaskState a owl:Class ;
+    rdfs:label "Task State" ;
+    rdfs:subClassOf core:State .
+
+:TaskTerminalState a owl:Class ;
+    rdfs:label "Task TerminalState" ;
+    rdfs:subClassOf core:TerminalState, :TaskState .
+
+:TaskTransition a owl:Class ;
+    rdfs:label "Task Transition" ;
+    rdfs:subClassOf core:Transition .
+
+:TaskEvent a owl:Class ;
+    rdfs:label "Task Event" ;
+    rdfs:subClassOf core:TransitionEvent .
+
+:TaskGuard a owl:Class ;
+    rdfs:label "Task Guard" ;
+    rdfs:subClassOf core:TransitionGuard .
+
+:TaskMachine a core:StateMachine ;
+    rdfs:label "Task" ;
+    rdfs:comment "The lifecycle of one task run: queued for a slot, running, then Succeeded, Failed or Cancelled. One stored field holds the state." ;
+    core:initialState :TaskMachine_Queued ;
+    core:hasState :TaskMachine_Queued, :TaskMachine_Running, :TaskMachine_Succeeded, :TaskMachine_Failed, :TaskMachine_Cancelled .
+
+:TaskMachine_Queued a :TaskState ;
+    rdfs:label "Task state Queued" ;
+    core:storedForm "Queued" .
+
+:TaskMachine_Running a :TaskState ;
+    rdfs:label "Task state Running" ;
+    core:storedForm "Running" .
+
+:TaskMachine_Succeeded a :TaskTerminalState ;
+    rdfs:label "Task state Succeeded" ;
+    core:storedForm "Succeeded" .
+
+:TaskMachine_Failed a :TaskTerminalState ;
+    rdfs:label "Task state Failed" ;
+    core:storedForm "Failed" .
+
+:TaskMachine_Cancelled a :TaskTerminalState ;
+    rdfs:label "Task state Cancelled" ;
+    core:storedForm "Cancelled" .
+
+:TaskMachine_Event_SlotGranted a :TaskEvent ;
+    rdfs:label "Task event SlotGranted" .
+
+:TaskMachine_Event_StartFailed a :TaskEvent ;
+    rdfs:label "Task event StartFailed" .
+
+:TaskMachine_Event_Cancel a :TaskEvent ;
+    rdfs:label "Task event Cancel" .
+
+:TaskMachine_Event_ExitZero a :TaskEvent ;
+    rdfs:label "Task event ExitZero" .
+
+:TaskMachine_Event_ExitNonZero a :TaskEvent ;
+    rdfs:label "Task event ExitNonZero" .
+
+:TaskMachine_Event_TimedOut a :TaskEvent ;
+    rdfs:label "Task event TimedOut" .
+
+:TaskMachine_E01 a :TaskTransition ;
+    rdfs:label "Task E01" ;
+    core:edgeId "E01" ;
+    core:fromState :TaskMachine_Queued ;
+    core:toState :TaskMachine_Running ;
+    core:firedBy :TaskMachine_Event_SlotGranted .
+
+:TaskMachine_E02 a :TaskTransition ;
+    rdfs:label "Task E02" ;
+    core:edgeId "E02" ;
+    core:fromState :TaskMachine_Queued ;
+    core:toState :TaskMachine_Failed ;
+    core:firedBy :TaskMachine_Event_StartFailed .
+
+:TaskMachine_E03 a :TaskTransition ;
+    rdfs:label "Task E03" ;
+    core:edgeId "E03" ;
+    core:fromState :TaskMachine_Queued ;
+    core:toState :TaskMachine_Cancelled ;
+    core:firedBy :TaskMachine_Event_Cancel .
+
+:TaskMachine_E04 a :TaskTransition ;
+    rdfs:label "Task E04" ;
+    core:edgeId "E04" ;
+    core:fromState :TaskMachine_Running ;
+    core:toState :TaskMachine_Succeeded ;
+    core:firedBy :TaskMachine_Event_ExitZero .
+
+:TaskMachine_E05 a :TaskTransition ;
+    rdfs:label "Task E05" ;
+    core:edgeId "E05" ;
+    core:fromState :TaskMachine_Running ;
+    core:toState :TaskMachine_Failed ;
+    core:firedBy :TaskMachine_Event_ExitNonZero .
+
+:TaskMachine_E06 a :TaskTransition ;
+    rdfs:label "Task E06" ;
+    core:edgeId "E06" ;
+    core:fromState :TaskMachine_Running ;
+    core:toState :TaskMachine_Failed ;
+    core:firedBy :TaskMachine_Event_TimedOut .
+
+:TaskMachine_E07 a :TaskTransition ;
+    rdfs:label "Task E07" ;
+    core:edgeId "E07" ;
+    core:fromState :TaskMachine_Running ;
+    core:toState :TaskMachine_Cancelled ;
+    core:firedBy :TaskMachine_Event_Cancel .
+
+:RelayState a owl:Class ;
+    rdfs:label "Relay State" ;
+    rdfs:subClassOf core:State .
+
+:RelayTerminalState a owl:Class ;
+    rdfs:label "Relay TerminalState" ;
+    rdfs:subClassOf core:TerminalState, :RelayState .
+
+:RelayTransition a owl:Class ;
+    rdfs:label "Relay Transition" ;
+    rdfs:subClassOf core:Transition .
+
+:RelayEvent a owl:Class ;
+    rdfs:label "Relay Event" ;
+    rdfs:subClassOf core:TransitionEvent .
+
+:RelayGuard a owl:Class ;
+    rdfs:label "Relay Guard" ;
+    rdfs:subClassOf core:TransitionGuard .
+
+:RelayMachine a core:StateMachine ;
+    rdfs:label "Relay" ;
+    rdfs:comment "The lifecycle of one relayed process: Starting, Running, Backoff after a crash within budget, Failed past the budget, Stopped on request. One stored field holds the state." ;
+    core:initialState :RelayMachine_Starting ;
+    core:hasState :RelayMachine_Starting, :RelayMachine_Running, :RelayMachine_Backoff, :RelayMachine_Failed, :RelayMachine_Stopped .
+
+:RelayMachine_Starting a :RelayState ;
+    rdfs:label "Relay state Starting" ;
+    core:storedForm "Starting" .
+
+:RelayMachine_Running a :RelayState ;
+    rdfs:label "Relay state Running" ;
+    core:storedForm "Running" .
+
+:RelayMachine_Backoff a :RelayState ;
+    rdfs:label "Relay state Backoff" ;
+    core:storedForm "Backoff" .
+
+:RelayMachine_Failed a :RelayState ;
+    rdfs:label "Relay state Failed" ;
+    core:storedForm "Failed" .
+
+:RelayMachine_Stopped a :RelayTerminalState ;
+    rdfs:label "Relay state Stopped" ;
+    core:storedForm "Stopped" .
+
+:RelayMachine_Event_Spawned a :RelayEvent ;
+    rdfs:label "Relay event Spawned" .
+
+:RelayMachine_Event_CrashedWithBudget a :RelayEvent ;
+    rdfs:label "Relay event CrashedWithBudget" .
+
+:RelayMachine_Event_CrashedNoBudget a :RelayEvent ;
+    rdfs:label "Relay event CrashedNoBudget" .
+
+:RelayMachine_Event_StopRequested a :RelayEvent ;
+    rdfs:label "Relay event StopRequested" .
+
+:RelayMachine_Event_BackoffElapsed a :RelayEvent ;
+    rdfs:label "Relay event BackoffElapsed" .
+
+:RelayMachine_Event_ClientOpened a :RelayEvent ;
+    rdfs:label "Relay event ClientOpened" .
+
+:RelayMachine_E01 a :RelayTransition ;
+    rdfs:label "Relay E01" ;
+    core:edgeId "E01" ;
+    core:fromState :RelayMachine_Starting ;
+    core:toState :RelayMachine_Running ;
+    core:firedBy :RelayMachine_Event_Spawned .
+
+:RelayMachine_E02 a :RelayTransition ;
+    rdfs:label "Relay E02" ;
+    core:edgeId "E02" ;
+    core:fromState :RelayMachine_Starting ;
+    core:toState :RelayMachine_Backoff ;
+    core:firedBy :RelayMachine_Event_CrashedWithBudget .
+
+:RelayMachine_E03 a :RelayTransition ;
+    rdfs:label "Relay E03" ;
+    core:edgeId "E03" ;
+    core:fromState :RelayMachine_Starting ;
+    core:toState :RelayMachine_Failed ;
+    core:firedBy :RelayMachine_Event_CrashedNoBudget .
+
+:RelayMachine_E04 a :RelayTransition ;
+    rdfs:label "Relay E04" ;
+    core:edgeId "E04" ;
+    core:fromState :RelayMachine_Starting ;
+    core:toState :RelayMachine_Stopped ;
+    core:firedBy :RelayMachine_Event_StopRequested .
+
+:RelayMachine_E05 a :RelayTransition ;
+    rdfs:label "Relay E05" ;
+    core:edgeId "E05" ;
+    core:fromState :RelayMachine_Running ;
+    core:toState :RelayMachine_Backoff ;
+    core:firedBy :RelayMachine_Event_CrashedWithBudget .
+
+:RelayMachine_E06 a :RelayTransition ;
+    rdfs:label "Relay E06" ;
+    core:edgeId "E06" ;
+    core:fromState :RelayMachine_Running ;
+    core:toState :RelayMachine_Failed ;
+    core:firedBy :RelayMachine_Event_CrashedNoBudget .
+
+:RelayMachine_E07 a :RelayTransition ;
+    rdfs:label "Relay E07" ;
+    core:edgeId "E07" ;
+    core:fromState :RelayMachine_Running ;
+    core:toState :RelayMachine_Stopped ;
+    core:firedBy :RelayMachine_Event_StopRequested .
+
+:RelayMachine_E08 a :RelayTransition ;
+    rdfs:label "Relay E08" ;
+    core:edgeId "E08" ;
+    core:fromState :RelayMachine_Backoff ;
+    core:toState :RelayMachine_Starting ;
+    core:firedBy :RelayMachine_Event_BackoffElapsed .
+
+:RelayMachine_E09 a :RelayTransition ;
+    rdfs:label "Relay E09" ;
+    core:edgeId "E09" ;
+    core:fromState :RelayMachine_Backoff ;
+    core:toState :RelayMachine_Stopped ;
+    core:firedBy :RelayMachine_Event_StopRequested .
+
+:RelayMachine_E10 a :RelayTransition ;
+    rdfs:label "Relay E10" ;
+    core:edgeId "E10" ;
+    core:fromState :RelayMachine_Failed ;
+    core:toState :RelayMachine_Starting ;
+    core:firedBy :RelayMachine_Event_ClientOpened .
+
+:RelayMachine_E11 a :RelayTransition ;
+    rdfs:label "Relay E11" ;
+    core:edgeId "E11" ;
+    core:fromState :RelayMachine_Failed ;
+    core:toState :RelayMachine_Stopped ;
+    core:firedBy :RelayMachine_Event_StopRequested .

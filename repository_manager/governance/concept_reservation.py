@@ -47,6 +47,9 @@ from repository_manager.governance.concept_hierarchy import (
 )
 
 __all__ = [
+    "ConceptReservationEvent",
+    "RESERVATION_EDGES",
+    "reservation_transition",
     "AuthorityUnavailable",
     "ConceptNamespacePolicy",
     "ConceptReservationAuthority",
@@ -939,7 +942,6 @@ def _new_record(
     *,
     fence: int = 1,
     reservation_id: str | None = None,
-    state: ConceptReservationState = ConceptReservationState.RESERVED,
     visibility: ConceptReservationVisibility = ConceptReservationVisibility.PRIVATE,
 ) -> ConceptReservationRecord:
     now = request.created_at
@@ -950,7 +952,7 @@ def _new_record(
             f"{request.tenant_ref}:{request.request_key_ref}:{request.concept_id}",
         ),
         request=request,
-        state=state,
+        state=INITIAL,
         visibility=visibility,
         fence=fence,
         created_at=now,
@@ -959,25 +961,62 @@ def _new_record(
     )
 
 
-def _transition_map() -> dict[ConceptReservationState, set[ConceptReservationState]]:
-    return {
-        ConceptReservationState.RESERVED: {
-            ConceptReservationState.MATERIALIZED,
-            ConceptReservationState.RELEASED,
-            ConceptReservationState.EXPIRED,
-            ConceptReservationState.TOMBSTONED,
-        },
-        ConceptReservationState.MATERIALIZED: {
-            ConceptReservationState.LANDED,
-            ConceptReservationState.RELEASED,
-            ConceptReservationState.EXPIRED,
-            ConceptReservationState.TOMBSTONED,
-        },
-        ConceptReservationState.LANDED: {ConceptReservationState.TOMBSTONED},
-        ConceptReservationState.RELEASED: {ConceptReservationState.TOMBSTONED},
-        ConceptReservationState.EXPIRED: {ConceptReservationState.TOMBSTONED},
-        ConceptReservationState.TOMBSTONED: set(),
-    }
+class ConceptReservationEvent(StrEnum):
+    """The closed set of events a reservation accepts."""
+
+    MATERIALIZE = "materialize"
+    LAND = "land"
+    RELEASE = "release"
+    EXPIRE = "expire"
+    TOMBSTONE = "tombstone"
+
+
+_R, _V = ConceptReservationState, ConceptReservationEvent
+
+#: A claim starts Reserved; Tombstoned is the only terminal state.
+INITIAL = _R.RESERVED
+TERMINALS = (_R.TOMBSTONED,)
+
+#: The one edge table of the reservation lifecycle (``RM-GOVERNANCE-R041.3``).
+RESERVATION_EDGES: dict[
+    tuple[ConceptReservationState, ConceptReservationEvent], ConceptReservationState
+] = {
+    (_R.RESERVED, _V.MATERIALIZE): _R.MATERIALIZED,
+    (_R.RESERVED, _V.RELEASE): _R.RELEASED,
+    (_R.RESERVED, _V.EXPIRE): _R.EXPIRED,
+    (_R.RESERVED, _V.TOMBSTONE): _R.TOMBSTONED,
+    (_R.MATERIALIZED, _V.LAND): _R.LANDED,
+    (_R.MATERIALIZED, _V.RELEASE): _R.RELEASED,
+    (_R.MATERIALIZED, _V.EXPIRE): _R.EXPIRED,
+    (_R.MATERIALIZED, _V.TOMBSTONE): _R.TOMBSTONED,
+    (_R.LANDED, _V.TOMBSTONE): _R.TOMBSTONED,
+    (_R.RELEASED, _V.TOMBSTONE): _R.TOMBSTONED,
+    (_R.EXPIRED, _V.TOMBSTONE): _R.TOMBSTONED,
+}
+
+_EVENT_OF_TARGET = {
+    _R.MATERIALIZED: _V.MATERIALIZE,
+    _R.LANDED: _V.LAND,
+    _R.RELEASED: _V.RELEASE,
+    _R.EXPIRED: _V.EXPIRE,
+    _R.TOMBSTONED: _V.TOMBSTONE,
+}
+
+
+def reservation_transition(
+    state: ConceptReservationState, event: ConceptReservationEvent
+) -> ConceptReservationState:
+    """The next state of ``state`` under ``event``; any other pair is a conflict.
+
+    The only function that decides a reservation state: the native and the fixture
+    authority both go through it.
+    """
+    try:
+        return RESERVATION_EDGES[(state, event)]
+    except KeyError:
+        raise ConceptReservationConflict(
+            f"cannot apply {event.value} to a {state.value} reservation"
+        ) from None
 
 
 def _effective_target(
@@ -1035,15 +1074,6 @@ def _check_transition_expiry(
         and datetime.now(UTC) < record.expires_at
     ):
         raise ConceptReservationConflict("reservation has not reached its expiry")
-
-
-def _check_transition_allowed(
-    record: ConceptReservationRecord, target: ConceptReservationState
-) -> None:
-    if target not in _transition_map().get(record.state, set()):
-        raise ConceptReservationConflict(
-            f"cannot transition {record.state.value} to {target.value}"
-        )
 
 
 def _visibility_for_target(
@@ -1105,6 +1135,32 @@ def _next_lifecycle_times(
         if target is ConceptReservationState.TOMBSTONED
         else current.tombstoned_at,
     }
+
+
+def _advance(
+    current: ConceptReservationRecord,
+    owner: str,
+    expected_fence: int,
+    target: ConceptReservationState,
+    requested_visibility: ConceptReservationVisibility,
+) -> ConceptReservationRecord:
+    """The one assigner of a reservation state: guard, move, add one to the fence.
+
+    Both authorities call it, so the state of a record is written in one place.
+    """
+    _check_transition_fence(current, owner, expected_fence)
+    _check_transition_expiry(current, target)
+    state = reservation_transition(current.state, _EVENT_OF_TARGET[target])
+    now = max(current.transitioned_at, datetime.now(UTC))
+    times = _next_lifecycle_times(state, now, current)
+    return replace(
+        current,
+        state=state,
+        visibility=_visibility_for_target(state, requested_visibility),
+        fence=current.fence + 1,
+        transitioned_at=now,
+        **times,
+    )
 
 
 class NativeConceptReservationAuthority:
@@ -1579,23 +1635,8 @@ class NativeConceptReservationAuthority:
         target, requested_visibility = _effective_target(current, target, visibility)
         if _is_idempotent_retry(current, owner, target, expected_fence):
             return current
-        _check_transition_fence(current, owner, expected_fence)
-        _check_transition_expiry(current, target)
-        _check_transition_allowed(current, target)
-        now = max(current.transitioned_at, datetime.now(UTC))
-        next_visibility = _visibility_for_target(target, requested_visibility)
-        lifecycle_times = _next_lifecycle_times(target, now, current)
-        next_record = replace(
-            current,
-            state=target,
-            visibility=next_visibility,
-            fence=current.fence + 1,
-            transitioned_at=now,
-            materialized_at=lifecycle_times["materialized_at"],
-            landed_at=lifecycle_times["landed_at"],
-            released_at=lifecycle_times["released_at"],
-            expired_at=lifecycle_times["expired_at"],
-            tombstoned_at=lifecycle_times["tombstoned_at"],
+        next_record = _advance(
+            current, owner, expected_fence, target, requested_visibility
         )
         if self._cas_transition(node_id, owner, current, expected_fence, next_record):
             return next_record
@@ -1689,19 +1730,7 @@ class FixtureConceptReservationAuthority:
                         f"concept id is already reserved: {request.concept_id}"
                     )
             now = request.created_at
-            record = ConceptReservationRecord(
-                reservation_id=persistence_reference(
-                    "concept_reservation",
-                    f"{request.tenant_ref}:{request.request_key_ref}:{request.concept_id}",
-                ),
-                request=request,
-                state=ConceptReservationState.RESERVED,
-                visibility=ConceptReservationVisibility.PRIVATE,
-                fence=1,
-                created_at=now,
-                expires_at=request.expires_at,
-                transitioned_at=now,
-            )
+            record = _new_record(request)
             self._records[record.reservation_id] = record
             self._by_request[request_key] = record.reservation_id
             return record
@@ -1762,24 +1791,11 @@ class FixtureConceptReservationAuthority:
             # idempotent when the caller presents the immediately prior fence.
             if _is_idempotent_retry(record, owner, target, expected_fence):
                 return record
-            _check_transition_fence(record, owner, expected_fence)
-            _check_transition_expiry(record, target)
-            _check_transition_allowed(record, target)
-            now = max(record.transitioned_at, datetime.now(UTC))
-            next_visibility = _visibility_for_target(target, requested_visibility)
-            lifecycle_times = _next_lifecycle_times(target, now, record)
-            return self._replace(
-                record,
-                state=target,
-                visibility=next_visibility,
-                fence=record.fence + 1,
-                transitioned_at=now,
-                materialized_at=lifecycle_times["materialized_at"],
-                landed_at=lifecycle_times["landed_at"],
-                released_at=lifecycle_times["released_at"],
-                expired_at=lifecycle_times["expired_at"],
-                tombstoned_at=lifecycle_times["tombstoned_at"],
+            advanced = _advance(
+                record, owner, expected_fence, target, requested_visibility
             )
+            self._records[advanced.reservation_id] = advanced
+            return advanced
 
     def _replace(
         self, record: ConceptReservationRecord, **changes: Any

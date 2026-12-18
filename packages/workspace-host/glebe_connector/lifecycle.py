@@ -150,8 +150,6 @@ def open(
                 retried = apply_event(services.workspaces, existing, Event.RETRY)
                 _allocate(services, retried, base, idempotency_key)
             return wid
-        trust = services.trusts.get(principal, repository, settings.location)
-        trusted = trust.state is Trust.TRUSTED and trust.host_id == services.host_id
         record = StoredWorkspace(
             id=wid,
             tenant=settings.tenant,
@@ -159,7 +157,6 @@ def open(
             branch=branch,
             location=settings.location,
             state=State.ABSENT,
-            trust=Trust.TRUSTED if trusted else Trust.UNTRUSTED,
             secret_refs=views,
             secret_targets=targets,
             principal=principal,

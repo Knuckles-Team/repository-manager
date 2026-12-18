@@ -134,149 +134,229 @@
 <https://knuckles-team.github.io/ontology/connector/repository-manager#GitRepository> rdfs:subClassOf <https://knuckles-team.github.io/ontology/core#Repository> .
 <https://knuckles-team.github.io/ontology/connector/repository-manager#Project> rdfs:subClassOf <https://knuckles-team.github.io/ontology/core#SoftwareProject> .
 
-# --- checkout lease state machine ---
+# --- lane state machine ---
 
-# Checkout lease. The edge table in the code is the same table; a test asserts equal edge sets.
-:CheckoutLeaseState a owl:Class ;
-    rdfs:label "Checkout lease State" ;
+# Lane (and the checkout lease, which is a lane). The edge table in the code is the same table; a test asserts equal edge sets.
+:LaneState a owl:Class ;
+    rdfs:label "Lane State" ;
     rdfs:subClassOf core:State .
 
-:CheckoutLeaseTerminalState a owl:Class ;
-    rdfs:label "Checkout lease TerminalState" ;
-    rdfs:subClassOf core:TerminalState, :CheckoutLeaseState .
+:LaneTerminalState a owl:Class ;
+    rdfs:label "Lane TerminalState" ;
+    rdfs:subClassOf core:TerminalState, :LaneState .
 
-:CheckoutLeaseTransition a owl:Class ;
-    rdfs:label "Checkout lease Transition" ;
+:LaneTransition a owl:Class ;
+    rdfs:label "Lane Transition" ;
     rdfs:subClassOf core:Transition .
 
-:CheckoutLeaseEvent a owl:Class ;
-    rdfs:label "Checkout lease Event" ;
+:LaneEvent a owl:Class ;
+    rdfs:label "Lane Event" ;
     rdfs:subClassOf core:TransitionEvent .
 
-:CheckoutLeaseGuard a owl:Class ;
-    rdfs:label "Checkout lease Guard" ;
+:LaneGuard a owl:Class ;
+    rdfs:label "Lane Guard" ;
     rdfs:subClassOf core:TransitionGuard .
 
-:CheckoutLeaseMachine a core:StateMachine ;
-    rdfs:label "Checkout lease" ;
-    rdfs:comment "The lease of one workspace checkout: allocated, kept alive by heartbeats, released clean or retained with work at risk, ending released or expired. The ledger stores the state; the deadline only fires the expire event." ;
-    core:initialState :CheckoutLeaseMachine_Absent ;
-    core:hasState :CheckoutLeaseMachine_Absent, :CheckoutLeaseMachine_Leased, :CheckoutLeaseMachine_Retained, :CheckoutLeaseMachine_Expired, :CheckoutLeaseMachine_Released .
+:LaneMachine a core:StateMachine ;
+    rdfs:label "Lane" ;
+    rdfs:comment "The lifecycle of one lane and of the checkout lease it carries: allocated, active, submitted, then landed, aborted, rejected, expired or quarantined. An expired lane stays live until it is quarantined; the deadline only fires the expire event." ;
+    core:initialState :LaneMachine_Allocating ;
+    core:hasState :LaneMachine_Allocating, :LaneMachine_Active, :LaneMachine_Submitted, :LaneMachine_Landed, :LaneMachine_Aborted, :LaneMachine_Rejected, :LaneMachine_Expired, :LaneMachine_Quarantined, :LaneMachine_ObservedLegacy .
 
-:CheckoutLeaseMachine_Absent a :CheckoutLeaseState ;
-    rdfs:label "Checkout lease state absent" ;
-    core:storedForm "absent" .
+:LaneMachine_Allocating a :LaneState ;
+    rdfs:label "Lane state Allocating" ;
+    core:storedForm "allocating" .
 
-:CheckoutLeaseMachine_Leased a :CheckoutLeaseState ;
-    rdfs:label "Checkout lease state leased" ;
-    core:storedForm "leased" .
+:LaneMachine_Active a :LaneState ;
+    rdfs:label "Lane state Active" ;
+    core:storedForm "active" .
 
-:CheckoutLeaseMachine_Retained a :CheckoutLeaseState ;
-    rdfs:label "Checkout lease state retained" ;
-    core:storedForm "retained" .
+:LaneMachine_Submitted a :LaneState ;
+    rdfs:label "Lane state Submitted" ;
+    core:storedForm "submitted" .
 
-:CheckoutLeaseMachine_Expired a :CheckoutLeaseTerminalState ;
-    rdfs:label "Checkout lease state expired" ;
+:LaneMachine_Landed a :LaneTerminalState ;
+    rdfs:label "Lane state Landed" ;
+    core:storedForm "landed" .
+
+:LaneMachine_Aborted a :LaneTerminalState ;
+    rdfs:label "Lane state Aborted" ;
+    core:storedForm "aborted" .
+
+:LaneMachine_Rejected a :LaneTerminalState ;
+    rdfs:label "Lane state Rejected" ;
+    core:storedForm "rejected" .
+
+:LaneMachine_Expired a :LaneState ;
+    rdfs:label "Lane state Expired" ;
     core:storedForm "expired" .
 
-:CheckoutLeaseMachine_Released a :CheckoutLeaseTerminalState ;
-    rdfs:label "Checkout lease state released" ;
-    core:storedForm "released" .
+:LaneMachine_Quarantined a :LaneTerminalState ;
+    rdfs:label "Lane state Quarantined" ;
+    core:storedForm "quarantined" .
 
-:CheckoutLeaseMachine_Event_Allocate a :CheckoutLeaseEvent ;
-    rdfs:label "Checkout lease event allocate" .
+:LaneMachine_ObservedLegacy a :LaneState ;
+    rdfs:label "Lane state ObservedLegacy" ;
+    core:storedForm "observed_legacy" .
 
-:CheckoutLeaseMachine_Event_Heartbeat a :CheckoutLeaseEvent ;
-    rdfs:label "Checkout lease event heartbeat" .
+:LaneMachine_Event_Activate a :LaneEvent ;
+    rdfs:label "Lane event Activate" ;
+    core:storedForm "activate" .
 
-:CheckoutLeaseMachine_Event_ReleaseClean a :CheckoutLeaseEvent ;
-    rdfs:label "Checkout lease event release_clean" .
+:LaneMachine_Event_Heartbeat a :LaneEvent ;
+    rdfs:label "Lane event Heartbeat" ;
+    core:storedForm "heartbeat" .
 
-:CheckoutLeaseMachine_Event_ReleaseDirty a :CheckoutLeaseEvent ;
-    rdfs:label "Checkout lease event release_dirty" .
+:LaneMachine_Event_Submit a :LaneEvent ;
+    rdfs:label "Lane event Submit" ;
+    core:storedForm "submit" .
 
-:CheckoutLeaseMachine_Event_Expire a :CheckoutLeaseEvent ;
-    rdfs:label "Checkout lease event expire" .
+:LaneMachine_Event_Finish a :LaneEvent ;
+    rdfs:label "Lane event Finish" ;
+    core:storedForm "finish" .
 
-:CheckoutLeaseMachine_Guard_FenceMatches a :CheckoutLeaseGuard ;
-    rdfs:label "Checkout lease guard FenceMatches" .
+:LaneMachine_Event_Reject a :LaneEvent ;
+    rdfs:label "Lane event Reject" ;
+    core:storedForm "reject" .
 
-:CheckoutLeaseMachine_Guard_NothingToLose a :CheckoutLeaseGuard ;
-    rdfs:label "Checkout lease guard NothingToLose" .
+:LaneMachine_Event_Abort a :LaneEvent ;
+    rdfs:label "Lane event Abort" ;
+    core:storedForm "abort" .
 
-:CheckoutLeaseMachine_Guard_WorkAtRisk a :CheckoutLeaseGuard ;
-    rdfs:label "Checkout lease guard WorkAtRisk" .
+:LaneMachine_Event_Expire a :LaneEvent ;
+    rdfs:label "Lane event Expire" ;
+    core:storedForm "expire" .
 
-:CheckoutLeaseMachine_Guard_DeadlinePassed a :CheckoutLeaseGuard ;
-    rdfs:label "Checkout lease guard DeadlinePassed" .
+:LaneMachine_Event_Quarantine a :LaneEvent ;
+    rdfs:label "Lane event Quarantine" ;
+    core:storedForm "quarantine" .
 
-:CheckoutLeaseMachine_E01 a :CheckoutLeaseTransition ;
-    rdfs:label "Checkout lease E01" ;
+:LaneMachine_Event_Adopt a :LaneEvent ;
+    rdfs:label "Lane event Adopt" ;
+    core:storedForm "adopt" .
+
+:LaneMachine_E01 a :LaneTransition ;
+    rdfs:label "Lane E01" ;
     core:edgeId "E01" ;
-    core:fromState :CheckoutLeaseMachine_Absent ;
-    core:toState :CheckoutLeaseMachine_Leased ;
-    core:firedBy :CheckoutLeaseMachine_Event_Allocate .
+    core:fromState :LaneMachine_Allocating ;
+    core:toState :LaneMachine_Active ;
+    core:firedBy :LaneMachine_Event_Activate .
 
-:CheckoutLeaseMachine_E02 a :CheckoutLeaseTransition ;
-    rdfs:label "Checkout lease E02" ;
+:LaneMachine_E02 a :LaneTransition ;
+    rdfs:label "Lane E02" ;
     core:edgeId "E02" ;
-    core:fromState :CheckoutLeaseMachine_Leased ;
-    core:toState :CheckoutLeaseMachine_Leased ;
-    core:guardedBy :CheckoutLeaseMachine_Guard_FenceMatches ;
-    core:firedBy :CheckoutLeaseMachine_Event_Heartbeat .
+    core:fromState :LaneMachine_Allocating ;
+    core:toState :LaneMachine_Allocating ;
+    core:firedBy :LaneMachine_Event_Heartbeat .
 
-:CheckoutLeaseMachine_E03 a :CheckoutLeaseTransition ;
-    rdfs:label "Checkout lease E03" ;
+:LaneMachine_E03 a :LaneTransition ;
+    rdfs:label "Lane E03" ;
     core:edgeId "E03" ;
-    core:fromState :CheckoutLeaseMachine_Leased ;
-    core:toState :CheckoutLeaseMachine_Released ;
-    core:guardedBy :CheckoutLeaseMachine_Guard_NothingToLose ;
-    core:firedBy :CheckoutLeaseMachine_Event_ReleaseClean .
+    core:fromState :LaneMachine_Allocating ;
+    core:toState :LaneMachine_Aborted ;
+    core:firedBy :LaneMachine_Event_Abort .
 
-:CheckoutLeaseMachine_E04 a :CheckoutLeaseTransition ;
-    rdfs:label "Checkout lease E04" ;
+:LaneMachine_E04 a :LaneTransition ;
+    rdfs:label "Lane E04" ;
     core:edgeId "E04" ;
-    core:fromState :CheckoutLeaseMachine_Leased ;
-    core:toState :CheckoutLeaseMachine_Retained ;
-    core:guardedBy :CheckoutLeaseMachine_Guard_WorkAtRisk ;
-    core:firedBy :CheckoutLeaseMachine_Event_ReleaseDirty .
+    core:fromState :LaneMachine_Allocating ;
+    core:toState :LaneMachine_Expired ;
+    core:firedBy :LaneMachine_Event_Expire .
 
-:CheckoutLeaseMachine_E05 a :CheckoutLeaseTransition ;
-    rdfs:label "Checkout lease E05" ;
+:LaneMachine_E05 a :LaneTransition ;
+    rdfs:label "Lane E05" ;
     core:edgeId "E05" ;
-    core:fromState :CheckoutLeaseMachine_Leased ;
-    core:toState :CheckoutLeaseMachine_Expired ;
-    core:guardedBy :CheckoutLeaseMachine_Guard_DeadlinePassed ;
-    core:firedBy :CheckoutLeaseMachine_Event_Expire .
+    core:fromState :LaneMachine_Active ;
+    core:toState :LaneMachine_Active ;
+    core:firedBy :LaneMachine_Event_Heartbeat .
 
-:CheckoutLeaseMachine_E06 a :CheckoutLeaseTransition ;
-    rdfs:label "Checkout lease E06" ;
+:LaneMachine_E06 a :LaneTransition ;
+    rdfs:label "Lane E06" ;
     core:edgeId "E06" ;
-    core:fromState :CheckoutLeaseMachine_Retained ;
-    core:toState :CheckoutLeaseMachine_Leased ;
-    core:guardedBy :CheckoutLeaseMachine_Guard_FenceMatches ;
-    core:firedBy :CheckoutLeaseMachine_Event_Heartbeat .
+    core:fromState :LaneMachine_Active ;
+    core:toState :LaneMachine_Submitted ;
+    core:firedBy :LaneMachine_Event_Submit .
 
-:CheckoutLeaseMachine_E07 a :CheckoutLeaseTransition ;
-    rdfs:label "Checkout lease E07" ;
+:LaneMachine_E07 a :LaneTransition ;
+    rdfs:label "Lane E07" ;
     core:edgeId "E07" ;
-    core:fromState :CheckoutLeaseMachine_Retained ;
-    core:toState :CheckoutLeaseMachine_Released ;
-    core:guardedBy :CheckoutLeaseMachine_Guard_NothingToLose ;
-    core:firedBy :CheckoutLeaseMachine_Event_ReleaseClean .
+    core:fromState :LaneMachine_Active ;
+    core:toState :LaneMachine_Landed ;
+    core:firedBy :LaneMachine_Event_Finish .
 
-:CheckoutLeaseMachine_E08 a :CheckoutLeaseTransition ;
-    rdfs:label "Checkout lease E08" ;
+:LaneMachine_E08 a :LaneTransition ;
+    rdfs:label "Lane E08" ;
     core:edgeId "E08" ;
-    core:fromState :CheckoutLeaseMachine_Retained ;
-    core:toState :CheckoutLeaseMachine_Retained ;
-    core:guardedBy :CheckoutLeaseMachine_Guard_WorkAtRisk ;
-    core:firedBy :CheckoutLeaseMachine_Event_ReleaseDirty .
+    core:fromState :LaneMachine_Active ;
+    core:toState :LaneMachine_Aborted ;
+    core:firedBy :LaneMachine_Event_Abort .
 
-:CheckoutLeaseMachine_E09 a :CheckoutLeaseTransition ;
-    rdfs:label "Checkout lease E09" ;
+:LaneMachine_E09 a :LaneTransition ;
+    rdfs:label "Lane E09" ;
     core:edgeId "E09" ;
-    core:fromState :CheckoutLeaseMachine_Retained ;
-    core:toState :CheckoutLeaseMachine_Expired ;
-    core:guardedBy :CheckoutLeaseMachine_Guard_DeadlinePassed ;
-    core:firedBy :CheckoutLeaseMachine_Event_Expire .
+    core:fromState :LaneMachine_Active ;
+    core:toState :LaneMachine_Expired ;
+    core:firedBy :LaneMachine_Event_Expire .
+
+:LaneMachine_E10 a :LaneTransition ;
+    rdfs:label "Lane E10" ;
+    core:edgeId "E10" ;
+    core:fromState :LaneMachine_Active ;
+    core:toState :LaneMachine_Quarantined ;
+    core:firedBy :LaneMachine_Event_Quarantine .
+
+:LaneMachine_E11 a :LaneTransition ;
+    rdfs:label "Lane E11" ;
+    core:edgeId "E11" ;
+    core:fromState :LaneMachine_Submitted ;
+    core:toState :LaneMachine_Submitted ;
+    core:firedBy :LaneMachine_Event_Heartbeat .
+
+:LaneMachine_E12 a :LaneTransition ;
+    rdfs:label "Lane E12" ;
+    core:edgeId "E12" ;
+    core:fromState :LaneMachine_Submitted ;
+    core:toState :LaneMachine_Landed ;
+    core:firedBy :LaneMachine_Event_Finish .
+
+:LaneMachine_E13 a :LaneTransition ;
+    rdfs:label "Lane E13" ;
+    core:edgeId "E13" ;
+    core:fromState :LaneMachine_Submitted ;
+    core:toState :LaneMachine_Rejected ;
+    core:firedBy :LaneMachine_Event_Reject .
+
+:LaneMachine_E14 a :LaneTransition ;
+    rdfs:label "Lane E14" ;
+    core:edgeId "E14" ;
+    core:fromState :LaneMachine_Submitted ;
+    core:toState :LaneMachine_Aborted ;
+    core:firedBy :LaneMachine_Event_Abort .
+
+:LaneMachine_E15 a :LaneTransition ;
+    rdfs:label "Lane E15" ;
+    core:edgeId "E15" ;
+    core:fromState :LaneMachine_Submitted ;
+    core:toState :LaneMachine_Expired ;
+    core:firedBy :LaneMachine_Event_Expire .
+
+:LaneMachine_E16 a :LaneTransition ;
+    rdfs:label "Lane E16" ;
+    core:edgeId "E16" ;
+    core:fromState :LaneMachine_Submitted ;
+    core:toState :LaneMachine_Quarantined ;
+    core:firedBy :LaneMachine_Event_Quarantine .
+
+:LaneMachine_E17 a :LaneTransition ;
+    rdfs:label "Lane E17" ;
+    core:edgeId "E17" ;
+    core:fromState :LaneMachine_Expired ;
+    core:toState :LaneMachine_Quarantined ;
+    core:firedBy :LaneMachine_Event_Quarantine .
+
+:LaneMachine_E18 a :LaneTransition ;
+    rdfs:label "Lane E18" ;
+    core:edgeId "E18" ;
+    core:fromState :LaneMachine_ObservedLegacy ;
+    core:toState :LaneMachine_Active ;
+    core:firedBy :LaneMachine_Event_Adopt .

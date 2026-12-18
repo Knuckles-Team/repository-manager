@@ -153,3 +153,83 @@ def test_checkout_edit_commit_and_release_end_to_end(tmp_path: Path) -> None:
     kept = service.release(*who)
     assert kept["removed"] is False and "feat/e2e" in kept["recovery_anchor"]
     assert Path(lease["path"]).exists()
+
+
+# -- RM-GOVERNANCE-R041.2: a write needs a live lease ---------------------------------
+class _Clock:
+    def __init__(self) -> None:
+        from datetime import UTC, datetime
+
+        self.now = datetime.now(UTC)
+
+    def __call__(self):
+        return self.now
+
+
+def _writes(vcs, checkout_id: str, fence: str) -> list:
+    """Every write action of ``rm_workspace_vcs``, as calls."""
+    return [
+        lambda: vcs.stage_hunks(checkout_id, fence, paths=["a.txt"]),
+        lambda: vcs.unstage_hunks(checkout_id, fence, paths=["a.txt"]),
+        lambda: vcs.commit(checkout_id, fence, ["a.txt"], "message"),
+        lambda: vcs.branch(checkout_id, fence, "feat/other"),
+        lambda: vcs.switch(checkout_id, fence, "main"),
+        lambda: vcs.push(checkout_id, fence),
+    ]
+
+
+def test_no_write_is_admitted_in_any_state_but_active(tmp_path: Path) -> None:
+    from repository_manager.lane_record import LaneLifecycleState
+    from repository_manager.workspace_vcs import WorkspaceVcs
+
+    service = fx.make_service(tmp_path, fx.make_repository(tmp_path))
+    vcs = WorkspaceVcs(service, enqueue=lambda *a, **k: {"id": "x"})
+    lease = service.allocate(_request())
+    checkout, fence = lease["checkout_id"], lease["fence_token"]
+    record = service.registry.require(checkout)
+    assert record.state is LaneLifecycleState.ACTIVE
+    assert service.require_live(checkout, fence, "acme").state is LaneLifecycleState.ACTIVE
+    with pytest.raises(WorkspaceRefusal) as wrong:
+        service.require_live(checkout, "fence:wrong", "acme")
+    assert wrong.value.code == "WORKSPACE_FORBIDDEN"
+    service.registry.submit(checkout, owner_id="alice", fence=fence)
+    for write in _writes(vcs, checkout, fence):
+        assert _code(write) == "WORKSPACE_STATE_ILLEGAL"  # Submitted
+    service.registry.finish(checkout, owner_id="alice", fence=fence)
+    for write in _writes(vcs, checkout, fence):
+        assert _code(write) == "WORKSPACE_STATE_ILLEGAL"  # Landed
+
+
+def test_a_lapsed_lease_refuses_before_the_sweep_runs(tmp_path: Path) -> None:
+    from datetime import timedelta
+
+    from repository_manager.lane_record import LaneLifecycleState
+    from repository_manager.workspace_vcs import WorkspaceVcs
+
+    clock = _Clock()
+    service = fx.make_service(tmp_path, fx.make_repository(tmp_path), clock=clock)
+    vcs = WorkspaceVcs(service, enqueue=lambda *a, **k: {"id": "x"})
+    lease = service.allocate(replace(_request(), lease_ttl_s=60))
+    checkout, fence = lease["checkout_id"], lease["fence_token"]
+    clock.now += timedelta(seconds=61)  # the registry has not run Expire yet
+    assert service.registry.require(checkout).state is LaneLifecycleState.ACTIVE
+    for write in _writes(vcs, checkout, fence):
+        assert _code(write) == "WORKSPACE_STATE_ILLEGAL"
+    assert service.registry.require(checkout).state is LaneLifecycleState.EXPIRED
+    assert _code(lambda: service.heartbeat(checkout, fence, "acme")) == "WORKSPACE_STATE_ILLEGAL"
+
+
+def test_an_expired_dirty_checkout_keeps_its_files(tmp_path: Path) -> None:
+    from datetime import timedelta
+
+    clock = _Clock()
+    service = fx.make_service(tmp_path, fx.make_repository(tmp_path), clock=clock)
+    lease = service.allocate(replace(_request(), lease_ttl_s=60))
+    (Path(lease["path"]) / "a.txt").write_text("unsaved work\n")
+    clock.now += timedelta(seconds=61)
+    assert service.expire_due() == (lease["checkout_id"],)
+    assert service.expire_due() == ()
+    assert (Path(lease["path"]) / "a.txt").read_text() == "unsaved work\n"
+    assert _code(lambda: service.release(lease["checkout_id"], lease["fence_token"], "acme")) == (
+        "WORKSPACE_STATE_ILLEGAL"
+    )

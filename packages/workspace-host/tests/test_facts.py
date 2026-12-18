@@ -64,7 +64,7 @@ def the_pack_extends_core_and_redeclares_nothing():
     declared = re.findall(r"^:(\w+) a owl:(?:Class|ObjectProperty)", text, re.M)
     machine_terms = [
         f"{name}{kind}"
-        for name in ("Workspace", "Trust", "Terminal")
+        for name in ("Workspace", "Trust", "Terminal", "Task", "Relay")
         for kind in ("State", "TerminalState", "Transition", "Event", "Guard")
     ]
     assert sorted(declared) == sorted(
@@ -106,3 +106,42 @@ def the_service_read_returns_only_the_allow_list_for_its_tenant(api, workspace, 
         assert hosts.refusal_code(api.list) == "WORKSPACE_FORBIDDEN"
     with hosts.acting():
         assert hosts.refusal_code(api.facts) == "WORKSPACE_FORBIDDEN"
+
+
+# spec: RM-WORKSPACE-HOST-R009.4
+def the_pack_holds_each_state_and_event_of_each_machine_and_no_other():
+    from glebe_connector import trust as trust_module
+    from glebe_connector.lifecycle import EDGES as WORKSPACE_EDGES
+    from glebe_connector.processes import machines, relay_machine, task_machine
+    from support import ontology
+
+    tables = {
+        "WorkspaceMachine": {(s.value, e.value, t.value) for (s, e), t in WORKSPACE_EDGES.items()},
+        "TrustMachine": {
+            (s.value, e.value, t.value) for (s, e), t in trust_module.TRUST_EDGES.items()
+        },
+        "TerminalMachine": {
+            (s.value, e.value, t.value) for (s, e), t in machines.EDGES.items()
+        },
+        "TaskMachine": {
+            (s.value, e.value, t.value) for (s, e), t in task_machine.EDGES.items()
+        },
+        "RelayMachine": {
+            (s.value, e.value, t.value) for (s, e), t in relay_machine.EDGES.items()
+        },
+    }
+    for machine, edges in tables.items():
+        states, declared_edges = ontology.declared(machine)
+        assert declared_edges == edges, machine
+        assert states == {s for s, _, _ in edges} | {t for _, _, t in edges}, machine
+
+
+# spec: RM-WORKSPACE-HOST-R009.4
+def a_fact_state_is_a_pack_individual(api, workspace):
+    from glebe_connector.models import State
+    from support import ontology
+
+    states, _ = ontology.declared("WorkspaceMachine")
+    assert states == {state.value for state in State}
+    with hosts.serving():
+        assert {fact.state.value for fact in api.facts()} <= states

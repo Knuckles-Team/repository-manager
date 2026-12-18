@@ -33,6 +33,8 @@ Scope: a workspace host asks the manager for one isolated checkout per repositor
 | `rm_workspace_vcs` `commit` | write | `checkout_id`, `fence_token`, `paths`, `message` |
 | `rm_workspace_vcs` `branch`, `switch`, `push` | write | `checkout_id`, `fence_token`, `name` |
 
+The served tool names are one per action: `rm_workspace_checkout_allocate`, `rm_workspace_checkout_heartbeat`, `rm_workspace_checkout_release`, `rm_workspace_vcs_status`, `rm_workspace_vcs_stage_hunks`, `rm_workspace_vcs_unstage_hunks`, `rm_workspace_vcs_commit`, `rm_workspace_vcs_branch`, `rm_workspace_vcs_switch` and `rm_workspace_vcs_push`.
+
 ## Procedure
 1. Allocate with an `idempotency_key`. A repeat with the same key returns the same checkout. Keep the `fence_token`: it is a bearer credential. Never print or store it, and log at most the first 8 hex characters of its SHA-256.
 2. Heartbeat before `lease_expires_at`. A lease that is not renewed expires and frees the branch for reclaim; it removes no file.
@@ -42,7 +44,7 @@ Scope: a workspace host asks the manager for one isolated checkout per repositor
 6. Release when the work ends. A clean checkout whose commits are all in the base is removed with its own directory only. Any other checkout stays and returns its recovery anchor.
 
 ## Refusals
-- `WORKSPACE_STATE_ILLEGAL`: another lane holds the branch, a switch finds a dirty checkout, or a staged path still holds conflict regions.
+- `WORKSPACE_STATE_ILLEGAL`: another lane holds the branch, the lease is not live (any write action on a lane that is not Active or whose expiry has passed refuses), a switch finds a dirty checkout, or a staged path still holds conflict regions.
 - `WORKSPACE_FORBIDDEN`: the principal or fence token does not match the lane.
 - `WORKSPACE_NOT_FOUND`: the checkout id is unknown or belongs to another tenant.
 - `LANE_QUOTA_EXCEEDED`: a count or disk quota refuses the allocation.

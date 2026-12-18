@@ -58,6 +58,8 @@ from repository_manager.lane_quota import LaneQuotaDecision
 from repository_manager.lane_record import (
     LaneLifecycleState,
     LaneRecord,
+    lane_event,
+    lane_transition,
 )
 from repository_manager.lane_registry import (
     LaneConflictError,
@@ -225,7 +227,9 @@ def _mapping(value: object, *, name: str) -> Mapping[str, Any]:
 
 
 _ACCEPTED = {"accepted", "idempotent"}
-_HOLD_STATE_MAP = {
+#: Each native hold state maps to exactly one lane state; a hold state not listed here is refused.
+#: ``released`` and ``cleaned`` are the two end states of a finished hold and both read as Landed.
+HOLD_STATE_MAP = {
     "allocating": LaneLifecycleState.ALLOCATING,
     "active": LaneLifecycleState.ACTIVE,
     "submitted": LaneLifecycleState.SUBMITTED,
@@ -433,7 +437,7 @@ class NativeLaneAuthority:
         self, hold: Mapping[str, Any], *, request: Mapping[str, Any] | None = None
     ) -> LaneRecord:
         state_value = _string(hold.get("state"), name="hold.state")
-        state = _HOLD_STATE_MAP.get(state_value)
+        state = HOLD_STATE_MAP.get(state_value)
         if state is None:
             raise NativeLaneProtocolError("native hold state is unknown")
         expires_ms = _integer(hold.get("expires_at_ms"), name="hold.expires_at_ms")
@@ -670,7 +674,11 @@ class NativeLaneAuthority:
         hold = self._current_hold(lane_id)
         self._authorize_hold(hold, owner_id=owner_id, fence=fence)
         fields = self._extract_hold_fields(hold)
-        resolved_target = self._resolve_transition_target(operation, target)
+        current = self._record_from_hold(hold).state
+        requested = None if target is None else LaneLifecycleState(target)
+        resolved_target = lane_transition(
+            current, lane_event(current, operation, requested)
+        )
         base = self._build_transition_base(
             fields, owner_id=owner_id, operation=operation, now=now
         )
@@ -695,24 +703,6 @@ class NativeLaneAuthority:
                 hold.get("hold_revision"), name="hold.hold_revision", minimum=0
             ),
         )
-
-    @staticmethod
-    def _resolve_transition_target(
-        operation: str, target: LaneLifecycleState | str | None
-    ) -> LaneLifecycleState:
-        if target is not None:
-            return LaneLifecycleState(target)
-        resolved = {
-            "activate": LaneLifecycleState.ACTIVE,
-            "submit": LaneLifecycleState.SUBMITTED,
-            "finish": LaneLifecycleState.LANDED,
-            "abort": LaneLifecycleState.ABORTED,
-            "expire": LaneLifecycleState.EXPIRED,
-            "quarantine": LaneLifecycleState.QUARANTINED,
-        }.get(operation)
-        if resolved is None:
-            raise LaneTransitionError(f"unknown lane operation: {operation}")
-        return resolved
 
     def _build_transition_base(
         self,
