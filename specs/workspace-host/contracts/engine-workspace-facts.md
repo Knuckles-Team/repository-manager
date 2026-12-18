@@ -21,6 +21,8 @@ The host reports one fact per workspace to the engine through the accepted inges
 | `updated_at` | string | UTC timestamp; display only |
 | `rev` | integer | The `Workspace.rev` of the host; it grows by one for each change, and the engine orders facts by it |
 
+A batch holds at most 500 facts; the connector sends each change as its own fact, in `rev` order, and the engine refuses a larger batch with `INGEST_JOB_INVALID`.
+
 The fact holds no path, no file content and no secret reference. The record maps onto the engine `Workspace` kind.
 
 ## Refusal codes
