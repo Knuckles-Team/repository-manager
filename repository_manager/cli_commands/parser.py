@@ -38,15 +38,29 @@ from repository_manager.development.fleet_release_gate import (
 )
 
 
+def _run_subcommand(argv: list[str]) -> int | None:
+    """The verbs that own their whole command line: ``rollout`` and ``release-train``."""
+    if argv[:1] == ["rollout"]:
+        from repository_manager.cli_commands.rollout import run_rollout_cli
+
+        return run_rollout_cli(argv[1:])
+    if argv[:1] == ["release-train"]:
+        from repository_manager.cli_commands.release_train import (
+            run_release_train_cli,
+        )
+
+        return run_release_train_cli(argv[1:])
+    return None
+
+
 def run(runtime: CliRuntime) -> int:
     """
     Main entry point for the Repository Manager CLI.
     Supports workspace management, Git bulk operations, and maintenance.
     """
-    if sys.argv[1:2] == ["rollout"]:
-        from repository_manager.cli_commands.rollout import run_rollout_cli
-
-        return run_rollout_cli(sys.argv[2:])
+    routed = _run_subcommand(sys.argv[1:])
+    if routed is not None:
+        return routed
     parser = argparse.ArgumentParser(
         description="Repository Manager - 100% Model-Driven Pydantic Graph Agent",
         formatter_class=argparse.RawTextHelpFormatter,
@@ -57,6 +71,9 @@ Examples:
 
   # Move a package version through everything that depends on it (preview first)
   repository-manager rollout preview scion-sdk 0.17.1
+
+  # The order every package of the fleet releases in, from declared dependencies
+  repository-manager release-train order
 
   # Selective operations
   repository-manager --repositories "github-agent, gitlab-api" --pull

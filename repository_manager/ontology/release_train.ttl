@@ -1,0 +1,116 @@
+# The release train machine (RM-RELEASE-R028).
+#
+# Every class extends a core state-machine class (kg:StateMachine, kg:State, kg:Transition, kg:Event,
+# kg:TransitionRefused). The file never imports the core ontology. A test reads the edge tables in
+# repository_manager/release_train/machine.py and checks that this file names the same states, events and edges.
+# Per-package publication is the release candidate machine (PIPE-RELEASE-R035.1); this machine only observes it.
+
+@prefix rt:   <https://knuckles-team.github.io/ontology/release-train#> .
+@prefix kg:   <https://knuckles-team.github.io/ontology/core#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+
+<https://knuckles-team.github.io/ontology/release-train> a owl:Ontology ;
+    rdfs:label "Release train" ;
+    rdfs:comment "One release train over every package of a release: planned, ordered, running, complete or aborted, with a state per package." .
+
+rt:ReleaseTrainMachine a owl:Class ; rdfs:subClassOf kg:StateMachine ;
+    rdfs:comment "One explicit state machine per release train; its state and its packages' states are a persisted record." .
+rt:PackageReleaseMachine a owl:Class ; rdfs:subClassOf kg:StateMachine ;
+    rdfs:comment "The state of one package inside a train; it observes the package's release candidate record." .
+
+# --- train states
+rt:TrainPlanned a owl:Class ; rdfs:subClassOf kg:State .
+rt:TrainOrdered a owl:Class ; rdfs:subClassOf kg:State .
+rt:TrainRunning a owl:Class ; rdfs:subClassOf kg:State .
+rt:TrainComplete a owl:Class ; rdfs:subClassOf kg:State .
+rt:TrainAborted a owl:Class ; rdfs:subClassOf kg:State .
+rt:TrainComplete rdfs:subClassOf kg:TerminalState .
+rt:TrainAborted rdfs:subClassOf kg:TerminalState .
+# --- train events
+rt:OrderEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rt:StartEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rt:FinishEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rt:AbortEvent a owl:Class ; rdfs:subClassOf kg:Event .
+# --- train edges
+rt:Edge_train-planned-order a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:TrainPlanned ;
+    kg:toState rt:TrainOrdered ;
+    kg:firedBy rt:OrderEvent .
+rt:Edge_train-ordered-start a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:TrainOrdered ;
+    kg:toState rt:TrainRunning ;
+    kg:firedBy rt:StartEvent .
+rt:Edge_train-running-finish a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:TrainRunning ;
+    kg:toState rt:TrainComplete ;
+    kg:firedBy rt:FinishEvent .
+rt:Edge_train-planned-abort a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:TrainPlanned ;
+    kg:toState rt:TrainAborted ;
+    kg:firedBy rt:AbortEvent .
+rt:Edge_train-ordered-abort a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:TrainOrdered ;
+    kg:toState rt:TrainAborted ;
+    kg:firedBy rt:AbortEvent .
+rt:Edge_train-running-abort a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:TrainRunning ;
+    kg:toState rt:TrainAborted ;
+    kg:firedBy rt:AbortEvent .
+# --- package states
+rt:PackageWaiting a owl:Class ; rdfs:subClassOf kg:State .
+rt:PackageCandidate a owl:Class ; rdfs:subClassOf kg:State .
+rt:PackageSignedOff a owl:Class ; rdfs:subClassOf kg:State .
+rt:PackagePublishing a owl:Class ; rdfs:subClassOf kg:State .
+rt:PackagePublished a owl:Class ; rdfs:subClassOf kg:State .
+rt:PackageInterrupted a owl:Class ; rdfs:subClassOf kg:State .
+rt:PackageFailed a owl:Class ; rdfs:subClassOf kg:State .
+rt:PackagePublished rdfs:subClassOf kg:TerminalState .
+# --- package events
+rt:SealCandidateEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rt:SignOffEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rt:BeginPublishEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rt:ConfirmPublishedEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rt:InterruptEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rt:FailEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rt:ResealEvent a owl:Class ; rdfs:subClassOf kg:Event .
+# --- package edges
+rt:Edge_package-waiting-seal-candidate a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:PackageWaiting ;
+    kg:toState rt:PackageCandidate ;
+    kg:firedBy rt:SealCandidateEvent .
+rt:Edge_package-candidate-sign-off a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:PackageCandidate ;
+    kg:toState rt:PackageSignedOff ;
+    kg:firedBy rt:SignOffEvent .
+rt:Edge_package-signed-off-begin-publish a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:PackageSignedOff ;
+    kg:toState rt:PackagePublishing ;
+    kg:firedBy rt:BeginPublishEvent .
+rt:Edge_package-interrupted-begin-publish a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:PackageInterrupted ;
+    kg:toState rt:PackagePublishing ;
+    kg:firedBy rt:BeginPublishEvent .
+rt:Edge_package-publishing-confirm-published a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:PackagePublishing ;
+    kg:toState rt:PackagePublished ;
+    kg:firedBy rt:ConfirmPublishedEvent .
+rt:Edge_package-publishing-interrupt a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:PackagePublishing ;
+    kg:toState rt:PackageInterrupted ;
+    kg:firedBy rt:InterruptEvent .
+rt:Edge_package-candidate-fail a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:PackageCandidate ;
+    kg:toState rt:PackageFailed ;
+    kg:firedBy rt:FailEvent .
+rt:Edge_package-signed-off-fail a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:PackageSignedOff ;
+    kg:toState rt:PackageFailed ;
+    kg:firedBy rt:FailEvent .
+rt:Edge_package-failed-reseal a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rt:PackageFailed ;
+    kg:toState rt:PackageWaiting ;
+    kg:firedBy rt:ResealEvent .
+
+rt:ReleaseTrainTransitionRefused a owl:Class ; rdfs:subClassOf kg:TransitionRefused ;
+    rdfs:comment "Typed refusal codes: ILLEGAL_TRANSITION, RELEASE_DEPENDENCY_UNMET, RELEASE_ORDER_CYCLE, RELEASE_PACKAGE_AMBIGUOUS, RELEASE_VERSION_UNREADABLE, PHASE_ORDER_VIOLATION, TRAIN_NOT_RUNNING, TRAIN_INCOMPLETE, UNKNOWN_PACKAGE, CANDIDATE_STATE_MISMATCH, CANDIDATE_REFUSED, TRAIN_RECORD_UNREADABLE." .

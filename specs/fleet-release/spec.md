@@ -55,8 +55,25 @@ The user is a maintainer, or an arbora job acting for one. The outcome is that o
 
 Independent test: the bound tests of `RM-RELEASE-R009` to `RM-RELEASE-R019`.
 
+### User Story 4 - Release the fleet as one train (Priority: P1)
+
+The user is a release operator. The outcome is one release order computed from what each package declares, and a train that never lets a package publish before the packages it requires.
+
+**Acceptance scenarios**
+
+1. **Given** a package that requires a newer version of another workspace package than the index serves, **When** it is made to start publishing first, **Then** the train refuses with `RELEASE_DEPENDENCY_UNMET` naming the requirement.
+2. **Given** manifest phases that put a package before one it requires, or that release both in one bulk phase, **When** the order is checked, **Then** the check refuses and names the requirement and both phases.
+3. **Given** a publication that stopped, **When** the operator runs it again, **Then** the package is INTERRUPTED, then PUBLISHING again with the same signed-off bytes.
+4. **Given** a version propagation, **When** it waits for a dependency, **Then** the edge it waits on is the train's.
+
+Independent test: the bound tests of `RM-RELEASE-R026` to `RM-RELEASE-R032`.
+
 ## Requirements
 
+- **FR-019**: The release order is computed from declared dependencies, and the phases must agree with it (`RM-RELEASE-R026`, `RM-RELEASE-R027`).
+- **FR-020**: The release train is a closed, persisted state machine declared in the ontology pack (`RM-RELEASE-R028`).
+- **FR-021**: No package publishes before its requirements are published or on the index (`RM-RELEASE-R029`).
+- **FR-022**: The train drives the candidate machine, and a propagation takes its order from the train (`RM-RELEASE-R030`, `RM-RELEASE-R031`, `RM-RELEASE-R032`).
 - **FR-001**: Planning derives order from declared and observed edges and rejects cycles (`RM-RELEASE-R001`, `RM-RELEASE-R003`).
 - **FR-002**: The census is complete or explicit about what is missing (`RM-RELEASE-R002`).
 - **FR-003**: The plan digest is content-addressed and order-independent (`RM-RELEASE-R004`).
@@ -83,6 +100,8 @@ Independent test: the bound tests of `RM-RELEASE-R009` to `RM-RELEASE-R019`.
 - **SC-003**: Re-running a propagation bumps and publishes nothing twice (`RM-RELEASE-R017`).
 - **SC-004**: One failing dependent never blocks an unrelated one (`RM-RELEASE-R016`).
 - **SC-005**: After a completed propagation the drift report is empty (`RM-RELEASE-R014`).
+
+- **SC-006**: A package requiring an unpublished version of a workspace package cannot start publishing (`RM-RELEASE-R029`, `RM-RELEASE-R032`).
 
 ## Edge Cases
 

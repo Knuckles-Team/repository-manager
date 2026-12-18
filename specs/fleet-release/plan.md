@@ -52,6 +52,15 @@ repository_manager/rollout_graph.py                      new: workspace graph, p
 repository_manager/rollout_refs.py                       new: ranges by contract, reference census, drift
 repository_manager/rollout_index.py                      new: the published release and its requirements
 repository_manager/rollout_ops.py                        new: typed step request and receipt
+repository_manager/release_train/declared.py            new: declared dependencies of every package
+repository_manager/release_train/order.py               new: the computed release order
+repository_manager/release_train/phases.py              new: phases checked against the order
+repository_manager/release_train/machine.py             new: the train state machine and its dependency guard
+repository_manager/release_train/store.py               new: the persisted train record
+repository_manager/release_train/candidate.py           new: drives the release candidate machine
+repository_manager/release_train/service.py             new: plan, order report and advance
+repository_manager/ontology/release_train.ttl           new: the machine declared in the ontology pack
+repository_manager/cli_commands/release_train.py        new: release-train CLI
 repository_manager/cli_commands/rollout.py               existing: run_rollout_cli
 repository_manager/mcp_tools/rollout.py                  existing: rm_rollout
 .github/workflows/connector.yml                          existing: tag-only publication
@@ -73,7 +82,9 @@ No unknowns that block planning; no `research.md`. The staged executor and the a
 8. **Tag-only publication.** The repository calls the canonical connector pipeline, which publishes only for pushed `v*` tags with its frozen-source and conflicting-tag guard; source CI stays independent. The bumper creates the tag and its commit together after validation.
 9. **Propagation.** `repository_manager/rollout.py` is the one executor for moving a package version through its dependents; the planner in `development/workspace_*.py` supplies the graph, the transitive dependents and the levels, fed by `rollout_graph.py` with the real workspace read at `origin/<default>`. The cheapest action per dependent, the range policy and the reference census are pure functions in `rollout_graph.py` and `rollout_refs.py`. The engine works in per-repository worktrees off `origin/<default>`, keeps a ledger keyed by (package, version, repository), validates each commit through the declared executor, optionally publishes through the declared command, and pushes directly to the default branch only with `--push`. There is no pull request. The bump is one function, `bump_version`, so the versioning tool behind it can change in one place. Executor, preparation, publication and relock commands are operator configuration (`propagation.yml`), never named in this public repository.
 
-Data entities are the existing frozen plan, census, order and permit types.
+10. **Release train.** `repository_manager/release_train/` is the one ordering and the one publication guard. `declared.py` reads each package's declared dependencies (Python manifests and `package.json`); `order.py` layers them (`compute_order`, `fleet_edges`); `phases.py` checks the manifest phases against that order; `machine.py` is the closed state machine and its only transition function; `store.py` persists the record; `candidate.py` drives `pipelines-hook release-state` for the per-package candidate machine; `service.py` and `cli_commands/release_train.py` are the entry. The phases are redundant once the order is computed: the proposal is to delete `maintenance.phases` and `check_phase_direction` in one hard cutover after the owner approves. The rollout's `_wait_for_released_dependencies` reads `repository_dependencies` (built on `fleet_edges`), so no second ordering exists. Not built: the Lean proof of `Train.noPublishBeforeDependencies`, Cargo manifests as train packages, and a served arbora operation over the train.
+
+Data entities are the existing frozen plan, census, order and permit types, and the train record (`data-model.md`).
 
 ## Phase 2: Task approach
 
@@ -101,3 +112,5 @@ Planner: no CLI or MCP verb exists yet; the library chain is `capture_complete_m
 - `MEDULLA-SDLC-R002.3` release and deployment records and `MEDULLA-SDLC-R003` gate verdicts, provider: medulla, consumer: `RM-RELEASE-R022`, contract in `contracts/propagation-records.md`.
 
 - `PIPE-RELEASE-R008` downstream readiness wheel rule, provider: pipelines, consumer: `RM-RELEASE-R005`, contract in `contracts/downstream-readiness.md`.
+
+- `PIPE-RELEASE-R035.1` the release candidate machine, provider: pipelines, consumer: `RM-RELEASE-R030`, contract in `contracts/candidate-machine.md`.

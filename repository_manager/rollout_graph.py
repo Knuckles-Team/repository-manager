@@ -686,15 +686,18 @@ def _wait_for_released_dependencies(wg: WorkspaceGraph, rows: list[PlanRow]) -> 
     release of it still carries the old range, and the solver would refuse.
     """
 
+    from repository_manager.release_train.declared import read_repository
+    from repository_manager.release_train.order import repository_dependencies
+
+    packages = [
+        p for t in wg.trees.values() for p in read_repository(t.identifier, t.read)
+    ]
+    needs = repository_dependencies(packages)
     moving = {r.repo for r in rows if r.action in {"range", "release-only"}}
     for row in rows:
         if row.action == "unaffected":
             continue
-        direct = {
-            d.removeprefix("repo:")
-            for s_, d in wg.graph.project_edges
-            if s_ == f"repo:{row.repo}"
-        }
+        direct = needs.get(row.repo, set()) - {row.repo}
         row.waits_for = sorted({*row.waits_for, *(direct & moving)})
 
 
