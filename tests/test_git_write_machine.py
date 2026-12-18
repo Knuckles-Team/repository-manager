@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import timedelta
 from pathlib import Path
 
@@ -232,11 +233,11 @@ def test_a_proof_for_another_call_or_caller_or_a_spent_proof_refuses_and_a_free_
     ledger.review(write.write_id, digest)
     assert _code(lambda: _approve(ledger, write.write_id, _proof(tool="rm_workspace_vcs_push"), verifier=verifier)) == "GIT_WRITE_NOT_APPROVED"
     assert _code(lambda: _approve(ledger, write.write_id, caller="mallory", verifier=verifier)) == "GIT_WRITE_NOT_APPROVED"
-    approved = _approve(ledger, write.write_id, verifier=verifier)
-    assert approved.digest == digest and approved.approver == "ap-1"
+    approved = _approve(ledger, write.write_id, _proof("ap-5"), verifier=verifier)
+    assert approved.digest == digest and approved.approver == "ap-5"
     second = ledger.draft(lease["checkout_id"], "alice")
     ledger.review(second.write_id, digest)
-    assert _code(lambda: _approve(ledger, second.write_id, verifier=verifier)) == "GIT_WRITE_NOT_APPROVED"
+    assert _code(lambda: _approve(ledger, second.write_id, _proof("ap-5"), verifier=verifier)) == "GIT_WRITE_NOT_APPROVED"
     assert ledger.get(second.write_id).state is S.REVIEWED
     assert not hasattr(ledger, "approve")
 
@@ -261,3 +262,37 @@ def test_a_git_error_fails_the_write_and_a_terminal_write_takes_no_event(tmp_pat
     assert _code(lambda: ledger.write(approved.write_id, service, lease["fence_token"], "acme", digest, lambda: None)) == "GIT_WRITE_STATE_ILLEGAL"
     assert _code(lambda: ledger.refuse(approved.write_id)) == "GIT_WRITE_STATE_ILLEGAL"
     assert _code(lambda: ledger.get("missing")) == "WORKSPACE_NOT_FOUND"
+
+
+def test_a_restart_keeps_the_writes_and_a_spent_approval_stays_spent(tmp_path: Path):
+    path = str(tmp_path / "ledgers" / "tenant.sqlite")
+    ledger = GitWriteLedger(path)
+    digest = changeset_digest(["@@ a"])
+    write = ledger.draft("lane-1", "alice")
+    ledger.review(write.write_id, digest)
+    _approve(ledger, write.write_id, _proof("ap-7"))
+    reloaded = GitWriteLedger(path)
+    kept = reloaded.get(write.write_id)
+    assert (kept.state, kept.digest, kept.approver) == (S.APPROVED, digest, "ap-7")
+    again = reloaded.draft("lane-1", "alice")
+    reloaded.review(again.write_id, digest)
+    assert _code(lambda: _approve(reloaded, again.write_id, _proof("ap-7"))) == "GIT_WRITE_NOT_APPROVED"
+    assert oct(os.stat(path).st_mode & 0o777) == "0o600"
+
+
+def test_two_tenants_have_two_ledger_files(tmp_path: Path):
+    a = GitWriteLedger.for_tenant(str(tmp_path), "acme")
+    b = GitWriteLedger.for_tenant(str(tmp_path), "other")
+    write = a.draft("lane", "alice")
+    assert _code(lambda: b.get(write.write_id)) == "WORKSPACE_NOT_FOUND"
+    assert len(list(tmp_path.glob("*.sqlite"))) == 2
+
+
+def test_the_verified_approver_principal_is_stored_and_the_author_cannot_be_it(tmp_path: Path):
+    _, _, lease, ledger, _, digest = _approved(tmp_path)
+    write = ledger.draft(lease["checkout_id"], "alice")
+    ledger.review(write.write_id, digest)
+    own = json.dumps({"approval_id": "ap-8", "tool": "rm_workspace_vcs_commit", "caller": "alice", "approver": "alice"})
+    assert _code(lambda: _approve(ledger, write.write_id, own)) == "GIT_WRITE_SELF_APPROVAL"
+    other = json.dumps({"approval_id": "ap-9", "tool": "rm_workspace_vcs_commit", "caller": "alice", "approver": "bob"})
+    assert _approve(ledger, write.write_id, other).approver == "bob"

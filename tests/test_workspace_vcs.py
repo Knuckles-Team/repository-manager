@@ -175,5 +175,29 @@ def test_commit_and_push_need_an_approval_bound_to_the_reviewed_digest(
     assert queue.offered == []
     pushed = vcs.push(*who, "", None, fx.approval("rm_workspace_vcs_push"), head_digest)
     assert pushed["queued"] is True and len(queue.offered) == 1
-    written = [r for r in vcs.ledger._db.execute("select state from git_write")]
+    written = [r for r in vcs.ledger_for(None)._db.execute("select state from git_write")]
     assert sorted(r[0] for r in written).count("written") == 2
+
+
+# spec: RM-GOVERNANCE-R041.5
+def test_status_and_the_other_actions_need_no_proof_and_only_commit_and_push_redeem(
+    checkouts: WorkspaceCheckouts, lease: dict[str, Any]
+) -> None:
+    verifier = fx.Verifier()
+    calls: list[str] = []
+
+    async def counting(reference, **call):
+        calls.append(call["tool"])
+        await verifier(reference, **call)
+
+    vcs = fx.make_vcs(checkouts, enqueue=Queue(), redeem=counting)
+    who = (lease["checkout_id"], lease["fence_token"])
+    _edit_two_regions(lease)
+    vcs.status(*who)
+    vcs.stage_hunks(*who, paths=["a.txt"])
+    vcs.unstage_hunks(*who, paths=["a.txt"])
+    vcs.branch(*who, "feat/side")
+    assert calls == []
+    vcs.stage_hunks(*who, paths=["a.txt"])
+    fx.commit(vcs, who, ["a.txt"], "edit")
+    assert calls == ["rm_workspace_vcs_commit"]

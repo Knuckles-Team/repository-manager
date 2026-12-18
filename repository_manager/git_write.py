@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import sqlite3
 import threading
 import uuid
@@ -24,6 +25,7 @@ from repository_manager.workspace_checkout import WorkspaceCheckouts
 from repository_manager.workspace_refusal import (
     GIT_WRITE_DIGEST_MISMATCH,
     GIT_WRITE_NOT_APPROVED,
+    GIT_WRITE_SELF_APPROVAL,
     GIT_WRITE_STATE_ILLEGAL,
     WORKSPACE_NOT_FOUND,
     WorkspaceRefusal,
@@ -93,14 +95,15 @@ def changeset_digest(hunks: Iterable[str]) -> str:
 Redeemer = Callable[..., Awaitable[Any]]
 
 
-def _approval_id(reference: str) -> str:
+def _approval_parts(reference: str) -> tuple[str, str]:
+    """The approval id and, when the verified proof carries it, the approver principal."""
     try:
-        value = str(json.loads(reference)["approval_id"])
-    except (ValueError, KeyError, TypeError):
+        proof = json.loads(reference)
+        return str(proof["approval_id"]), str(proof.get("approver") or "")
+    except (ValueError, KeyError, TypeError, AttributeError):
         raise WorkspaceRefusal(
             GIT_WRITE_NOT_APPROVED, "the approval is not a proof"
         ) from None
-    return value
 
 
 def _default_redeemer() -> tuple[Redeemer, bool]:
@@ -140,7 +143,8 @@ class GitWrite:
 _SCHEMA = (
     "create table if not exists git_write("
     "write_id text primary key, checkout_id text not null, author text not null,"
-    " state text not null, digest text not null, approver text not null)"
+    " state text not null, digest text not null, approver text not null)",
+    "create table if not exists spent_approval(approval_id text primary key)",
 )
 
 
@@ -148,9 +152,30 @@ class GitWriteLedger:
     """The stored git writes and the guarded events of the machine."""
 
     def __init__(self, path: str = ":memory:") -> None:
+        if path != ":memory:":
+            os.makedirs(os.path.dirname(path) or ".", mode=0o700, exist_ok=True)
         self._db = sqlite3.connect(path, check_same_thread=False)
-        self._db.execute(_SCHEMA)
+        for statement in _SCHEMA:
+            self._db.execute(statement)
+        self._db.commit()
+        if path != ":memory:":
+            os.chmod(path, 0o600)
         self._lock = threading.Lock()
+
+    @classmethod
+    def for_tenant(cls, directory: str, tenant: str) -> GitWriteLedger:
+        """The ledger file of one tenant under ``directory``; it is reloaded at start."""
+        name = hashlib.sha256(tenant.encode()).hexdigest()[:32]
+        return cls(os.path.join(directory, f"{name}.sqlite"))
+
+    def _is_spent(self, approval_id: str) -> bool:
+        with self._lock:
+            return (
+                self._db.execute(
+                    "select 1 from spent_approval where approval_id=?", (approval_id,)
+                ).fetchone()
+                is not None
+            )
 
     def draft(self, checkout_id: str, author: str) -> GitWrite:
         """Open a draft write on a checkout."""
@@ -200,11 +225,17 @@ class GitWriteLedger:
         git_write_transition(current.state, GitWriteEvent.APPROVE)
         if not reference:
             raise WorkspaceRefusal(GIT_WRITE_NOT_APPROVED, "the write has no approval")
-        approval_id = _approval_id(reference)
+        approval_id, principal = _approval_parts(reference)
+        if principal and principal == current.author:
+            raise WorkspaceRefusal(
+                GIT_WRITE_SELF_APPROVAL, "the author cannot approve their own write"
+            )
         if approval_id == current.author:
             raise WorkspaceRefusal(
                 GIT_WRITE_NOT_APPROVED, "the author cannot approve their own write"
             )
+        if self._is_spent(approval_id):
+            raise WorkspaceRefusal(GIT_WRITE_NOT_APPROVED, "approval_spent")
         redeemer, admitted = _default_redeemer() if redeem is None else (redeem, False)
         if not admitted:
             _redeem_blocking(
@@ -215,7 +246,12 @@ class GitWriteLedger:
                 caller=caller,
                 now=now or datetime.now(UTC),
             )
-        return self._apply(write_id, GitWriteEvent.APPROVE, approver=approval_id)
+        return self._apply(
+            write_id,
+            GitWriteEvent.APPROVE,
+            approver=principal or approval_id,
+            spent=approval_id,
+        )
 
     def revise(self, write_id: str) -> GitWrite:
         """Return a reviewed or approved write to Drafted and clear the approval."""
@@ -264,6 +300,7 @@ class GitWriteLedger:
         *,
         digest: str | None = None,
         approver: str | None = None,
+        spent: str | None = None,
     ) -> GitWrite:
         """The only writer of the stored state."""
         with self._lock, self._db:
@@ -285,4 +322,8 @@ class GitWriteLedger:
                 "update git_write set state=?, digest=?, approver=? where write_id=?",
                 (target.value, kept_digest, kept_approver, write_id),
             )
+            if spent:
+                self._db.execute(
+                    "insert or ignore into spent_approval values (?)", (spent,)
+                )
         return self.get(write_id)

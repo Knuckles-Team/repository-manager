@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -18,6 +19,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+from scion_sdk.config import setting
 
 from repository_manager import merge_queue, safe_commit
 from repository_manager.git_write import GitWriteLedger, Redeemer, changeset_digest
@@ -221,9 +224,25 @@ class WorkspaceVcs:
         self.checkouts = checkouts
         self.gate = gate
         self._enqueue = enqueue or merge_queue.enqueue
-        self.ledger = ledger or GitWriteLedger()
+        self._ledger = ledger
+        self._ledgers: dict[str, GitWriteLedger] = {}
         self._redeem = redeem
         self._caller = caller or _sdk_caller
+
+    def ledger_for(self, tenant: str | None) -> GitWriteLedger:
+        """The git write ledger of a tenant: one SQLite file under the data directory, reloaded at start."""
+        if self._ledger is not None:
+            return self._ledger
+        key = tenant or ""
+        if key not in self._ledgers:
+            directory = str(
+                setting(
+                    "WORKSPACE_GIT_WRITE_DIR",
+                    os.path.join(self.checkouts.settings.tenant_root, ".git-writes"),
+                )
+            )
+            self._ledgers[key] = GitWriteLedger.for_tenant(directory, key)
+        return self._ledgers[key]
 
     def _approved_write(
         self,
@@ -249,10 +268,11 @@ class WorkspaceVcs:
             raise WorkspaceRefusal(
                 GIT_WRITE_DIGEST_MISMATCH, "the call names no changeset digest"
             )
-        write = self.ledger.draft(record.lane_id, record.owner_id)
-        self.ledger.review(write.write_id, claimed_digest)
+        ledger = self.ledger_for(tenant)
+        write = ledger.draft(record.lane_id, record.owner_id)
+        ledger.review(write.write_id, claimed_digest)
         try:
-            self.ledger.approve_from_proof(
+            ledger.approve_from_proof(
                 write.write_id,
                 approval_ref,
                 tool=tool,
@@ -261,9 +281,9 @@ class WorkspaceVcs:
                 redeem=self._redeem,
             )
         except WorkspaceRefusal:
-            self.ledger.refuse(write.write_id)
+            ledger.refuse(write.write_id)
             raise
-        return self.ledger.write(
+        return ledger.write(
             write.write_id,
             self.checkouts,
             fence_token,
