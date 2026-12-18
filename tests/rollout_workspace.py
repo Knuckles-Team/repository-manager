@@ -172,6 +172,9 @@ class FakeTools:
         self.running = 0
         self.max_running = 0
         self.tested: list[str] = []
+        #: Set by a test that must prove two executor calls truly overlap.
+        #: ``None`` keeps every other rollout test's immediate behavior.
+        self.test_overlap: threading.Barrier | None = None
         self._lock = threading.Lock()
 
     def __call__(
@@ -318,10 +321,14 @@ class FakeTools:
             self.max_running = max(self.max_running, self.running)
             self.tested.append(name)
         try:
+            if self.test_overlap is not None:
+                # Release only when a second executor call has entered; a
+                # serial implementation cannot satisfy this barrier and fails
+                # instead of merely producing a smaller ``max_running``.
+                self.test_overlap.wait(timeout=5)
             if self.interrupt_on == name:
                 self.interrupt_on = None
                 raise KeyboardInterrupt
-            threading.Event().wait(0.05)
             return (
                 Completed(1, "", "FAILED test_x - boom")
                 if name in self.fail_tests
