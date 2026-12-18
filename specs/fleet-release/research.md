@@ -5,7 +5,7 @@
 - Row RM-RELEASE-R033.1: run status is read through `repository_manager/forge_status.py:122` (`latest_run_for_ref`).
 - Row RM-RELEASE-R033.2: the release state lives in `repository_manager/rollout.py:464` (`Rollout`).
 - Cross-repo rows: the alert rules spec of pipelines fixes the signal names and labels (row RM-RELEASE-R033.1).
-- Observed (row RM-RELEASE-R033.5): the live rule set had a load rule that fired for hours on the build host while no agent acted, and the build host shares a filesystem with the engine store.
+- Observed (row RM-RELEASE-R033.5): an earlier load alert fired for hours while no agent acted, so the governor reads host load itself and the signals reach an agent through the outbox.
 
 ## Assumptions
 

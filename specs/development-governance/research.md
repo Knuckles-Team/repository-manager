@@ -5,7 +5,7 @@
 - Row RM-GOVERNANCE-R040.1: lane records are read from `repository_manager/lane_registry.py`; the lease path is `repository_manager/governance/lanes.py:2143` (`_admit_resource_lease`).
 - Row RM-GOVERNANCE-R040.4: verdicts are recorded by `repository_manager/gate_ledger.py`.
 - Cross-repo rows: the alert rules spec of pipelines fixes the signal names and labels (row RM-GOVERNANCE-R040.1).
-- Observed (row RM-GOVERNANCE-R040.3): the live rule set had a load rule that fired for hours on the build host while no agent acted, and the build host shares a filesystem with the engine store.
+- Observed (row RM-GOVERNANCE-R040.3): an earlier load alert fired for hours while no agent acted, so the governor reads host load itself and the signals reach an agent through the outbox.
 
 ## Assumptions
 

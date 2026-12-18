@@ -39,5 +39,5 @@ One task per leaf row of `requirements.md`, producer first: the single authority
 - [ ] T043 [US4] RM-GOVERNANCE-R018.1 The packaged seed resolves by its installed real path under a cache-symlink install
 - [ ] T044 [US1] RM-GOVERNANCE-R040.1 Add `lane_samples`; bind the test.
 - [ ] T045 [US1] RM-GOVERNANCE-R040.2 Add `slot_samples`; bind the test.
-- [ ] T046 [US1] RM-GOVERNANCE-R040.3 Add `_validate_host_load` and the gauge; bind the test.
-- [ ] T047 [US1] RM-GOVERNANCE-R040.4 Add `count_flake` and the ledger hook; bind the test.
+- [ ] T046 [US1] RM-GOVERNANCE-R040.3 Add `_validate_host_load`, the override audit and the gauge; bind the tests.
+- [ ] T047 [US1] RM-GOVERNANCE-R040.4 Add `count_flake` and the ledger hook with the queued event; bind the test.

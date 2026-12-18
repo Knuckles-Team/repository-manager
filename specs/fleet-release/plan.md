@@ -75,6 +75,16 @@ No unknowns that block planning; no `research.md`. The staged executor and the a
 
 Data entities are the existing frozen plan, census, order and permit types.
 
+Design items:
+
+- **Owner:** `repository-manager`; `repository_manager/rollout.py` owns propagation and `repository_manager/lifecycle_signals.py` (planned) owns the signal writer and the outbox.
+- **Cohesion:** one module per concern: planning, rollout, signals; the signal module holds no release decision.
+- **Dependency direction:** signals depend on the state files and the forge status helper; the rollout calls signals, never the reverse.
+- **Interface depth:** `write_textfile`, `emit_event` and `flush_outbox` are the only public signal functions.
+- **Special cases:** a refused or failed delivery stays in the outbox and never blocks a release.
+- **State:** the signal state file, the outbox file and the rollout ledger live in the XDG state directory; a restart renders stored values.
+- **Environment:** `RM_SIGNALS_TEXTFILE_DIR` and the platform ingress settings only.
+
 ## Phase 2: Task approach
 
 `tasks.md` holds one task per leaf row, producer first: census, graph and digest, then execution gating, route admission and receipts; the tag-only publication and the rollout are independent and run in parallel.
@@ -101,3 +111,5 @@ Planner: no CLI or MCP verb exists yet; the library chain is `capture_complete_m
 - `MEDULLA-SDLC-R002.3` release and deployment records and `MEDULLA-SDLC-R003` gate verdicts, provider: medulla, consumer: `RM-RELEASE-R022`, contract in `contracts/propagation-records.md`.
 
 - `PIPE-RELEASE-R008` downstream readiness wheel rule, provider: pipelines, consumer: `RM-RELEASE-R005`, contract in `contracts/downstream-readiness.md`.
+
+- `ARBORA-MONITORING-R001` fleet events door, provider: arbora, consumer: `RM-RELEASE-R033.5`, contract in `contracts/fleet-event-ingress.md`.
