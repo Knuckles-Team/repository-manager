@@ -80,6 +80,7 @@ Independent test: the bound tests of `RM-GOVERNANCE-R019` and the planned tests 
 - **FR-012**: The generated code-enhancement report uses the standard hyphenated name (`RM-GOVERNANCE-R033`).
 - **FR-011**: Heavy gates run on a leased inventory host slot (`RM-GOVERNANCE-R023`).
 - **FR-013**: New worktrees are populated by copy-on-write from a sibling worktree where the filesystem allows it, optionally with warm build directories, and always report the path taken (`RM-GOVERNANCE-R034`, `RM-GOVERNANCE-R035`, `RM-GOVERNANCE-R036`, `RM-GOVERNANCE-R037`).
+- **FR-014**: One environment's workspace is provisioned from the manifest inside its partition and removed only after it is proven clean (`RM-GOVERNANCE-R038`, `RM-GOVERNANCE-R039`).
 
 ## Success Criteria
 

@@ -104,3 +104,4 @@ Entry points are the `repository-manager-governance` console script (`pyproject.
 ## Cross-repo seams
 
 - Meristem run loop and repository operations: `MERISTEM-RUN-R016`, provider row `RM-GOVERNANCE-R001`, contract in `contracts/meristem-repository-manager.md`.
+- One-click provisioning from a host inventory: `MEDULLA-MACHINE-R012` and `MEDULLA-PLACEMENT-R700.7` provide the plan, `RM-GOVERNANCE-R038` and `RM-GOVERNANCE-R039` are the repository-manager steps of `ARBORA-DEPLOY-R605`, contract in `contracts/one-click-provision.md`.
