@@ -433,6 +433,36 @@ def test_retest_multiple_targets_summarized_in_message(tmp_path, ledger, monkeyp
     _init_git_repo(repo_missing)
     _init_git_repo(repo_clean)
     sha_clean = _head_sha(repo_clean)
+
+    # The decision path of this test reads the tree through two real
+    # subprocess entry points that both carry a timeout=10 deadline and a
+    # SILENT failure fallback -- under full-suite contention the deadline is
+    # reachable (rca4/flake/baseline-main-run.log: mass >120s pytest-timeouts
+    # with stacks blocked in real git subprocesses), and the fallback flips
+    # the verdict this test asserts on:
+    #   * gate_runner._current_git_sha runs `git rev-parse HEAD` with
+    #     timeout=10 and swallows every failure (TimeoutExpired included)
+    #     into ""; _retest_plan reads "" as "freshness cannot be proven" and
+    #     degrades the CLEAN baseline to stale -- submitting a SECOND
+    #     full-wave job and breaking the message assertion below ("2 retest
+    #     job(s)" instead of "1").
+    #   * build_queue.stable_repository_id (used on BOTH sides: this file's
+    #     _repo_id helper and gate_runner._build_retest_plans) resolves
+    #     identity with two more timeout=10 `git rev-parse` calls
+    #     (_resolve_git_identity_root).
+    # Fake exactly those subprocess reads; the ledger, the dispatch wiring,
+    # and the summary accounting stay real.
+    monkeypatch.setattr(
+        gate_runner,
+        "_current_git_sha",
+        lambda repo_path: sha_clean if Path(repo_path) == repo_clean else "",
+    )
+    monkeypatch.setattr(
+        build_queue,
+        "stable_repository_id",
+        lambda path: f"repository:test:{Path(path).name}",
+    )
+
     _record(
         ledger,
         repo_id=_repo_id(repo_clean),
