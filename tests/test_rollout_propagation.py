@@ -99,6 +99,7 @@ def rows(result: dict) -> dict[str, dict]:
 
 
 # ------------------------------------------------------------------ R010 the graph
+# spec: RM-RELEASE-R010
 def test_cascade_over_four_levels_orders_dependents_and_predicts_versions(
     ws: Workspace,
 ) -> None:
@@ -120,6 +121,7 @@ def test_cascade_over_four_levels_orders_dependents_and_predicts_versions(
     assert got["svc-e"]["action"] == "range"
 
 
+# spec: RM-RELEASE-R010
 def test_new_repository_is_picked_up_without_configuration(ws: Workspace) -> None:
 
     ws.add(
@@ -132,6 +134,7 @@ def test_new_repository_is_picked_up_without_configuration(ws: Workspace) -> Non
     assert got["svc-new"]["references"][0]["new_spec"] == ">=1.2.0,<2"
 
 
+# spec: RM-RELEASE-R010
 def test_unreadable_manifest_is_reported_not_dropped(ws: Workspace) -> None:
     path = ws.path("lone")
     (path / "package.json").write_text(
@@ -554,6 +557,7 @@ def test_drift_separates_main_published_and_deployed(tmp_path: Path) -> None:
 
 
 # ----------------------------------------- R010 archived repositories are not in the graph
+# spec: RM-RELEASE-R010
 def test_archived_repositories_are_excluded_by_the_forge_flag(ws: Workspace) -> None:
     tools = FakeTools()
     tools.archived = ["svc-e"]
@@ -756,6 +760,7 @@ def test_default_manifest_path_is_arbora(
     assert default_runtime_manifest_path() == tmp_path / "cfg" / "workspace.yml"
 
 
+# spec: RM-RELEASE-R010
 def test_the_planner_reads_the_graph_the_engine_uses(ws: Workspace) -> None:
     trees, missing = discover_trees(ws.manifest(), ws.root)
     assert missing == []
