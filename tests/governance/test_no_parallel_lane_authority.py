@@ -69,6 +69,8 @@ def _imports_retired_lane_module(tree: ast.Module) -> str | None:
     return None
 
 
+# spec: RM-CONNECTOR-R003
+# spec: RM-CONNECTOR-R004
 @pytest.mark.parametrize("path", _production_python_files(), ids=lambda p: str(p))
 def test_no_production_module_imports_the_retired_lane_module(path: Path) -> None:
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -76,6 +78,7 @@ def test_no_production_module_imports_the_retired_lane_module(path: Path) -> Non
     assert hit is None, f"{path} still imports the retired module ({hit})"
 
 
+# spec: RM-CONNECTOR-R004
 def test_the_packages_own_lane_module_is_the_live_implementation() -> None:
     from repository_manager.governance import lanes
 
@@ -87,6 +90,7 @@ def test_the_packages_own_lane_module_is_the_live_implementation() -> None:
     assert hasattr(lanes, "FragmentStore")
 
 
+# spec: RM-CONNECTOR-R004
 def test_concept_reservation_module_is_hosted_as_this_packages_own() -> None:
     from repository_manager.governance import concept_reservation
 
