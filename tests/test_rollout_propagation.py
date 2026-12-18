@@ -578,6 +578,7 @@ def test_archived_repositories_are_excluded_by_the_forge_flag(ws: Workspace) -> 
 
 
 # ------------------------------------------------------------------ R017 resume
+# spec: RM-RELEASE-R017
 def test_interruption_then_resume_never_bumps_twice_and_redoes_nothing(
     ws: Workspace,
 ) -> None:
@@ -605,6 +606,7 @@ def test_interruption_then_resume_never_bumps_twice_and_redoes_nothing(
     )
 
 
+# spec: RM-RELEASE-R017
 def test_a_pushed_repository_is_not_touched_again(ws: Workspace) -> None:
     tools = FakeTools()
     first = rows(engine(ws, tools, push=True).apply(ws.manifest()))
@@ -619,6 +621,7 @@ def test_a_pushed_repository_is_not_touched_again(ws: Workspace) -> None:
     )
 
 
+# spec: RM-RELEASE-R017
 def test_a_moved_default_branch_makes_the_row_stale_and_a_rerun_recommits(
     ws: Workspace,
 ) -> None:
