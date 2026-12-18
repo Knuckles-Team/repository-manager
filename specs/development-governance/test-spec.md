@@ -49,7 +49,7 @@ Run `pre-commit run --all-files`, the applicable CCCC staged complexity check (n
 - `RM-GOVERNANCE-R018.1`: `tests/test_dependency_readiness.py::test_uv_cache_symlink_install_resolves_the_packaged_seed` installs this package with `uv pip install --link-mode=symlink` into a disposable virtual environment, asserts the installed packaged seed really carries symlink components, observes the packaged branch of `_find_workspace_manifest` resolve it to a real path that `_load_manifest_table` reads, and observes the same symlinked path passed as a user-supplied manifest is still refused.
 - `RM-GOVERNANCE-R040.1`: `tests/test_lifecycle_signals.py::test_ended_lane_leaves_no_series (planned)` ends one lane of two and asserts the file holds one lane or the refusal code SIGNAL_WRITE_FAILED.
 - `RM-GOVERNANCE-R040.2`: `tests/test_lifecycle_signals.py::test_slot_samples_match_leases_and_queue (planned)` builds one fixture and asserts the samples or the refusal code SIGNAL_WRITE_FAILED.
-- `RM-GOVERNANCE-R040.3`: `tests/test_resource_lease.py::test_override_is_audited_and_stale_reading_is_admitted_with_a_note (planned)` overrides one refusal and reads one stale record, and asserts the audit record or the refusal code HOST_LOAD_HIGH.
+- `RM-GOVERNANCE-R040.3`: `tests/test_resource_lease.py::test_override_is_audited_and_stale_reading_is_admitted_with_a_note_unless_last_high (planned)` overrides one refusal and reads one stale record, and asserts the audit record or the refusal code HOST_LOAD_HIGH.
 - `RM-GOVERNANCE-R040.4`: `tests/test_gate_ledger.py::test_second_differing_verdict_counts_one_flake_and_queues_one_event (planned)` records two differing verdicts and asserts one count and one queued event or the refusal code FLAKE_NOT_RECORDED.
 
 ## Failure modes

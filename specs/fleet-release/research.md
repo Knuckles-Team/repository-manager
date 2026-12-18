@@ -44,5 +44,5 @@
 ## Review
 
 - Author: spec author lane
-- Reviewer: spec-red-team reviewer lane
+- Reviewer: independent spec red-team, 2026-12-18
 - R-1: A stuck writer could leave stale gauges that look healthy. Closed by: RM-RELEASE-R033.5

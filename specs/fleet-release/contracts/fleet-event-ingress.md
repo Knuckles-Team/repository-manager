@@ -7,7 +7,7 @@ The provider row is ARBORA-MONITORING-R001, which owns the receiver of fleet eve
 
 ## Wire shape
 
-The consumer posts one JSON object per event to the fleet events door with a bearer token. The object holds `source`, `kind`, `subject`, `transition_id`, `root_cause_key` and `event_key`. The event key is the SHA-256 of source, kind, subject and transition id. The provider drops a repeated key and answers accepted for it.
+The consumer posts one JSON object per event to the fleet events door with a bearer token. The object holds `source`, `kind`, `subject`, `transition_id`, `event_key`, `fingerprint` (equal to the event key), `starts_at` (the transition time), `playbook`, `domain`, `affected`, `cause_hint`, `severity` and `tenant`. It holds no root cause key; the platform derives it. The event key is the SHA-256 of source, kind, subject and transition id. The provider drops a repeated key and answers accepted for it.
 
 ## Refusal codes
 
@@ -19,4 +19,4 @@ The event object and the key rule: `RM-RELEASE-R033.5`. The receiver and the cas
 
 ## Test vectors
 
-`tests/test_signal_outbox.py::test_outbox_is_durable_bounded_and_delivers_at_least_once` (planned) and `tests/test_signal_outbox.py::test_event_carries_the_root_cause_key` (planned).
+`tests/test_signal_outbox.py::test_outbox_is_durable_bounded_and_delivers_at_least_once` (planned) and `tests/test_signal_outbox.py::test_event_carries_fingerprint_start_playbook_and_affected_and_no_root_cause_key` (planned).
