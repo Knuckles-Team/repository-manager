@@ -23,6 +23,49 @@ from repository_manager.models import GitMetadata, GitResult, ValidationReport
 mcp_server_module = importlib.import_module("repository_manager.mcp_server")
 
 
+@pytest.fixture(autouse=True)
+def isolated_job_table():
+    """Start and end every test in this file with an isolated job table.
+
+    ``repository_manager.mcp_server`` keeps the job registry in MODULE
+    GLOBALS (``_jobs`` / ``_job_futures``, guarded by ``_jobs_lock``) that
+    every test in the worker process shares. Two leak directions are real:
+
+    * outbound -- :func:`test_rm_projects_validate_force_revalidate_bypasses_completed_cache`
+      submits a REAL validate job through the real ``_submit_job`` (its
+      ``finally`` pops only the seeded key, never the generated job id), and
+      any other test in the suite that submits real jobs leaves its generated
+      ids behind the same way;
+    * inbound -- every test's validate scan
+      (``_index_running_and_completed_validate_jobs``) reads the WHOLE table
+      under ``_jobs_lock``, so a leaked entry reclassifies ``repo-a`` as
+      already completed/running and the assertions below fail.
+
+    Reproduced under random order: seeds 201/203/204 (whole file, ``-n 2``)
+    and 301/302 (five-file combined) failed with a leaked real job id where
+    a freshly-submitted ``job-N`` was expected
+    (``At index 0 diff: '4a931bde' != 'job-1'``). Snapshot the table before
+    the test, clear it, and restore the snapshot afterwards: the file then
+    neither inherits nor leaks job state, under any ordering.
+    """
+    jobs = mcp_server_module._jobs
+    futures = mcp_server_module._job_futures
+    lock = mcp_server_module._jobs_lock
+    with lock:
+        snapshot_jobs = dict(jobs)
+        snapshot_futures = dict(futures)
+        jobs.clear()
+        futures.clear()
+    try:
+        yield
+    finally:
+        with lock:
+            jobs.clear()
+            futures.clear()
+            jobs.update(snapshot_jobs)
+            futures.update(snapshot_futures)
+
+
 # ---------------------------------------------------------------------------
 # ValidationReport.from_results — uncategorized fallback + metadata=None
 # ---------------------------------------------------------------------------
