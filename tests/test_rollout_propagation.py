@@ -373,6 +373,7 @@ def test_bump_refuses_a_repository_whose_places_disagree(tmp_path: Path) -> None
 
 
 # ------------------------------------------- R018 a push of a version bump is a release
+# spec: RM-RELEASE-R018
 def test_preview_says_which_pushes_release(ws: Workspace) -> None:
     got = rows(engine(ws, FakeTools()).preview(ws.manifest()))
     assert got["svc-a"]["release"] == "hosted-on-push"
@@ -387,6 +388,7 @@ def test_preview_says_which_pushes_release(ws: Workspace) -> None:
     assert local["svc-a"]["release"] == "local-publish"
 
 
+# spec: RM-RELEASE-R018
 def test_local_publish_goes_out_before_the_push_and_a_refusal_stops_the_push(
     ws: Workspace,
 ) -> None:
@@ -413,6 +415,7 @@ def test_local_publish_goes_out_before_the_push_and_a_refusal_stops_the_push(
     assert "git-push" not in order[: order.index("publish-it")]
 
 
+# spec: RM-RELEASE-R018
 def test_a_published_row_is_never_published_again(ws: Workspace) -> None:
     tools = FakeTools()
     publish = CommandSpec(("publish-it", "{name}"))
@@ -421,6 +424,7 @@ def test_a_published_row_is_never_published_again(ws: Workspace) -> None:
     assert [a for a, _ in tools.calls].count(["publish-it", "svc-a"]) == 1
 
 
+# spec: RM-RELEASE-R018
 def test_a_lock_only_row_is_never_published(ws: Workspace) -> None:
     tools = FakeTools()
     engine(ws, tools, push=True, publish=CommandSpec(("publish-it", "{name}"))).apply(
@@ -451,6 +455,7 @@ def test_a_dependent_waits_for_a_dependency_that_is_released_in_this_propagation
 
 
 # ------------------ R019 the published release, and the order it forces
+# spec: RM-RELEASE-R019
 def test_a_dependency_whose_published_release_is_behind_is_released_first(
     ws: Workspace,
 ) -> None:
@@ -488,6 +493,7 @@ def test_a_dependency_whose_published_release_is_behind_is_released_first(
     assert fine["cm"]["action"] == "range" and fine["cm"]["waits_for"] == []
 
 
+# spec: RM-RELEASE-R019
 def test_a_release_only_row_commits_a_bump_without_touching_the_ranges(
     ws: Workspace,
 ) -> None:
@@ -774,6 +780,7 @@ def test_one_batched_read_returns_what_single_reads_return(ws: Workspace) -> Non
     assert all(batched[rel] == tree.read(rel) for rel in tree.files())
 
 
+# spec: RM-RELEASE-R020
 def test_drift_names_a_packaged_seed_that_fell_behind(
     ws: Workspace, tmp_path: Path
 ) -> None:
@@ -956,6 +963,7 @@ PUBLISH = CommandSpec(("publish-it", "{name}", "{new_version}"))
 IMAGE = CommandSpec(("image-it", "{name}", "{commit}"))
 
 
+# spec: RM-RELEASE-R021
 def test_the_cascade_runs_every_level_in_one_run_and_binds_receipts(
     ws: Workspace,
 ) -> None:
@@ -979,6 +987,7 @@ def test_the_cascade_runs_every_level_in_one_run_and_binds_receipts(
     assert "svc-a==2.0.1" in ws.origin_file("svc-c", "pyproject.toml").replace(" ", "")
 
 
+# spec: RM-RELEASE-R021
 def test_a_lock_only_row_is_imaged_but_never_released(ws: Workspace) -> None:
     tools = FakeTools()
     got = rows(
@@ -992,6 +1001,7 @@ def test_a_lock_only_row_is_imaged_but_never_released(ws: Workspace) -> None:
     assert ("publish", "svc-b") not in tools.order
 
 
+# spec: RM-RELEASE-R021
 def test_a_version_the_index_does_not_serve_stops_the_rows_behind_it(
     ws: Workspace,
 ) -> None:
@@ -1011,6 +1021,7 @@ def test_a_version_the_index_does_not_serve_stops_the_rows_behind_it(
     assert again["svc-c"]["state"] in {"pushed", "imaged"}
 
 
+# spec: RM-RELEASE-R021
 def test_a_declared_release_reports_a_digest_or_the_step_fails(ws: Workspace) -> None:
     from repository_manager.rollout_graph import RepoTree  # noqa: F401 - fixture parity
 
