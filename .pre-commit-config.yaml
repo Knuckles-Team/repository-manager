@@ -108,6 +108,19 @@ repos:
     language: system
     pass_filenames: false
     always_run: true
+  - id: check-import-inventory
+    name: Orchestration import inventory - one disposition per import, none dynamic
+    # RM-CONNECTOR-R002: walks repository_manager/ and tests/ with ast, as
+    # check-import-safety does for platform imports, and holds every import
+    # from the orchestration package to exactly one record in
+    # scripts/import_inventory.json. A dynamic import with a non-literal name
+    # is a failure, not a class. Today no import from the orchestration
+    # package exists in the code, so the inventory is empty and the check
+    # asserts that.
+    entry: uv run python scripts/check_import_inventory.py
+    language: system
+    pass_filenames: false
+    always_run: true
   - id: mermaid-validate
     name: mermaid-validate
     entry: mermaid-validate
