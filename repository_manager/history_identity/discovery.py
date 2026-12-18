@@ -74,6 +74,10 @@ class GitRunner(Protocol):
         """Run git and return stdout as raw bytes (blob content)."""
         ...
 
+    def run_input_bytes(self, repo: Path, args: tuple[str, ...], stdin: str) -> bytes:
+        """Run git with *stdin*, stdout kept raw (``cat-file --batch``)."""
+        ...
+
 
 @dataclass(frozen=True)
 class SubprocessGitRunner:
@@ -93,6 +97,22 @@ class SubprocessGitRunner:
         argv = ["git", "-C", str(repo), *args]
         result = subprocess.run(  # fixed argv, no shell
             argv, capture_output=True, timeout=self.timeout_seconds, check=False
+        )
+        if result.returncode != 0:
+            raise GitCommandError(
+                f"git {' '.join(args)} failed in {repo}: "
+                f"{result.stderr.decode('utf-8', 'replace').strip()}"
+            )
+        return result.stdout
+
+    def run_input_bytes(self, repo: Path, args: tuple[str, ...], stdin: str) -> bytes:
+        argv = ["git", "-C", str(repo), *args]
+        result = subprocess.run(  # fixed argv, no shell
+            argv,
+            capture_output=True,
+            input=stdin.encode("utf-8") or None,
+            timeout=self.timeout_seconds,
+            check=False,
         )
         if result.returncode != 0:
             raise GitCommandError(

@@ -47,6 +47,10 @@ class FailingRunner:
         self._tick()
         return self.inner.run_input(repo, args, stdin)
 
+    def run_input_bytes(self, repo: Path, args: tuple[str, ...], stdin: str) -> bytes:
+        self._tick()
+        return self.inner.run_input_bytes(repo, args, stdin)
+
 
 def _setup(tmp_path: Path) -> tuple[Path, tuple[RefUpdate, ...], str, str]:
     repo = init_repo(tmp_path / "repo")
