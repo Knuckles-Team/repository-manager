@@ -78,6 +78,7 @@ FILES = {
 }
 
 
+# spec: RM-RELEASE-R014
 @pytest.mark.parametrize("rel", sorted(FILES))
 def test_each_reference_kind_is_found_and_rewritten(rel: str) -> None:
     text, kind = FILES[rel]
