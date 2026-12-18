@@ -128,6 +128,7 @@ def _here(root: Path | None, manifest: Path, start: Path) -> dr.PhaseDirectionRe
 # (a) --------------------------------------------------------------------------
 
 
+# spec: RM-RELEASE-R003
 def test_phase4_runtime_dependency_on_phase5_package_fails(tmp_path: Path) -> None:
     manifest = _manifest(tmp_path)
     _pyproject(tmp_path, AU, "scion-sdk", 'dependencies = ["arbora>=1.0"]\n')

@@ -193,6 +193,7 @@ def test_duplicate_package_identity_and_missing_edge_are_diagnostics() -> None:
     }
 
 
+# spec: RM-RELEASE-R003
 def test_cycle_refuses_before_a_graph_is_returned() -> None:
     a = _project(
         "packages/a",
