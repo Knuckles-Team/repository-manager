@@ -29,3 +29,8 @@ One task per leaf row of `requirements.md`, producer first: census, graph and di
 - [x] T023 [US3] RM-RELEASE-R023 Cargo and npm dependents move the same way
 - [x] T024 [US3] RM-RELEASE-R024 A bump that leaves the version or the lock behind fails the row
 - [x] T025 [US3] RM-RELEASE-R025 A main version the index does not serve is released as it is, and a requirements file is never edited
+- [ ] T026 [US1] RM-RELEASE-R033.1 Add `ci_samples`; bind the test.
+- [ ] T027 [US1] RM-RELEASE-R033.2 Add `train_transition` and the call in `Rollout`; bind the test.
+- [ ] T028 [US1] RM-RELEASE-R033.3 Add `smoke_result`; bind the test.
+- [ ] T029 [US1] RM-RELEASE-R033.4 Add `credential_samples` and the manifest list; bind the test.
+- [ ] T030 [US1] RM-RELEASE-R033.5 Add `lifecycle_signals.py` and the timer unit; bind the test.
