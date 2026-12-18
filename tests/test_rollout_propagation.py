@@ -813,6 +813,7 @@ def test_drift_names_a_packaged_seed_that_fell_behind(
     assert report["seed"]["extra_in_seed"] == ["arbora/gone-repo", "arbora/plans"]
 
 
+# spec: RM-RELEASE-R023
 def test_a_cargo_dependent_gets_its_exact_pin_lock_and_version_moved(
     tmp_path: Path,
 ) -> None:
@@ -844,6 +845,7 @@ def test_a_cargo_dependent_gets_its_exact_pin_lock_and_version_moved(
     assert ["cargo", "update", "--workspace"] in tools.called("cargo")
 
 
+# spec: RM-RELEASE-R023
 def test_an_npm_dependent_gets_its_pin_lock_and_version_moved(tmp_path: Path) -> None:
     ws = Workspace(tmp_path)
     ws.add(
@@ -907,6 +909,7 @@ def test_a_compact_manifest_is_bumped_without_a_search_pattern(tmp_path: Path) -
     assert shown["version"] == "2.0.1" and shown["dependencies"]["ncore"] == "1.1.0"
 
 
+# spec: RM-RELEASE-R025
 def test_a_main_version_the_index_does_not_serve_is_released_as_it_is(
     tmp_path: Path,
 ) -> None:
@@ -923,6 +926,7 @@ def test_a_main_version_the_index_does_not_serve_is_released_as_it_is(
     assert any("2.1.0" in p and "2.0.9" in p for p in behind["problems"])
 
 
+# spec: RM-RELEASE-R025
 def test_a_connector_the_index_never_served_is_released_as_it_is(
     tmp_path: Path,
 ) -> None:
@@ -934,6 +938,7 @@ def test_a_connector_the_index_never_served_is_released_as_it_is(
     assert fresh["new_version"] == "2.1.0" and fresh["published"] is None
 
 
+# spec: RM-RELEASE-R025
 def test_a_stale_requirements_file_is_never_edited(tmp_path: Path) -> None:
     ws = Workspace(tmp_path)
     ws.add(
@@ -1039,6 +1044,7 @@ def test_a_declared_release_reports_a_digest_or_the_step_fails(ws: Workspace) ->
     assert rec["release_receipt"]["commit"] == rec["commit"]
 
 
+# spec: RM-RELEASE-R022
 def test_each_step_runs_alone_and_answers_with_a_typed_receipt(ws: Workspace) -> None:
     from repository_manager.rollout_ops import StepRequest
 
@@ -1064,6 +1070,7 @@ def test_each_step_runs_alone_and_answers_with_a_typed_receipt(ws: Workspace) ->
         StepRequest("deploy", "core-lib", "1.2.0", "svc-a")
 
 
+# spec: RM-RELEASE-R023
 def test_the_planner_reads_cargo_exact_pre_releases_npm_aliases_and_versionless_manifests(
     tmp_path: Path,
 ) -> None:
