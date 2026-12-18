@@ -81,3 +81,24 @@ Initial: Open.
 Terminal: Superseded.
 Refusal: `FINDING_STATE_ILLEGAL` for a pair that has no edge.
 Illegal pairs: Open+Reappear, Resolved+Vanish, Resolved+Accept, Resolved+Supersede, Accepted+Reappear, Accepted+Vanish, Accepted+Accept, Superseded+Reappear, Superseded+Vanish, Superseded+Accept, Superseded+Supersede.
+
+## State machine: git-write
+
+One transition function, `git_write_transition(state, event)` in `repository_manager/workspace_vcs.py`. `Review` and `Approve` carry the changeset digest; `Revise` returns the write to Drafted and clears the approval.
+
+| From | Event | To |
+|---|---|---|
+| Drafted | Review | Reviewed |
+| Drafted | Refuse | Refused |
+| Reviewed | Approve | Approved |
+| Reviewed | Revise | Drafted |
+| Reviewed | Refuse | Refused |
+| Approved | Revise | Drafted |
+| Approved | Write | Written |
+| Approved | Refuse | Refused |
+| Approved | Fail | Failed |
+
+Initial: Drafted.
+Terminal: Written, Refused, Failed.
+Refusal: `GIT_WRITE_STATE_ILLEGAL` for a pair that has no edge, `GIT_WRITE_NOT_APPROVED` for a Write before Approved or an approver equal to the author, `GIT_WRITE_DIGEST_MISMATCH` when the digest to write differs from the approved digest, `WORKSPACE_STATE_ILLEGAL` and `WORKSPACE_FORBIDDEN` from the lease guard. A refusal leaves the record and the checkout unchanged.
+Illegal pairs: every pair of the six states and the six events that is not in the table above.
