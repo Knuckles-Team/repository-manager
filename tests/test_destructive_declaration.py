@@ -27,6 +27,7 @@ async def _tools():
     return {tool.name: tool for tool in await server.list_tools()}
 
 
+# spec: CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005
 @pytest.mark.asyncio
 async def test_destructive_actions_are_declared_and_take_confirm():
     tools = await _tools()
