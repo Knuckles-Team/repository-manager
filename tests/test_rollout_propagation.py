@@ -146,6 +146,7 @@ def test_unreadable_manifest_is_reported_not_dropped(ws: Workspace) -> None:
 
 
 # --------------------------------------------------------- R011 cheapest action
+# spec: RM-RELEASE-R011
 def test_image_only_when_the_range_already_admits_the_version(ws: Workspace) -> None:
     got = rows(engine(ws, FakeTools()).preview(ws.manifest()))
     assert got["svc-b"]["action"] == "lock-only"
@@ -153,6 +154,7 @@ def test_image_only_when_the_range_already_admits_the_version(ws: Workspace) -> 
     assert [r["file"] for r in got["svc-b"]["references"]] == ["uv.lock"]
 
 
+# spec: RM-RELEASE-R011
 def test_lock_only_commit_touches_the_lock_and_never_bumps(ws: Workspace) -> None:
     tools = FakeTools()
     result = engine(ws, tools).apply(ws.manifest())
@@ -169,6 +171,7 @@ def test_lock_only_commit_touches_the_lock_and_never_bumps(ws: Workspace) -> Non
     ]
 
 
+# spec: RM-RELEASE-R011
 def test_repository_depending_on_two_moved_packages_is_changed_once(
     ws: Workspace,
 ) -> None:
@@ -179,6 +182,7 @@ def test_repository_depending_on_two_moved_packages_is_changed_once(
     assert svc_c[0]["new_version"] == "3.0.1"
 
 
+# spec: RM-RELEASE-R011
 def test_raise_floor_moves_ranges_that_already_admit(ws: Workspace) -> None:
     got = rows(engine(ws, FakeTools(), raise_floor=True).preview(ws.manifest()))
     assert got["svc-b"]["action"] == "range"
@@ -186,6 +190,7 @@ def test_raise_floor_moves_ranges_that_already_admit(ws: Workspace) -> None:
 
 
 # ------------------------------------------------------------- R012 preview
+# spec: RM-RELEASE-R012
 def test_preview_writes_nothing(
     ws: Workspace, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -429,6 +434,7 @@ def test_a_lock_only_row_is_never_published(ws: Workspace) -> None:
     assert ["publish-it", "svc-b"] not in [a for a, _ in tools.calls]
 
 
+# spec: RM-RELEASE-R011
 def test_a_dependent_waits_for_a_dependency_that_is_released_in_this_propagation(
     ws: Workspace,
 ) -> None:
@@ -724,6 +730,7 @@ def test_drift_covers_every_reference_kind(tmp_path: Path) -> None:
     }
 
 
+# spec: RM-RELEASE-R012
 def test_cli_prints_the_preview_and_drift_exits_nonzero(
     ws: Workspace, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
