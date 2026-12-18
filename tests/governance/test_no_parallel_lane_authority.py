@@ -69,9 +69,9 @@ def _imports_retired_lane_module(tree: ast.Module) -> str | None:
     return None
 
 
+@pytest.mark.parametrize("path", _production_python_files(), ids=lambda p: str(p))
 # spec: RM-CONNECTOR-R003
 # spec: RM-CONNECTOR-R004
-@pytest.mark.parametrize("path", _production_python_files(), ids=lambda p: str(p))
 def test_no_production_module_imports_the_retired_lane_module(path: Path) -> None:
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     hit = _imports_retired_lane_module(tree)
