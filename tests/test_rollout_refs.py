@@ -25,6 +25,7 @@ class Tree:
         return self.text
 
 
+# spec: RM-RELEASE-R013
 def test_contract_range_follows_the_declared_promise_or_the_semver_default() -> None:
     assert (
         default_breaking("0.17.1") == "minor" and default_breaking("1.2.0") == "major"
@@ -40,6 +41,7 @@ def test_contract_range_follows_the_declared_promise_or_the_semver_default() -> 
     assert breaking_policy(None, "2.0.0") == "major"
 
 
+# spec: RM-RELEASE-R013
 def test_admits_reads_python_cargo_and_npm_ranges() -> None:
     assert not admits(">=0.11,<0.12", "0.17.1") and admits(">=0.17.1,<0.18", "0.17.9")
     assert admits("", "9.9.9")
@@ -50,6 +52,7 @@ def test_admits_reads_python_cargo_and_npm_ranges() -> None:
         admits("not a range", "1.0.0")
 
 
+# spec: RM-RELEASE-R013
 def test_an_exact_pin_stays_exact() -> None:
     assert new_spec("==0.14.0", "0.17.1", "minor") == "==0.17.1"
     assert new_spec(">=0.11,<0.12", "0.17.1", "minor") == ">=0.17.1,<0.18"
@@ -76,6 +79,7 @@ FILES = {
 
 
 @pytest.mark.parametrize("rel", sorted(FILES))
+# spec: RM-RELEASE-R014
 def test_each_reference_kind_is_found_and_rewritten(rel: str) -> None:
     text, kind = FILES[rel]
     names = {"python": {"lib"}, "rust": {"lib"}, "node": {"lib"}, "image": {"lib"}}

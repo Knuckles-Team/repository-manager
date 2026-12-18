@@ -149,6 +149,7 @@ def test_unreadable_manifest_is_reported_not_dropped(ws: Workspace) -> None:
 
 
 # --------------------------------------------------------- R011 cheapest action
+# spec: RM-RELEASE-R011
 def test_image_only_when_the_range_already_admits_the_version(ws: Workspace) -> None:
     got = rows(engine(ws, FakeTools()).preview(ws.manifest()))
     assert got["svc-b"]["action"] == "lock-only"
@@ -156,6 +157,7 @@ def test_image_only_when_the_range_already_admits_the_version(ws: Workspace) -> 
     assert [r["file"] for r in got["svc-b"]["references"]] == ["uv.lock"]
 
 
+# spec: RM-RELEASE-R011
 def test_lock_only_commit_touches_the_lock_and_never_bumps(ws: Workspace) -> None:
     tools = FakeTools()
     result = engine(ws, tools).apply(ws.manifest())
@@ -172,6 +174,7 @@ def test_lock_only_commit_touches_the_lock_and_never_bumps(ws: Workspace) -> Non
     ]
 
 
+# spec: RM-RELEASE-R011
 def test_repository_depending_on_two_moved_packages_is_changed_once(
     ws: Workspace,
 ) -> None:
@@ -182,6 +185,7 @@ def test_repository_depending_on_two_moved_packages_is_changed_once(
     assert svc_c[0]["new_version"] == "3.0.1"
 
 
+# spec: RM-RELEASE-R011
 def test_raise_floor_moves_ranges_that_already_admit(ws: Workspace) -> None:
     got = rows(engine(ws, FakeTools(), raise_floor=True).preview(ws.manifest()))
     assert got["svc-b"]["action"] == "range"
@@ -189,6 +193,7 @@ def test_raise_floor_moves_ranges_that_already_admit(ws: Workspace) -> None:
 
 
 # ------------------------------------------------------------- R012 preview
+# spec: RM-RELEASE-R012
 def test_preview_writes_nothing(
     ws: Workspace, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -235,6 +240,7 @@ def test_apply_commits_in_a_fresh_worktree_validates_and_does_not_push(
     assert got["svc-c"]["state"] == "waiting"
 
 
+# spec: RM-RELEASE-R016
 def test_a_failing_dependent_is_isolated_and_named_with_its_cause(
     ws: Workspace,
 ) -> None:
@@ -246,12 +252,14 @@ def test_a_failing_dependent_is_isolated_and_named_with_its_cause(
     assert got["svc-b"]["state"] == "validated"
 
 
+# spec: RM-RELEASE-R016
 def test_validation_runs_in_parallel(ws: Workspace) -> None:
     tools = FakeTools()
     engine(ws, tools, jobs=4).apply(ws.manifest())
     assert tools.max_running >= 2
 
 
+# spec: RM-RELEASE-R016
 def test_push_is_refused_without_validation_and_goes_direct_with_the_flag(
     ws: Workspace,
 ) -> None:
@@ -265,6 +273,7 @@ def test_push_is_refused_without_validation_and_goes_direct_with_the_flag(
     assert not [c for c in tools.called("gh") if c[1] == "pr"]
 
 
+# spec: RM-RELEASE-R016
 def test_failed_validation_is_never_pushed(ws: Workspace) -> None:
     tools = FakeTools()
     tools.fail_tests = {"svc-a"}
@@ -292,6 +301,7 @@ def test_refuses_claude_identity(ws: Workspace) -> None:
 
 
 # -------------------------------------------------------------------- R015 prepare
+# spec: RM-RELEASE-R015
 def test_prepare_step_runs_before_the_commit_and_only_for_source_changes(
     ws: Workspace,
 ) -> None:
@@ -311,6 +321,7 @@ def test_prepare_step_runs_before_the_commit_and_only_for_source_changes(
     assert "PREPARED.txt" not in lock_only
 
 
+# spec: RM-RELEASE-R015
 def test_prepare_step_refuses_a_file_that_changed_after_review(tmp_path: Path) -> None:
     script = tmp_path / "prep.py"
     script.write_text("print('reviewed')\n", encoding="utf-8")
@@ -322,6 +333,7 @@ def test_prepare_step_refuses_a_file_that_changed_after_review(tmp_path: Path) -
         spec.verify_reviewed()
 
 
+# spec: RM-RELEASE-R015
 def test_configuration_is_strict_about_keys_and_placeholders(tmp_path: Path) -> None:
     path = tmp_path / "propagation.yml"
     path.write_text("executor:\n  command: [run, '{nope}']\n", encoding="utf-8")
@@ -432,6 +444,7 @@ def test_a_lock_only_row_is_never_published(ws: Workspace) -> None:
     assert ["publish-it", "svc-b"] not in [a for a, _ in tools.calls]
 
 
+# spec: RM-RELEASE-R011
 def test_a_dependent_waits_for_a_dependency_that_is_released_in_this_propagation(
     ws: Workspace,
 ) -> None:
@@ -532,6 +545,7 @@ def test_main_ahead_of_the_index_is_validated_and_published_as_it_is(
     assert tools.served["tun"] == "3.5.4"  # the version main declares went out
 
 
+# spec: RM-RELEASE-R014
 def test_drift_separates_main_published_and_deployed(tmp_path: Path) -> None:
     ws = Workspace(tmp_path)
     ws.add(
@@ -568,6 +582,7 @@ def test_archived_repositories_are_excluded_by_the_forge_flag(ws: Workspace) -> 
 
 
 # ------------------------------------------------------------------ R017 resume
+# spec: RM-RELEASE-R017
 def test_interruption_then_resume_never_bumps_twice_and_redoes_nothing(
     ws: Workspace,
 ) -> None:
@@ -595,6 +610,7 @@ def test_interruption_then_resume_never_bumps_twice_and_redoes_nothing(
     )
 
 
+# spec: RM-RELEASE-R017
 def test_a_pushed_repository_is_not_touched_again(ws: Workspace) -> None:
     tools = FakeTools()
     first = rows(engine(ws, tools, push=True).apply(ws.manifest()))
@@ -609,6 +625,7 @@ def test_a_pushed_repository_is_not_touched_again(ws: Workspace) -> None:
     )
 
 
+# spec: RM-RELEASE-R017
 def test_a_moved_default_branch_makes_the_row_stale_and_a_rerun_recommits(
     ws: Workspace,
 ) -> None:
@@ -642,6 +659,7 @@ def test_a_moved_default_branch_makes_the_row_stale_and_a_rerun_recommits(
 
 
 # ---------------------------------------------------------------- R014 drift
+# spec: RM-RELEASE-R014
 def test_drift_is_empty_after_a_completed_propagation_of_the_ready_level(
     ws: Workspace,
 ) -> None:
@@ -673,6 +691,7 @@ def ws_tag(ws: Workspace, name: str, version: str) -> None:
     git(ws.path(name), "tag", f"v{version}")
 
 
+# spec: RM-RELEASE-R014
 def test_drift_covers_every_reference_kind(tmp_path: Path) -> None:
     ws = Workspace(tmp_path)
     ws.add(
@@ -728,6 +747,7 @@ def test_drift_covers_every_reference_kind(tmp_path: Path) -> None:
     }
 
 
+# spec: RM-RELEASE-R012
 def test_cli_prints_the_preview_and_drift_exits_nonzero(
     ws: Workspace, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
