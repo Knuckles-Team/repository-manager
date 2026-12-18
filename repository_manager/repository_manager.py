@@ -140,7 +140,7 @@ class _SealedPushRefs:
 
 _CONSOLIDATED_UNIVERSAL_SKILLS = (
     "agent-package-builder",
-    "mcp-builder",
+    "connector-builder",
     "agent-builder",
     "skill-builder",
     "skill-graph-builder",
