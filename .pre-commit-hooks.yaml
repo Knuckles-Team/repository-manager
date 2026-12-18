@@ -4,31 +4,20 @@
 # hook here means adding a `- repo: <this repo's URL>` entry elsewhere; it
 # does NOT enable anything in repository-manager's own `.pre-commit-config.yaml`.
 #
-# `phase-direction`: RF-ADR-009 §3's maintenance-phase dependency-direction
-# order, enforced per-repository. `repository_manager.dependency_readiness.
-# check_phase_direction` (the workspace-wide form) already exists; this hook
-# runs `check_phase_direction_here` instead -- it infers which workspace.yml
-# repository the checkout (or a linked git worktree of it) actually is from
-# its own git remote, then checks ONLY that repository's own on-disk source
-# against the canonical manifest. A repository cannot name itself by manifest
-# identifier in its own hook, so inference -- not a `--phase-direction-repository`
-# selector -- is the only way this can be a per-repository hook at all.
+# `release-train-order`: the computed release order of the fleet. It reads the
+# declared dependencies of every package in the workspace manifest and refuses a
+# dependency cycle or an ambiguous package name. The manifest declares no phases
+# (RM-RELEASE-R027); this order is the only ordering.
 #
-# `stages: [pre-push]`: this is a HEAVY check (an AST import scan over the
-# whole checkout plus a `pyproject.toml` read), matching this repo's own
-# two-tier convention of keeping expensive checks off the fast pre-commit
-# path (see `.pre-commit-config.yaml`'s own `dependency-readiness` hook,
-# staged identically). `pass_filenames: false` / `always_run: true`: the
-# check depends on which repository this is and its maintenance-phase
-# ownership, never on which files happen to be staged.
-- id: phase-direction
-  name: RF-ADR-009 maintenance-phase dependency direction (this repository)
+# `stages: [pre-push]`: it reads the default branch of every repository.
+# `pass_filenames: false` / `always_run: true`: the check depends on the
+# workspace, never on which files happen to be staged.
+- id: release-train-order
+  name: Release order is computed from declared dependencies and has no cycle
   description: >-
-    Fail when this repository (or the linked git worktree it is running
-    from) declares or imports a fleet package owned by a LATER workspace.yml
-    maintenance phase than its own. Repository identity is inferred from the
-    checkout's git remote, never configured per adopting repository.
-  entry: repository-manager --phase-direction-here
+    Fail when the declared dependencies of the fleet contain a cycle or two
+    packages share a name. Replaces the retired phase-direction hook.
+  entry: repository-manager release-train order
   language: python
   stages: [pre-push]
   pass_filenames: false
@@ -37,7 +26,7 @@
 # Development-only consumer integration. pre-commit installs this repository
 # and its declared Python dependencies in its own environment, never the
 # consumer's runtime environment. Keep the adopting repository's stages;
-# unlike phase-direction, this guard must also run before a commit.
+# unlike release-train-order, this guard must also run before a commit.
 - id: lane-guard
   name: Lane guard (canonical checkout, generated ledger, Cargo partition)
   description: >-

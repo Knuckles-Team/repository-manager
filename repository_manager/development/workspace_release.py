@@ -1231,91 +1231,6 @@ class DependencyGraph:
         }
 
 
-@dataclass(frozen=True, slots=True)
-class LegacyPhase:
-    """Read-only compatibility projection of one existing phase declaration."""
-
-    name: str
-    phase: int
-    project_references: tuple[str, ...] = ()
-    bulk_bump: bool = False
-    bulk_push: bool = False
-    wait_minutes: int = 0
-
-    def _validate_phase_number(self) -> None:
-        """Verbatim relocation of ``__post_init__``'s ``phase`` check; no
-        side effect, order, or condition changed."""
-
-        if (
-            isinstance(self.phase, bool)
-            or not isinstance(self.phase, int)
-            or self.phase < 1
-        ):
-            raise WorkspaceReleaseError("phase number must be positive")
-
-    def _normalize_phase_project_references(self) -> tuple[str, ...]:
-        """Verbatim relocation of ``__post_init__``'s
-        ``project_references`` normalization; no side effect, order, or
-        condition changed."""
-
-        references = _bounded_sequence(
-            self.project_references,
-            "phase project references",
-            max_items=MAX_PROJECTS,
-        )
-        if any(not isinstance(item, str) for item in references):
-            raise WorkspaceReleaseError("phase project references must be strings")
-        normalized_references = tuple(
-            _bounded_text(item, "phase project reference")
-            for item in cast(tuple[str, ...], references)
-        )
-        if len(normalized_references) != len(set(normalized_references)):
-            raise WorkspaceReleaseError("phase project references must be unique")
-        return normalized_references
-
-    def _validate_phase_flags(self) -> None:
-        """Verbatim relocation of ``__post_init__``'s bulk-flag and
-        ``wait_minutes`` checks; no side effect, order, or condition
-        changed."""
-
-        if not isinstance(self.bulk_bump, bool) or not isinstance(self.bulk_push, bool):
-            raise WorkspaceReleaseError("phase bulk flags must be booleans")
-        if (
-            isinstance(self.wait_minutes, bool)
-            or not isinstance(self.wait_minutes, int)
-            or self.wait_minutes < 0
-        ):
-            raise WorkspaceReleaseError("phase wait_minutes must be non-negative")
-
-    def __post_init__(self) -> None:
-        name = _bounded_text(self.name, "phase name")
-        self._validate_phase_number()
-        normalized_references = self._normalize_phase_project_references()
-        self._validate_phase_flags()
-        object.__setattr__(self, "name", name)
-        object.__setattr__(self, "project_references", normalized_references)
-
-
-@dataclass(frozen=True, slots=True)
-class LegacyPhaseManifest:
-    """Immutable view of the current phase manifest during shadow operation."""
-
-    phases: tuple[LegacyPhase, ...]
-
-    def __post_init__(self) -> None:
-        phases = _typed_sequence(
-            self.phases,
-            "phase manifest phases",
-            LegacyPhase,
-            max_items=MAX_PLAN_STAGES,
-        )
-        object.__setattr__(
-            self,
-            "phases",
-            tuple(sorted(phases, key=lambda item: (item.phase, item.name))),
-        )
-
-
 def _package_payload(package: PackageRecord) -> dict[str, object]:
     return {
         "key": package.key.value,
@@ -2226,126 +2141,7 @@ _LEGACY_PHASE_KEYS = frozenset(
 )
 
 
-def _legacy_phase_references(
-    raw: Mapping[str, object], index: int, total_project_references: int
-) -> tuple[list[str], int]:
-    """Verbatim relocation of ``phase_manifest_from_mapping``'s per-phase
-    project-reference construction and the running-total bound check; no
-    side effect, order, or condition changed. Returns
-    ``(refs, updated_total_project_references)``."""
-
-    project = _safe_mapping_get(raw, "project", None, f"phase {index}")
-    projects = _safe_mapping_get(raw, "projects", (), f"phase {index}")
-    refs: list[str] = []
-    if project is not None:
-        refs.append(_bounded_text(project, f"phase {index} project"))
-    if type(projects) not in (list, tuple):
-        raise WorkspaceReleaseError(f"phase {index} projects must be a sequence")
-    project_values = _bounded_sequence(
-        projects,
-        f"phase {index} projects",
-        max_items=MAX_PROJECTS,
-    )
-    refs.extend(
-        _bounded_text(item, f"phase {index} project") for item in project_values
-    )
-    if len(refs) > MAX_PROJECTS:
-        raise WorkspaceReleaseError(f"phase {index} projects exceed the project bound")
-    total_project_references += len(refs)
-    if total_project_references > MAX_EDGES:
-        raise WorkspaceReleaseError(
-            "phase manifest project references exceed the bounded total"
-        )
-    if len(refs) != len(set(refs)):
-        raise WorkspaceReleaseError(f"phase {index} project references must be unique")
-    return refs, total_project_references
-
-
-def _legacy_phase_flags(
-    raw: Mapping[str, object], index: int
-) -> tuple[int, bool, bool]:
-    """Verbatim relocation of ``phase_manifest_from_mapping``'s
-    ``wait_minutes``/bulk-flag reads and checks; no side effect, order, or
-    condition changed. Returns ``(wait, bulk_bump, bulk_push)``."""
-
-    wait = _safe_mapping_get(raw, "wait_minutes", 0, f"phase {index}")
-    if isinstance(wait, bool) or not isinstance(wait, int) or wait < 0:
-        raise WorkspaceReleaseError(f"phase {index} wait_minutes must be non-negative")
-    bulk_bump = _safe_mapping_get(raw, "bulk_bump", False, f"phase {index}")
-    bulk_push = _safe_mapping_get(raw, "bulk_push", False, f"phase {index}")
-    if not isinstance(bulk_bump, bool) or not isinstance(bulk_push, bool):
-        raise WorkspaceReleaseError(f"phase {index} bulk flags must be booleans")
-    return cast(int, wait), cast(bool, bulk_bump), cast(bool, bulk_push)
-
-
-def _legacy_phase_from_mapping(
-    raw: object, index: int, total_project_references: int
-) -> tuple[LegacyPhase, int]:
-    """Verbatim relocation of the per-item body of
-    ``phase_manifest_from_mapping``'s phase-construction loop; no side
-    effect, order, or condition changed. Returns
-    ``(phase, updated_total_project_references)``."""
-
-    if not isinstance(raw, Mapping):
-        raise WorkspaceReleaseError(f"phase {index} must be a mapping")
-    _bounded_mapping_keys(raw, f"phase {index}", _LEGACY_PHASE_KEYS)
-    name = _bounded_text(
-        _safe_mapping_get(raw, "name", f"phase-{index + 1}", f"phase {index}"),
-        "phase name",
-    )
-    phase = _safe_mapping_get(raw, "phase", index + 1, f"phase {index}")
-    if isinstance(phase, bool) or not isinstance(phase, int) or phase < 1:
-        raise WorkspaceReleaseError(f"phase {index} number must be positive")
-    refs, total_project_references = _legacy_phase_references(
-        raw, index, total_project_references
-    )
-    wait, bulk_bump, bulk_push = _legacy_phase_flags(raw, index)
-    phase_record = LegacyPhase(
-        name=name,
-        phase=phase,
-        project_references=tuple(refs),
-        bulk_bump=bulk_bump,
-        bulk_push=bulk_push,
-        wait_minutes=wait,
-    )
-    return phase_record, total_project_references
-
-
-def phase_manifest_from_mapping(value: Mapping[str, object]) -> LegacyPhaseManifest:
-    """Copy the current phase manifest into an immutable compatibility view.
-
-    This function accepts the historical ``maintenance`` mapping only as
-    read-only input.  It intentionally preserves bare project references for
-    the later shadow comparator; those strings are never used as graph keys.
-    """
-
-    if not isinstance(value, Mapping):
-        raise WorkspaceReleaseError("phase manifest keys must be strings")
-    allowed = frozenset({"description", "phases"})
-    _bounded_mapping_keys(value, "phase manifest", allowed)
-    phases_value = _safe_mapping_get(value, "phases", (), "phase manifest")
-    if type(phases_value) not in (list, tuple):
-        raise WorkspaceReleaseError("phase manifest phases must be a sequence")
-    phase_values = _bounded_sequence(
-        phases_value,
-        "phase manifest phases",
-        max_items=MAX_PLAN_STAGES,
-    )
-    phases: list[LegacyPhase] = []
-    total_project_references = 0
-    for index, raw in enumerate(phase_values):
-        phase_record, total_project_references = _legacy_phase_from_mapping(
-            raw, index, total_project_references
-        )
-        phases.append(phase_record)
-    return LegacyPhaseManifest(
-        phases=tuple(sorted(phases, key=lambda item: (item.phase, item.name)))
-    )
-
-
-# Compact aliases make the pure seam discoverable without exposing an executor.
 build_graph = build_dependency_graph
-read_phase_manifest = phase_manifest_from_mapping
 
 
 class FleetEvidenceKind(StrEnum):
@@ -2678,8 +2474,6 @@ __all__ = [
     "FleetSCC",
     "GraphDiagnosticCode",
     "GraphValidationError",
-    "LegacyPhase",
-    "LegacyPhaseManifest",
     "PackageKey",
     "PackageRecord",
     "PackageReference",
@@ -2697,8 +2491,6 @@ __all__ = [
     "find_fleet_sccs",
     "validate_fleet_order_receipt",
     "canonical_repository_id",
-    "phase_manifest_from_mapping",
     "plan_digest",
-    "read_phase_manifest",
     "resolve_version_sources",
 ]

@@ -62,7 +62,7 @@ The user is a release operator. The outcome is one release order computed from w
 **Acceptance scenarios**
 
 1. **Given** a package that requires a newer version of another workspace package than the index serves, **When** it is made to start publishing first, **Then** the train refuses with `RELEASE_DEPENDENCY_UNMET` naming the requirement.
-2. **Given** manifest phases that put a package before one it requires, or that release both in one bulk phase, **When** the order is checked, **Then** the check refuses and names the requirement and both phases.
+2. **Given** a manifest that still declares release phases, **When** it is loaded, **Then** it is refused, and the release order comes only from the declared dependencies.
 3. **Given** a publication that stopped, **When** the operator runs it again, **Then** the package is INTERRUPTED, then PUBLISHING again with the same signed-off bytes.
 4. **Given** a version propagation, **When** it waits for a dependency, **Then** the edge it waits on is the train's.
 
@@ -70,7 +70,7 @@ Independent test: the bound tests of `RM-RELEASE-R026` to `RM-RELEASE-R032`.
 
 ## Requirements
 
-- **FR-019**: The release order is computed from declared dependencies, and the phases must agree with it (`RM-RELEASE-R026`, `RM-RELEASE-R027`).
+- **FR-019**: The release order is computed from declared dependencies and is the only ordering; the manifest declares no phases (`RM-RELEASE-R026`, `RM-RELEASE-R027`).
 - **FR-020**: The release train is a closed, persisted state machine declared in the ontology pack (`RM-RELEASE-R028`).
 - **FR-021**: No package publishes before its requirements are published or on the index (`RM-RELEASE-R029`).
 - **FR-022**: The train drives the candidate machine, and a propagation takes its order from the train (`RM-RELEASE-R030`, `RM-RELEASE-R031`, `RM-RELEASE-R032`).

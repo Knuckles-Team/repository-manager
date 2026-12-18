@@ -91,9 +91,6 @@ class Facts:
     index: Mapping[str, Sequence[str]] = field(
         default_factory=dict
     )  #: package id -> versions on the index
-    phase_violations: Sequence[
-        str
-    ] = ()  #: manifest phases that contradict the computed order
     now: datetime | None = None
 
 
@@ -212,8 +209,6 @@ def _guard_package(record: dict[str, Any], event: str, pid: str, facts: Facts) -
 
 def _guard_train(record: dict[str, Any], event: str, facts: Facts) -> None:
     if event == "order":
-        if facts.phase_violations:
-            raise Refusal("PHASE_ORDER_VIOLATION", "; ".join(facts.phase_violations))
         _order_of(record)
     elif event == "finish":
         open_ = sorted(

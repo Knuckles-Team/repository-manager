@@ -20,7 +20,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="repository-manager release-train",
         description=(
             "One release train for the fleet: the order comes from declared dependencies.\n"
-            "  release-train order                       the computed order and the phase findings\n"
+            "  release-train order                       the computed order, or the cycle that blocks it\n"
             "  release-train plan ID                     save an ordered train of the unpublished packages\n"
             "  release-train status ID                   the saved train\n"
             "  release-train advance ID EVENT [PACKAGE]  one guarded event"
@@ -89,4 +89,4 @@ def run_release_train_cli(argv: Sequence[str]) -> int:
         print(f"release-train: REFUSED {refusal}", file=sys.stderr)
         return 1
     print(json.dumps(result, indent=2, sort_keys=True))
-    return 1 if a.action == "order" and result["phase_findings"] else 0
+    return 0

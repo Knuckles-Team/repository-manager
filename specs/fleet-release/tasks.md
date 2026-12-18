@@ -30,7 +30,7 @@ One task per leaf row of `requirements.md`, producer first: census, graph and di
 - [x] T024 [US3] RM-RELEASE-R024 A bump that leaves the version or the lock behind fails the row
 - [x] T025 [US3] RM-RELEASE-R025 A main version the index does not serve is released as it is, and a requirements file is never edited
 - [x] T026 [US4] RM-RELEASE-R026 One release order, computed from declared dependencies
-- [x] T027 [US4] RM-RELEASE-R027 The manifest phases must agree with the computed order
+- [x] T027 [US4] RM-RELEASE-R027 The manifest declares no phases; the computed order is the only ordering
 - [x] T028 [US4] RM-RELEASE-R028 The release train is a closed state machine
 - [x] T029 [US4] RM-RELEASE-R029 No package publishes before its requirements are published
 - [x] T030 [US4] RM-RELEASE-R030 The train drives the candidate machine and a propagation is a train

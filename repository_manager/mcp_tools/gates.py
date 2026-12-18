@@ -165,12 +165,7 @@ def register_gates_tools(
             "would stop at the first failure -- DETECTION only, it cannot "
             "rewrite a repo's own opaque entry text), 'xdist_plan' (which "
             "repos could run pytest in parallel and why the rest cannot), "
-            "'xdist_apply' (perform that rollout; dry-run unless dry_run=False), "
-            "'phase_direction' (fail when a repository declares or imports a "
-            "fleet package owned by a LATER workspace.yml maintenance phase; "
-            "'repos' narrows it), 'phase_direction_here' (the same check, "
-            "but for exactly the repository this call is running against -- "
-            "inferred from its git remote, not a 'repos' selector)."
+            "'xdist_apply' (perform that rollout; dry-run unless dry_run=False)."
         ),
         fleet: bool = Field(
             default=False,
@@ -201,14 +196,6 @@ def register_gates_tools(
             description=(
                 "Comma-separated repo names or absolute paths to target. "
                 "Omit for 'run'/'retest' to target the whole workspace."
-            ),
-        ),
-        start: str | None = Field(
-            default=None,
-            description=(
-                "For 'phase_direction_here': directory to resolve the "
-                "repository from (default: this process's current working "
-                "directory)."
             ),
         ),
         threads: int | None = Field(default=None, description="Parallel workers."),
@@ -285,8 +272,6 @@ def register_gates_tools(
             "audit_fail_fast",
             "xdist_plan",
             "xdist_apply",
-            "phase_direction",
-            "phase_direction_here",
         ):
             return gate_runner.dispatch(
                 action,
@@ -295,7 +280,6 @@ def register_gates_tools(
                 dry_run=dry_run,
                 manifest_path=adapter_context.default_workspace_yml,
                 workspace_root=adapter_context.default_workspace,
-                start=start,
             )
 
         return gate_runner.dispatch(

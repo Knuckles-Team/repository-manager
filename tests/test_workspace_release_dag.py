@@ -39,7 +39,6 @@ from repository_manager.development.workspace_release import (
     WorkspaceReleaseError,
     WorkspaceReleasePlan,
     build_dependency_graph,
-    phase_manifest_from_mapping,
     plan_digest,
 )
 
@@ -705,22 +704,3 @@ def test_ecosystem_fixtures_are_read_as_declarative_metadata() -> None:
     assert rust_project.packages[0].dependencies[0].floor.value == "^3.1.0"
     assert node_project.packages[0].key.repository_id == "repo:fixtures/node"
     assert overlay.edges[0].dependency.repository_id == "repo:services/foo"
-
-
-def test_phase_manifest_is_read_only_and_preserves_bare_refs_for_later_shadowing() -> (
-    None
-):
-    raw = {
-        "description": "legacy",
-        "phases": [
-            {"name": "downstream", "phase": 2, "projects": ["foo"]},
-            {"name": "upstream", "phase": 1, "project": "foo"},
-        ],
-    }
-    before = json.loads(json.dumps(raw))
-
-    view = phase_manifest_from_mapping(raw)
-
-    assert raw == before
-    assert [phase.name for phase in view.phases] == ["upstream", "downstream"]
-    assert view.phases[0].project_references == ("foo",)

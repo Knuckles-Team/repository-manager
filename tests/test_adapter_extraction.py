@@ -114,9 +114,6 @@ EXPECTED_TOOL_NAMES = (
     "rm_gates_audit_fail_fast",
     "rm_gates_xdist_plan",
     "rm_gates_xdist_apply",
-    "rm_gates_phase_direction",
-    "rm_gates_repos",
-    "rm_gates_phase_direction_here",
     "rm_rollout_preview",
     "rm_rollout_apply",
     "rm_rollout_status",
@@ -181,14 +178,8 @@ EXPECTED_TOOL_NAMES = (
 # same lane for the three gate-CONFIGURATION actions (``audit_fail_fast``,
 # ``xdist_plan``, ``xdist_apply``), which route to
 # ``fail_fast_audit``/``xdist_rollout`` and add the ``fleet``/``dry_run``
-# parameters to the tool signature. Recomputed for RF-ADR-009 §3, which adds
-# ``phase_direction`` to ``RM_GATES_ACTIONS`` (routed to
-# ``dependency_readiness.check_phase_direction``) and names it in ``rm_gates``'
-# ``action`` description; no parameter was added.
-# Recomputed again for RF-ADR-009 §3's repository-inferring mode, which adds
-# ``phase_direction_here`` to ``RM_GATES_ACTIONS`` (routed to
-# ``dependency_readiness.check_phase_direction_here``), names it in
-# ``rm_gates``'s ``action`` description, and adds the ``start`` parameter.
+# parameters to the tool signature. RF-ADR-009's phase-direction actions were removed
+# with the manifest phases (RM-RELEASE-R027); the computed release order replaces them.
 # The fleet release gate (RM-RELEASE-R001) adds
 # `rm_workspace(action="fleet_evidence_check")` with one bounded
 # `fleet_evidence_json` parameter and includes the action in its public schema.
@@ -220,8 +211,10 @@ EXPECTED_TOOL_NAMES = (
 # keeps serving rm_remote_workers_*.
 # Recomputed for the repository_manager_bump_version description: the tool bumps
 # with autoversioner now, and its description says so.
+# Recomputed for RM-RELEASE-R027: the phase-direction actions left rm_gates, and
+# the stray rm_gates_repos tool the scraped description produced went with them.
 BASELINE_CATALOG_SHA256 = (
-    "def78191b830cdadab14dedc9708cdbbc59af3f9d6ce0184a2dfef68ee89c4ba"
+    "ceb41f511bf0fc24f515585b9f97461327278db333972c73b49f68417cb734d4"
 )
 
 

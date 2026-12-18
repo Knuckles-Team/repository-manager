@@ -1,14 +1,11 @@
-"""RM-RELEASE-R026, R027: the release order is computed from declared dependencies and the phases must agree."""
+"""RM-RELEASE-R026, R027: the release order is computed from declared dependencies and is the only ordering."""
 
 from __future__ import annotations
-
-from typing import Any
 
 import pytest
 
 from repository_manager.release_train.declared import read_repository
 from repository_manager.release_train.order import compute_order
-from repository_manager.release_train.phases import check_phases
 from repository_manager.release_train.refusal import Refusal
 from tests.release_train_support import pkg
 
@@ -94,52 +91,25 @@ def test_a_package_owned_twice_is_refused() -> None:
     assert refused.value.code == "RELEASE_PACKAGE_AMBIGUOUS"
 
 
-PHASES: list[dict[str, Any]] = [
-    {"phase": 1, "projects": ["tunnel-manager"]},
-    {"phase": 2, "projects": ["early"]},
-    {"phase": 3, "bulk_bump": True},
-]
-
-
 @pytest.mark.spec("RM-RELEASE-R027")
-def test_phases_refuse_a_package_before_one_it_requires() -> None:
-    fleet = [
-        pkg("first", "1", "early>=1", repo="connectors/tunnel-manager"),
-        pkg("early", "1"),
-    ]
-    (finding,) = check_phases(fleet, PHASES)
-    assert (
-        finding.kind == "later-phase"
-        and "first" in finding.text()
-        and "early>=1" in finding.text()
-    )
-
-
-@pytest.mark.spec("RM-RELEASE-R027")
-def test_a_bulk_phase_that_holds_a_package_and_its_requirement_is_refused() -> None:
+def test_a_package_and_its_requirement_are_never_in_one_layer() -> None:
     fleet = [
         pkg("container-manager-mcp", "2", "tunnel-manager>=3.6.0"),
         pkg("tunnel-manager", "3.6.0"),
     ]
-    (finding,) = check_phases(fleet, [{"phase": 9, "bulk_bump": True}])
-    assert (
-        finding.kind == "bulk-phase" and finding.requirement == "tunnel-manager>=3.6.0"
-    )
+    order = compute_order(fleet)
+    layer_of = {p: i for i, layer in enumerate(order.layers) for p in layer}
+    assert layer_of["python:tunnel-manager"] < layer_of["python:container-manager-mcp"]
 
 
 @pytest.mark.spec("RM-RELEASE-R027")
-def test_phases_that_agree_with_the_order_have_no_finding() -> None:
-    fleet = [pkg("late", "1", "tunnel-manager>=1"), pkg("tunnel-manager", "1")]
-    assert (
-        check_phases(
-            fleet,
-            [
-                {"phase": 1, "projects": ["tunnel-manager"]},
-                {"phase": 2, "projects": ["late"]},
-            ],
-        )
-        == []
-    )
+def test_the_order_has_no_second_source() -> None:
+    import importlib.util
+
+    assert importlib.util.find_spec("repository_manager.release_train.phases") is None
+    from repository_manager import dependency_readiness
+
+    assert not hasattr(dependency_readiness, "check_phase_direction")
 
 
 pytestmark = pytest.mark.spec("RM-RELEASE-R026")

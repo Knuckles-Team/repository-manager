@@ -75,9 +75,3 @@ def read_workspace(
     for identifier in repository_identifiers(manifest):
         packages.extend(read_repository(identifier, reader(root, identifier)))
     return packages
-
-
-def manifest_phases(manifest_path: Path) -> list[dict[str, Any]]:
-    """The ``maintenance.phases`` list of a workspace manifest."""
-    manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
-    return list((manifest.get("maintenance") or {}).get("phases") or [])

@@ -28,10 +28,8 @@ separate from exact/caret/tilde floors; Cargo bare versions use caret semantics.
 
 Path metadata and overlays are read-only inputs. `OverlayInput` is an explicit,
 strict in-memory schema for edges and version sources that cannot safely be
-inferred from package metadata. Existing `maintenance.phases` declarations are
-available through `phase_manifest_from_mapping` as an immutable compatibility
-view; their historical bare references are retained for later shadow comparison
-and are never used as canonical graph keys.
+inferred from package metadata. The manifest declares no release phases: the
+computed release order is the only ordering (RM-RELEASE-R027).
 
 Checkpoint 1 intentionally does not rewrite floors, ran validation/build/
 landing/push stages, create WorkItems, edit `workspace.yml`, or wire MCP/CLI
@@ -58,20 +56,7 @@ selected membership, directional reasons, and witnesses agree with it; a digest
 alone is not treated as authenticity. The closure digest and explanations are
 independent of input project/edge iteration order.
 
-`derive_phase_view` and `compare_legacy_phases` project a `LegacyPhaseManifest`
-into the same canonical identity space without rewriting it. Canonical references
-resolve directly; historical bare references resolve only for a unique basename
-owner. Same-basename repositories produce an `AMBIGUOUS_PROJECT` diagnostic. The
-read-only report contains derived/manual phase views, membership/order/bulk-flag
-diagnostics, wait-time diagnostics, exact equality, and a deterministic SHA-256
-report digest. Phase number, membership/order, bulk flags, and `wait_minutes` are
-semantic; phase `name` is intentionally a display-only label and is not used to
-claim equivalence. Legacy phase reference order is preserved for comparison,
-while duplicate references are refused by the bounded manifest reader. Trailing
-derived/manual phases are reported individually. Membership diagnostics carry a
-bounded count, full-sequence digest, and prefix; diagnostic accumulation has a
-small deterministic overflow summary. No comparator path runs code, invokes a
-subprocess or network, or mutates a manifest.
+`derive_phase_view` projects the selected closure into canonical phases without rewriting it. The legacy phase comparator was removed with the manifest phases (RM-RELEASE-R027).
 
 Checkpoint 2 still does not rewrite floors, plan versions, ran stages, create
 WorkItems, restart/resume, edit workspace manifests, or wire MCP/CLI surfaces.

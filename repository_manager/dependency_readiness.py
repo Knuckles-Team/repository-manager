@@ -58,7 +58,6 @@ line, so that verdict is explicable rather than a bare "nothing available".
 
 from __future__ import annotations
 
-import ast
 import json
 import logging
 import os
@@ -68,14 +67,11 @@ import subprocess  # fixed argv only, never shell=True
 import sys
 import time
 import tomllib
-import warnings
-from collections import Counter
-from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal, Protocol, cast
-from urllib.parse import urlsplit
 
 import requests  # transitively pinned by scion-sdk>=2.0.0 (requests>=2.34.2)
 import yaml
@@ -85,7 +81,6 @@ from packaging.tags import Tag, sys_tags
 from packaging.utils import (
     InvalidSdistFilename,
     InvalidWheelFilename,
-    NormalizedName,
     canonicalize_name,
     parse_sdist_filename,
     parse_wheel_filename,
@@ -126,13 +121,6 @@ __all__ = [
     "fleet_package_names",
     "declared_fleet_constraints",
     "hook_declared",
-    "BULK_PHASE_SUBDIRECTORY",
-    "PHASE_EDGE_CLASSES",
-    "PhaseDirectionReport",
-    "PhaseEdge",
-    "PhaseRepository",
-    "check_phase_direction",
-    "check_phase_direction_here",
     "check_constraint",
     "check_tree",
     "dispatch",
@@ -690,7 +678,7 @@ def _walk_manifest_repositories_strict(
     skip_keys: frozenset[str] = frozenset(),
     parents: tuple[str, ...] = (),
 ) -> InvalidDependencyMetadata | None:
-    """The ONE strict manifest walker: fleet names and phase ownership share it."""
+    """The ONE strict manifest walker."""
     if type(node) is not dict:
         return _invalid_manifest(manifest, "subdirectories entries must be tables")
     collected = _collect_manifest_repositories(node, parents, found, manifest)
@@ -741,93 +729,6 @@ def _walk_manifest_repo_names(
     return walked
 
 
-def _manifest_project_name(
-    value: object, manifest: Path
-) -> str | InvalidDependencyMetadata:
-    """Validate a maintenance project name with release identity rules."""
-    if type(value) is not str or not value or value != value.strip():
-        return _invalid_manifest(
-            manifest, "maintenance project names must be non-empty strings"
-        )
-    raw = value
-    try:
-        name = release_repository_name(f"https://manifest.invalid/{raw}.git")
-        if name != raw:
-            raise ValueError("maintenance project name is not a basename")
-        return name
-    except ValueError as exc:
-        return _invalid_manifest(
-            manifest,
-            "maintenance project name is not a normalized release identity: "
-            f"{type(exc).__name__}",
-        )
-
-
-def _manifest_phase_projects(
-    phase: dict[str, Any], manifest: Path
-) -> list[str] | InvalidDependencyMetadata:
-    projects = phase.get("projects", _MISSING)
-    if projects is _MISSING:
-        return []
-    if type(projects) is not list:
-        return _invalid_manifest(manifest, "maintenance phase projects must be a list")
-    names: list[str] = []
-    for project in projects:
-        name = _manifest_project_name(project, manifest)
-        if isinstance(name, InvalidDependencyMetadata):
-            return name
-        names.append(name)
-    return names
-
-
-def _manifest_phase_names(
-    phase: object, manifest: Path
-) -> list[str] | InvalidDependencyMetadata:
-    if type(phase) is not dict:
-        return _invalid_manifest(manifest, "maintenance phases must be tables")
-    names = _manifest_phase_projects(phase, manifest)
-    if isinstance(names, InvalidDependencyMetadata):
-        return names
-    project = phase.get("project", _MISSING)
-    if project is not _MISSING:
-        name = _manifest_project_name(project, manifest)
-        if isinstance(name, InvalidDependencyMetadata):
-            return name
-        names.append(name)
-    return names
-
-
-def _manifest_phase_tables(
-    data: dict[str, Any], manifest: Path
-) -> list[Any] | InvalidDependencyMetadata:
-    """The raw ``maintenance.phases`` list, shape-checked (``[]`` when absent)."""
-    maintenance = data.get("maintenance", _MISSING)
-    if maintenance is _MISSING:
-        return []
-    if type(maintenance) is not dict:
-        return _invalid_manifest(manifest, "maintenance must be a table")
-    phases = maintenance.get("phases", _MISSING)
-    if phases is _MISSING:
-        return []
-    if type(phases) is not list:
-        return _invalid_manifest(manifest, "maintenance.phases must be a list")
-    return phases
-
-
-def _collect_manifest_phase_names(
-    data: dict[str, Any], names: set[str], manifest: Path
-) -> InvalidDependencyMetadata | None:
-    phases = _manifest_phase_tables(data, manifest)
-    if isinstance(phases, InvalidDependencyMetadata):
-        return phases
-    for phase in phases:
-        phase_names = _manifest_phase_names(phase, manifest)
-        if isinstance(phase_names, InvalidDependencyMetadata):
-            return phase_names
-        names.update(phase_names)
-    return None
-
-
 def _load_manifest_table(
     path: Path,
 ) -> dict[str, Any] | InvalidDependencyMetadata | None:
@@ -867,9 +768,6 @@ def _load_fleet_package_names(
     )
     if walked is not None:
         return walked
-    phases = _collect_manifest_phase_names(data, names, path)
-    if phases is not None:
-        return phases
     return names
 
 
@@ -879,9 +777,7 @@ def fleet_package_names(workspace_yml_path: str | Path) -> set[str]:
     Only the URL's trailing path segment is used (never the ``${ENV_VAR}``
     host/path prefix), so this works unmodified inside a pre-push git hook's
     minimal environment, which need not have ``ARBORA_REPO_ORIGIN`` or
-    similar set. Also folds in ``maintenance.phases[].project(s)`` names, which
-    are always trusted regardless of which subdirectory they live under.
-
+    similar set.
     Skips :data:`NON_PACKAGE_SUBDIRECTORY_KEYS` (``images``/``services``) when
     walking ``subdirectories`` so an infra/deploy repo never collides with an
     unrelated third-party PyPI package of the same name.
@@ -1176,991 +1072,6 @@ def _find_workspace_manifest(
             break
         current = current.parent
     return None
-
-
-# --------------------------------------------------------------------------- #
-# Phase direction — no repository may depend on a LATER maintenance phase.
-#
-# RF-ADR-009 §3/§8 (CONCEPT:RM-DEP-READY). ``maintenance.phases`` is the declared
-# dependency order of the fleet; a repository in phase N that declares or imports
-# a fleet package owned by phase M > N inverts that order (its push would have
-# to wait for something published AFTER it). The rule is one comparison over
-# the SAME manifest walker and the SAME pyproject validators the readiness gate
-# above uses — not a second manifest parser or a second dependency reader.
-#
-# Documented rules (rules, never lists of accepted violations):
-#
-# * Phase ownership: a phase's ``projects``/``project`` names own those
-#   repositories. A phase naming no projects (today: phase 7, the bulk agents
-#   phase) owns every manifest repository whose immediate parent subdirectory
-#   is :data:`BULK_PHASE_SUBDIRECTORY`; an explicit name always wins.
-# * Scope: every manifest repository outside ``images``/``services``
-#   (:data:`NON_PACKAGE_SUBDIRECTORY_KEYS`) plus every phase-named project. One
-#   with no owning phase is ``unknown_phase`` — a hard error, never a skip. A
-#   phase-named project missing from the manifest is ``not_in_manifest`` (also
-#   blocking). An owned repository with no checkout is ``no_checkout``
-#   (reported, not blocking: there is nothing to scan).
-# * Package identity: a fleet package's canonical name is its repository name;
-#   its top-level import name is that name with ``-`` replaced by ``_``
-#   (``scion-sdk`` -> ``scion_sdk``). A repository's edges to its
-#   own package are ignored.
-# * Edge classes: ``runtime`` (``project.dependencies``), ``optional``
-#   (``project.optional-dependencies``), ``dependency-group`` (PEP 735
-#   ``[dependency-groups]`` and ``tool.uv.dev-dependencies``), ``import``
-#   (production source) and ``test-import`` (a file under a ``test``/``tests``
-#   directory, ``test_*.py``, ``*_test.py`` or ``conftest.py``). Every class
-#   pointing later is reported; all but ``test-import`` block.
-# * Import scan: ``import``/``from`` statements and literal dynamic-import
-#   probes read from the AST (relative
-#   imports are local by definition). Hidden directories, cargo ``target``/
-#   ``target-*`` trees, ``*.egg-info``, :data:`_IMPORT_SCAN_SKIPPED_DIRECTORIES`,
-#   symlinks and nested git checkouts are not this repository's source. A file
-#   whose bytes never mention a fleet import name cannot import one and is not
-#   parsed; one that does and cannot be parsed is a blocking error.
-# --------------------------------------------------------------------------- #
-
-#: The subdirectory a projectless (bulk) maintenance phase owns.
-BULK_PHASE_SUBDIRECTORY = "agents"
-
-#: Resolved once, like every other module in this package that shells out to
-#: git (``build_queue._TRUSTED_GIT``, ``destructive_guard._TRUSTED_GIT``, ...):
-#: avoids a bandit B607 partial-executable-path finding.
-_TRUSTED_GIT = shutil.which("git") or "git"
-
-#: Env vars a git hook invocation sets that git honors OVER an explicit
-#: ``-C <path>`` -- this repository's own pre-push hook runs this module AS a
-#: child of a real ``git push``, which exports ``GIT_DIR``/``GIT_INDEX_FILE``/
-#: etc. into the hook's process. A bare ``subprocess.run(["git", "-C",
-#: checkout, ...])`` inherits them silently and resolves against the WRONG
-#: repository regardless of ``-C`` (confirmed: ``GIT_DIR=real/.git git -C tmp
-#: config core.bare true`` mutates ``real``, not ``tmp``). Same defect class as
-#: ``scion-sdk/scripts/_git_subprocess_env.py``'s
-#: ``strip_inherited_git_repository_env``/``sanitized_git_env`` and this
-#: repo's own ``tests/conftest.py`` ``isolated_git_subprocess_env`` -- a
-#: parallel copy, not an import, because both of those live outside this
-#: package (one in a sibling repo, one in test-only code this module must not
-#: depend on to stay importable in a real hook).
-_GIT_REPOSITORY_POINTER_ENV_NAMES = (
-    "GIT_DIR",
-    "GIT_WORK_TREE",
-    "GIT_INDEX_FILE",
-    "GIT_OBJECT_DIRECTORY",
-    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-    "GIT_CEILING_DIRECTORIES",
-    "GIT_COMMON_DIR",
-    "GIT_NAMESPACE",
-)
-_GIT_REPOSITORY_POINTER_ENV_PREFIXES = ("GIT_AUTHOR_", "GIT_COMMITTER_", "GIT_CONFIG")
-
-
-def _sanitized_git_subprocess_env() -> dict[str, str]:
-    """A copy of the process environment with git-repository-redirecting
-    vars stripped, for every ``git`` subprocess this module starts."""
-    return {
-        key: value
-        for key, value in os.environ.items()
-        if key not in _GIT_REPOSITORY_POINTER_ENV_NAMES
-        and not key.startswith(_GIT_REPOSITORY_POINTER_ENV_PREFIXES)
-    }
-
-
-def _run_git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str] | None:
-    """Run one sanitized, bounded git command; ``None`` on any failure to
-    start it (not a git repository, git missing, timeout, ...) -- callers
-    treat that as "could not resolve", never as a false positive/negative."""
-    try:
-        return subprocess.run(  # fixed argv, absolute git path
-            [_TRUSTED_GIT, "-C", str(cwd), *args],
-            capture_output=True,
-            text=True,
-            env=_sanitized_git_subprocess_env(),
-            timeout=10,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-
-
-def _git_toplevel(start: Path) -> Path | None:
-    """The real working-tree root of ``start`` -- the canonical checkout's own
-    directory, or a linked worktree's own directory (never the main
-    worktree's), matching how a pre-push hook actually runs: from wherever
-    ``git push`` was invoked."""
-    result = _run_git(["rev-parse", "--show-toplevel"], start)
-    if result is None or result.returncode != 0:
-        return None
-    output = result.stdout.strip()
-    return Path(output).resolve() if output else None
-
-
-def _git_remote_names(checkout: Path) -> list[str]:
-    result = _run_git(["remote"], checkout)
-    if result is None or result.returncode != 0:
-        return []
-    return [line.strip() for line in result.stdout.splitlines() if line.strip()]
-
-
-def _git_remote_url(checkout: Path, remote: str) -> str | None:
-    result = _run_git(["remote", "get-url", remote], checkout)
-    if result is None or result.returncode != 0:
-        return None
-    output = result.stdout.strip()
-    return output or None
-
-
-def _git_remote_urls_preferring_origin(checkout: Path) -> list[str]:
-    """Every remote URL configured on ``checkout``, ``origin`` first (the
-    conventional single-remote case) -- a linked worktree shares its main
-    worktree's remotes, which is exactly why matching on the remote resolves
-    a worktree to its canonical repository identity."""
-    names = _git_remote_names(checkout)
-    ordered = (
-        ["origin", *(name for name in names if name != "origin")]
-        if "origin" in names
-        else names
-    )
-    urls = []
-    for name in ordered:
-        url = _git_remote_url(checkout, name)
-        if url:
-            urls.append(url)
-    return urls
-
-
-_SCP_LIKE_GIT_URL = re.compile(r"^[\w.-]*@[^/:]+:(?P<path>.+)$")
-
-
-def _repository_basename_from_remote_url(raw: str) -> str | None:
-    """The trailing path segment of a git remote URL, minus ``.git`` -- the
-    same identity :func:`_manifest_repository_name` derives from a manifest
-    URL, so the two sides compare directly without a second URL parser.
-    Accepts scp-like (``git@host:owner/repo.git``), ``ssh://``, ``git://`` and
-    ``http(s)://`` remote forms; ``None`` when no usable segment exists."""
-    value = raw.strip()
-    if not value:
-        return None
-    scp_match = _SCP_LIKE_GIT_URL.fullmatch(value) if "://" not in value else None
-    path = scp_match.group("path") if scp_match else urlsplit(value).path
-    segment = path.rstrip("/").rsplit("/", 1)[-1]
-    if segment.endswith(".git"):
-        segment = segment[: -len(".git")]
-    return segment or None
-
-
-def _resolve_repository_identity(
-    checkout: Path,
-    workspace_root: Path,
-    manifest_repositories: list[_ManifestRepository],
-) -> _ManifestRepository | None:
-    """Match ``checkout`` (a real git toplevel: a canonical checkout or one of
-    its linked worktrees) to the ONE manifest repository it is.
-
-    Primary: its git remotes' URL-derived basename against every manifest
-    repository's own URL-derived name (case/separator-insensitively, via
-    :func:`canonicalize_name` -- the same comparator the rest of this module
-    uses for package identity). Fallback, only when no remote matches: the
-    checkout sits exactly at the canonical ``workspace_root/<identifier>``
-    layout. ``None`` when neither resolves -- the caller MUST treat that as a
-    hard error, never a silent pass.
-    """
-    by_name = {canonicalize_name(repo.name): repo for repo in manifest_repositories}
-    for url in _git_remote_urls_preferring_origin(checkout):
-        name = _repository_basename_from_remote_url(url)
-        if name is None:
-            continue
-        matched = by_name.get(canonicalize_name(name))
-        if matched is not None:
-            return matched
-    resolved_checkout = checkout.resolve()
-    for repo in manifest_repositories:
-        if repo.identifier and (workspace_root / repo.identifier).resolve() == (
-            resolved_checkout
-        ):
-            return repo
-    return None
-
-
-#: Build output, caches and vendored environments — never scanned for imports.
-_IMPORT_SCAN_SKIPPED_DIRECTORIES = frozenset(
-    {"__pycache__", "build", "dist", "node_modules", "site-packages", "venv"}
-)
-
-#: Directory names that make every Python file beneath them test code.
-_TEST_DIRECTORY_NAMES = frozenset({"test", "tests"})
-
-PhaseEdgeClass = Literal[
-    "runtime", "optional", "dependency-group", "import", "test-import"
-]
-PHASE_EDGE_CLASSES: tuple[PhaseEdgeClass, ...] = (
-    "runtime",
-    "optional",
-    "dependency-group",
-    "import",
-    "test-import",
-)
-PhaseRepositoryStatus = Literal[
-    "checked", "no_checkout", "unknown_phase", "not_in_manifest"
-]
-_BLOCKING_REPOSITORY_STATUSES = frozenset({"unknown_phase", "not_in_manifest"})
-
-
-@dataclass(frozen=True)
-class PhaseEdge:
-    """One intra-fleet dependency edge, resolved to both ends' phases."""
-
-    from_repository: str
-    from_phase: int
-    to_package: str
-    to_phase: int
-    edge_class: PhaseEdgeClass
-    group: str | None  # the optional extra / dependency group, when declared
-    location: str  # workspace-relative ``pyproject.toml`` or ``file.py:line``
-
-    @property
-    def violates(self) -> bool:
-        """The edge points at a LATER phase than the repository declaring it."""
-        return self.to_phase > self.from_phase
-
-    @property
-    def blocking(self) -> bool:
-        """A violation fails the check unless it is a test-only import."""
-        return self.violates and self.edge_class != "test-import"
-
-    def as_dict(self) -> dict[str, Any]:
-        return {**asdict(self), "blocking": self.blocking}
-
-
-@dataclass(frozen=True)
-class PhaseRepository:
-    """How one in-scope repository was classified before any edge was read."""
-
-    repository: str
-    name: str
-    phase: int | None
-    status: PhaseRepositoryStatus
-
-
-@dataclass
-class PhaseDirectionReport:
-    """Machine-readable result of :func:`check_phase_direction`."""
-
-    manifest: str
-    workspace_root: str
-    repositories: list[PhaseRepository] = field(default_factory=list)
-    edges: list[PhaseEdge] = field(default_factory=list)
-    errors: list[InvalidDependencyMetadata] = field(default_factory=list)
-
-    @property
-    def violations(self) -> list[PhaseEdge]:
-        return [edge for edge in self.edges if edge.violates]
-
-    @property
-    def ok(self) -> bool:
-        return (
-            not self.errors
-            and not any(edge.blocking for edge in self.edges)
-            and not any(
-                repository.status in _BLOCKING_REPOSITORY_STATUSES
-                for repository in self.repositories
-            )
-        )
-
-    def as_dict(self) -> dict[str, Any]:
-        return _phase_report_payload(self)
-
-
-def _phase_report_payload(report: PhaseDirectionReport) -> dict[str, Any]:
-    """The JSON shape the CLI, ``dispatch`` and ``rm_gates`` all return."""
-    violations = report.violations
-    return {
-        "ok": report.ok,
-        "manifest": report.manifest,
-        "workspace_root": report.workspace_root,
-        "edge_counts": _count_edges_by_class(report.edges),
-        "violation_counts": _count_edges_by_class(violations),
-        "blocking_violation_count": sum(1 for edge in violations if edge.blocking),
-        "repository_counts": dict(
-            Counter(repository.status for repository in report.repositories)
-        ),
-        "repositories": [asdict(repository) for repository in report.repositories],
-        "violations": [edge.as_dict() for edge in violations],
-        "errors": [asdict(error) for error in report.errors],
-    }
-
-
-def _count_edges_by_class(edges: list[PhaseEdge]) -> dict[str, int]:
-    return {
-        edge_class: sum(1 for edge in edges if edge.edge_class == edge_class)
-        for edge_class in PHASE_EDGE_CLASSES
-    }
-
-
-@dataclass(frozen=True)
-class _ManifestPhase:
-    number: int
-    projects: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class _PhaseScope:
-    package_phases: dict[NormalizedName, int]  # canonical package -> owning phase
-    import_roots: dict[
-        str, NormalizedName
-    ]  # top-level import name -> canonical package
-
-
-@dataclass(frozen=True)
-class _PhaseTarget:
-    repository: str  # workspace-relative manifest identifier
-    phase: int
-    checkout: Path
-    own_packages: frozenset[str]
-
-
-@dataclass(frozen=True)
-class _ClassifiedRequirement:
-    raw: str
-    edge_class: PhaseEdgeClass
-    group: str | None
-
-
-def _manifest_phase(
-    table: object, manifest: Path
-) -> _ManifestPhase | InvalidDependencyMetadata:
-    names = _manifest_phase_names(table, manifest)
-    if isinstance(names, InvalidDependencyMetadata):
-        return names
-    number = cast(dict[str, Any], table).get("phase")
-    if isinstance(number, bool) or not isinstance(number, int) or number < 1:
-        return _invalid_manifest(
-            manifest, "maintenance phase numbers must be positive integers"
-        )
-    return _ManifestPhase(number=number, projects=tuple(names))
-
-
-def _phase_set_problem(phases: list[_ManifestPhase]) -> str | None:
-    numbers = [phase.number for phase in phases]
-    projects = [name for phase in phases for name in phase.projects]
-    if not phases:
-        return "maintenance.phases declares no phases; there is no order to enforce"
-    if len(set(numbers)) != len(numbers):
-        return "duplicate maintenance phase number"
-    if len(set(projects)) != len(projects):
-        return "a maintenance project is listed in more than one phase"
-    if sum(1 for phase in phases if not phase.projects) > 1:
-        return (
-            "more than one maintenance phase names no projects (ambiguous bulk phase)"
-        )
-    return None
-
-
-def _manifest_phases(
-    data: dict[str, Any], manifest: Path
-) -> list[_ManifestPhase] | InvalidDependencyMetadata:
-    tables = _manifest_phase_tables(data, manifest)
-    if isinstance(tables, InvalidDependencyMetadata):
-        return tables
-    phases: list[_ManifestPhase] = []
-    for table in tables:
-        phase = _manifest_phase(table, manifest)
-        if isinstance(phase, InvalidDependencyMetadata):
-            return phase
-        phases.append(phase)
-    problem = _phase_set_problem(phases)
-    if problem is not None:
-        return _invalid_manifest(manifest, problem)
-    return sorted(phases, key=lambda phase: phase.number)
-
-
-def _phase_plan(
-    manifest: Path,
-) -> tuple[list[_ManifestRepository], list[_ManifestPhase]] | InvalidDependencyMetadata:
-    data = _load_manifest_table(manifest)
-    if data is None:
-        return _invalid_manifest(manifest, "manifest does not exist")
-    if isinstance(data, InvalidDependencyMetadata):
-        return data
-    found: list[_ManifestRepository] = []
-    walked = _walk_manifest_repositories_strict(
-        data, found, manifest=manifest, skip_keys=NON_PACKAGE_SUBDIRECTORY_KEYS
-    )
-    if walked is not None:
-        return walked
-    names = [repository.name for repository in found]
-    if len(set(names)) != len(names):
-        return _invalid_manifest(
-            manifest, "a repository name appears more than once (ambiguous phase owner)"
-        )
-    phases = _manifest_phases(data, manifest)
-    if isinstance(phases, InvalidDependencyMetadata):
-        return phases
-    return found, phases
-
-
-def _phase_owners(
-    phases: list[_ManifestPhase], repositories: list[_ManifestRepository]
-) -> dict[str, int]:
-    owners = {name: phase.number for phase in phases for name in phase.projects}
-    bulk = [phase.number for phase in phases if not phase.projects]
-    for repository in repositories:
-        if bulk and repository.parent == BULK_PHASE_SUBDIRECTORY:
-            owners.setdefault(repository.name, bulk[0])
-    return owners
-
-
-def _phase_universe(
-    repositories: list[_ManifestRepository], phases: list[_ManifestPhase]
-) -> list[_ManifestRepository]:
-    """Manifest repositories plus phase projects the manifest never lists.
-
-    An unlisted phase project has no manifest location, marked by an empty
-    ``identifier``.
-    """
-    listed = {repository.name for repository in repositories}
-    unlisted = [
-        _ManifestRepository(identifier="", name=name, parent="")
-        for phase in phases
-        for name in phase.projects
-        if name not in listed
-    ]
-    return [*repositories, *unlisted]
-
-
-def _selected_universe(
-    universe: list[_ManifestRepository],
-    requested: Sequence[str] | None,
-    manifest: Path,
-) -> list[_ManifestRepository] | InvalidDependencyMetadata:
-    if requested is None:
-        return universe
-    wanted = set(requested)
-    selected = [
-        repository
-        for repository in universe
-        if repository.name in wanted or repository.identifier in wanted
-    ]
-    matched = {repository.name for repository in selected} | {
-        repository.identifier for repository in selected
-    }
-    missing = sorted(wanted - matched)
-    if missing:
-        return InvalidDependencyMetadata(
-            declared_by=str(manifest),
-            detail=f"requested repositories are not in the manifest or its phases: {missing}",
-        )
-    return selected
-
-
-def _phase_repository(
-    repository: _ManifestRepository, owners: dict[str, int], workspace_root: Path
-) -> PhaseRepository:
-    phase = owners.get(repository.name)
-    status: PhaseRepositoryStatus
-    if not repository.identifier:
-        status = "not_in_manifest"
-    elif phase is None:
-        status = "unknown_phase"
-    elif (workspace_root / repository.identifier).is_dir():
-        status = "checked"
-    else:
-        status = "no_checkout"
-    return PhaseRepository(
-        repository=repository.identifier or repository.name,
-        name=repository.name,
-        phase=phase,
-        status=status,
-    )
-
-
-def _phase_scope(owners: dict[str, int]) -> _PhaseScope:
-    packages = {canonicalize_name(name): phase for name, phase in owners.items()}
-    return _PhaseScope(
-        package_phases=packages,
-        import_roots={package.replace("-", "_"): package for package in packages},
-    )
-
-
-def _dependency_group_entry(
-    item: object, group: str, pyproject_path: Path
-) -> _ClassifiedRequirement | InvalidDependencyMetadata | None:
-    """A PEP 735 entry: a requirement string, or an ``include-group`` table
-    naming another group that is classified on its own."""
-    if isinstance(item, str):
-        return _ClassifiedRequirement(item, "dependency-group", group)
-    if isinstance(item, dict) and set(item) == {"include-group"}:
-        return None
-    return _invalid_dependency_metadata(
-        pyproject_path,
-        f"dependency group {group!r} entries must be requirement strings "
-        "or include-group tables",
-    )
-
-
-def _dependency_group_entries(
-    items: object, group: str, pyproject_path: Path
-) -> list[_ClassifiedRequirement] | InvalidDependencyMetadata:
-    if not isinstance(items, list):
-        return _invalid_dependency_metadata(
-            pyproject_path, f"dependency group {group!r} must be a list"
-        )
-    entries: list[_ClassifiedRequirement] = []
-    for item in items:
-        entry = _dependency_group_entry(item, group, pyproject_path)
-        if isinstance(entry, InvalidDependencyMetadata):
-            return entry
-        if entry is not None:
-            entries.append(entry)
-    return entries
-
-
-def _uv_dev_dependencies(data: dict[str, Any]) -> object:
-    tool = data.get("tool")
-    uv = tool.get("uv") if isinstance(tool, dict) else None
-    return uv.get("dev-dependencies", []) if isinstance(uv, dict) else []
-
-
-def _dependency_group_requirements(
-    data: dict[str, Any], pyproject_path: Path
-) -> list[_ClassifiedRequirement] | InvalidDependencyMetadata:
-    groups = data.get("dependency-groups", {})
-    if not isinstance(groups, dict):
-        return _invalid_dependency_metadata(
-            pyproject_path, "[dependency-groups] must be a table"
-        )
-    tables = [(str(group), items) for group, items in groups.items()]
-    tables.append(("tool.uv.dev-dependencies", _uv_dev_dependencies(data)))
-    requirements: list[_ClassifiedRequirement] = []
-    for group, items in tables:
-        entries = _dependency_group_entries(items, group, pyproject_path)
-        if isinstance(entries, InvalidDependencyMetadata):
-            return entries
-        requirements.extend(entries)
-    return requirements
-
-
-def _classified_requirements(
-    data: dict[str, Any], pyproject_path: Path
-) -> tuple[str, list[_ClassifiedRequirement]] | InvalidDependencyMetadata:
-    """Every declared requirement with its edge class, through the same
-    ``[project]`` validators :func:`declared_fleet_constraints` uses."""
-    project = _dependency_project_table(data, pyproject_path)
-    if isinstance(project, InvalidDependencyMetadata):
-        return project
-    required = _dependency_required_fields(project, pyproject_path)
-    if isinstance(required, InvalidDependencyMetadata):
-        return required
-    optional = _dependency_optional_groups(project, pyproject_path)
-    if isinstance(optional, InvalidDependencyMetadata):
-        return optional
-    groups = _dependency_group_requirements(data, pyproject_path)
-    if isinstance(groups, InvalidDependencyMetadata):
-        return groups
-    name, dependencies = required
-    classified = [_ClassifiedRequirement(raw, "runtime", None) for raw in dependencies]
-    classified.extend(
-        _ClassifiedRequirement(raw, "optional", extra)
-        for extra, items in optional.items()
-        for raw in items
-    )
-    return canonicalize_name(name), [*classified, *groups]
-
-
-def _declared_phase_edge(
-    requirement: _ClassifiedRequirement,
-    target: _PhaseTarget,
-    scope: _PhaseScope,
-    pyproject_path: Path,
-) -> PhaseEdge | InvalidDependencyMetadata | None:
-    try:
-        package = canonicalize_name(Requirement(requirement.raw).name)
-    except InvalidRequirement:
-        return _invalid_dependency_metadata(
-            pyproject_path, f"invalid dependency requirement: {requirement.raw!r}"
-        )
-    to_phase = scope.package_phases.get(package)
-    if to_phase is None or package in target.own_packages:
-        return None
-    return PhaseEdge(
-        from_repository=target.repository,
-        from_phase=target.phase,
-        to_package=package,
-        to_phase=to_phase,
-        edge_class=requirement.edge_class,
-        group=requirement.group,
-        location=f"{target.repository}/{_PYPROJECT_NAME}",
-    )
-
-
-def _declared_phase_edges(
-    target: _PhaseTarget, scope: _PhaseScope
-) -> tuple[list[PhaseEdge], list[InvalidDependencyMetadata]]:
-    pyproject_path = target.checkout / _PYPROJECT_NAME
-    if not _dependency_path_present(pyproject_path):
-        return [], []
-    data = _load_pyproject_toml(pyproject_path)
-    classified = (
-        data
-        if isinstance(data, InvalidDependencyMetadata)
-        else _classified_requirements(data, pyproject_path)
-    )
-    if isinstance(classified, InvalidDependencyMetadata):
-        return [], [classified]
-    own_package, requirements = classified
-    owned = _PhaseTarget(
-        repository=target.repository,
-        phase=target.phase,
-        checkout=target.checkout,
-        own_packages=target.own_packages | {own_package},
-    )
-    edges: list[PhaseEdge] = []
-    errors: list[InvalidDependencyMetadata] = []
-    for requirement in requirements:
-        edge = _declared_phase_edge(requirement, owned, scope, pyproject_path)
-        if isinstance(edge, InvalidDependencyMetadata):
-            errors.append(edge)
-        elif edge is not None:
-            edges.append(edge)
-    return edges, errors
-
-
-def _is_skipped_source_directory(path: Path) -> bool:
-    name = path.name
-    return (
-        name.startswith(".")
-        or name in _IMPORT_SCAN_SKIPPED_DIRECTORIES
-        or name == "target"
-        or name.startswith("target-")
-        or name.endswith(".egg-info")
-        or path.is_symlink()
-        or (path / ".git").exists()
-    )
-
-
-def _python_sources(checkout: Path) -> Iterator[Path]:
-    for root, directories, files in os.walk(checkout):
-        base = Path(root)
-        directories[:] = sorted(
-            directory
-            for directory in directories
-            if not _is_skipped_source_directory(base / directory)
-        )
-        yield from (
-            base / name
-            for name in sorted(files)
-            if name.endswith(".py") and not (base / name).is_symlink()
-        )
-
-
-def _is_test_source(relative: Path) -> bool:
-    name = relative.name
-    return (
-        bool(_TEST_DIRECTORY_NAMES.intersection(relative.parts[:-1]))
-        or name.startswith("test_")
-        or name.endswith("_test.py")
-        or name == "conftest.py"
-    )
-
-
-def _static_imported_roots(tree: ast.AST) -> Iterator[tuple[str, int]]:
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                yield alias.name.partition(".")[0], node.lineno
-        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            yield node.module.partition(".")[0], node.lineno
-
-
-def _dynamic_aliases_from_node(node: ast.AST) -> dict[str, str]:
-    if isinstance(node, ast.Import):
-        return {
-            alias.asname or alias.name: alias.name
-            for alias in node.names
-            if alias.name in {"importlib", "importlib.util"}
-        }
-    if not isinstance(node, ast.ImportFrom) or node.module not in {
-        "importlib",
-        "importlib.util",
-    }:
-        return {}
-    return {
-        alias.asname or alias.name: f"{node.module}.{alias.name}"
-        for alias in node.names
-    }
-
-
-def _dynamic_import_aliases(tree: ast.AST) -> dict[str, str]:
-    aliases = {"importlib": "importlib"}
-    for node in ast.walk(tree):
-        aliases.update(_dynamic_aliases_from_node(node))
-    return aliases
-
-
-def _qualified_call_name(node: ast.expr, aliases: dict[str, str]) -> str | None:
-    if isinstance(node, ast.Name):
-        return aliases.get(node.id, node.id)
-    if not isinstance(node, ast.Attribute):
-        return None
-    owner = _qualified_call_name(node.value, aliases)
-    return f"{owner}.{node.attr}" if owner else None
-
-
-def _literal_dynamic_import_roots(tree: ast.AST) -> Iterator[tuple[str, int]]:
-    aliases = _dynamic_import_aliases(tree)
-    importlib_calls = {"importlib.import_module", "importlib.util.find_spec"}
-
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call) or not node.args:
-            continue
-        module = node.args[0]
-        if not isinstance(module, ast.Constant) or not isinstance(module.value, str):
-            continue
-        function = _qualified_call_name(node.func, aliases)
-        if (
-            function in importlib_calls
-            or (function or "").split(".")[-1] == "import_client"
-        ):
-            yield module.value.partition(".")[0], node.lineno
-
-
-def _imported_roots(tree: ast.AST) -> Iterator[tuple[str, int]]:
-    yield from _static_imported_roots(tree)
-    yield from _literal_dynamic_import_roots(tree)
-
-
-def _parsed_source(
-    path: Path, needles: tuple[bytes, ...]
-) -> ast.AST | InvalidDependencyMetadata | None:
-    """The file's AST; ``None`` when its bytes cannot name a fleet import."""
-    try:
-        source = path.read_bytes()
-    except OSError as exc:
-        return InvalidDependencyMetadata(
-            declared_by=str(path),
-            detail=f"python source is unreadable: {type(exc).__name__}",
-        )
-    if not any(needle in source for needle in needles):
-        return None
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", SyntaxWarning)
-            return ast.parse(source, filename=str(path))
-    except (SyntaxError, ValueError, RecursionError) as exc:
-        return InvalidDependencyMetadata(
-            declared_by=str(path),
-            detail=f"python source does not parse: {type(exc).__name__}",
-        )
-
-
-def _source_import_edges(
-    tree: ast.AST,
-    source: Path,
-    target: _PhaseTarget,
-    scope: _PhaseScope,
-    roots: dict[str, NormalizedName],
-) -> list[PhaseEdge]:
-    relative = source.relative_to(target.checkout)
-    edge_class: PhaseEdgeClass = (
-        "test-import" if _is_test_source(relative) else "import"
-    )
-    return [
-        PhaseEdge(
-            from_repository=target.repository,
-            from_phase=target.phase,
-            to_package=roots[root],
-            to_phase=scope.package_phases[roots[root]],
-            edge_class=edge_class,
-            group=None,
-            location=f"{target.repository}/{relative.as_posix()}:{line}",
-        )
-        for root, line in _imported_roots(tree)
-        if root in roots
-    ]
-
-
-def _import_phase_edges(
-    target: _PhaseTarget, scope: _PhaseScope
-) -> tuple[list[PhaseEdge], list[InvalidDependencyMetadata]]:
-    roots = {
-        root: package
-        for root, package in scope.import_roots.items()
-        if package not in target.own_packages
-    }
-    needles = tuple(root.encode() for root in roots)
-    edges: list[PhaseEdge] = []
-    errors: list[InvalidDependencyMetadata] = []
-    for source in _python_sources(target.checkout):
-        parsed = _parsed_source(source, needles)
-        if isinstance(parsed, InvalidDependencyMetadata):
-            errors.append(parsed)
-        elif parsed is not None:
-            edges.extend(_source_import_edges(parsed, source, target, scope, roots))
-    return edges, errors
-
-
-def _check_phase_repository(
-    report: PhaseDirectionReport,
-    repository: _ManifestRepository,
-    owners: dict[str, int],
-    scope: _PhaseScope,
-    workspace_root: Path,
-) -> None:
-    classified = _phase_repository(repository, owners, workspace_root)
-    report.repositories.append(classified)
-    if classified.status != "checked" or classified.phase is None:
-        return
-    target = _PhaseTarget(
-        repository=repository.identifier,
-        phase=classified.phase,
-        checkout=workspace_root / repository.identifier,
-        own_packages=frozenset({canonicalize_name(repository.name)}),
-    )
-    for edges, errors in (
-        _declared_phase_edges(target, scope),
-        _import_phase_edges(target, scope),
-    ):
-        report.edges.extend(edges)
-        report.errors.extend(errors)
-
-
-def check_phase_direction(
-    workspace_yml_path: str | Path,
-    *,
-    workspace_root: str | Path | None = None,
-    repositories: Sequence[str] | None = None,
-) -> PhaseDirectionReport:
-    """Fail when any repository depends on a fleet package of a LATER phase.
-
-    ``workspace_yml_path`` is the manifest whose ``maintenance.phases`` define
-    the order; ``workspace_root`` is where its repositories are checked out
-    (default: the manifest's own directory, the canonical layout).
-    ``repositories`` narrows the scan to those names or manifest identifiers —
-    a requested repository the manifest does not know is an error. See the
-    section comment above for every classification rule.
-    """
-    manifest = Path(workspace_yml_path)
-    root = Path(workspace_root) if workspace_root is not None else manifest.parent
-    report = PhaseDirectionReport(manifest=str(manifest), workspace_root=str(root))
-    plan = _phase_plan(manifest)
-    if isinstance(plan, InvalidDependencyMetadata):
-        report.errors.append(plan)
-        return report
-    manifest_repositories, phases = plan
-    selected = _selected_universe(
-        _phase_universe(manifest_repositories, phases), repositories, manifest
-    )
-    if isinstance(selected, InvalidDependencyMetadata):
-        report.errors.append(selected)
-        return report
-    owners = _phase_owners(phases, manifest_repositories)
-    scope = _phase_scope(owners)
-    for repository in selected:
-        _check_phase_repository(report, repository, owners, scope, root)
-    return report
-
-
-def _resolve_here(
-    begin: Path,
-    workspace_root: Path,
-    manifest_repositories: list[_ManifestRepository],
-) -> tuple[Path, _ManifestRepository] | InvalidDependencyMetadata:
-    """The identity half of :func:`check_phase_direction_here`: ``begin``'s
-    real git toplevel and which manifest repository it is. A typed error when
-    either cannot be resolved -- the caller MUST treat that as a hard error,
-    never a silent pass."""
-    checkout = _git_toplevel(begin)
-    if checkout is None:
-        return InvalidDependencyMetadata(
-            declared_by=str(begin),
-            detail=(
-                "not inside a git checkout or worktree -- cannot infer "
-                "which manifest repository to check"
-            ),
-        )
-    matched = _resolve_repository_identity(
-        checkout, workspace_root, manifest_repositories
-    )
-    if matched is None:
-        return InvalidDependencyMetadata(
-            declared_by=str(checkout),
-            detail=(
-                "checkout resolves to no workspace.yml repository -- its "
-                "git remote matched no manifest repository URL and its "
-                "path is not a canonical workspace_root/<identifier> "
-                "checkout"
-            ),
-        )
-    return checkout, matched
-
-
-def check_phase_direction_here(
-    workspace_yml_path: str | Path,
-    *,
-    workspace_root: str | Path | None = None,
-    start: str | Path | None = None,
-) -> PhaseDirectionReport:
-    """:func:`check_phase_direction`, but for exactly ONE repository: whichever
-    one ``start`` (default: the current working directory) actually is.
-
-    This is the per-repository pre-push-hook mode RF-ADR-009 §3 calls for:
-    a repository's own hook cannot name itself by manifest identifier (it does
-    not know where it lives in the manifest tree, and a linked git worktree
-    -- see ``AGENTS.md``/``../../AGENTS.md`` "Branching & isolation" -- does
-    not even live under the workspace path at all). So instead of selecting a
-    named repository out of ``workspace_root``'s canonical layout the way
-    :func:`check_phase_direction` does, this infers the identity from
-    ``start``'s own git remotes (see :func:`_resolve_repository_identity`)
-    and then scans ``start``'s OWN on-disk checkout -- the code actually about
-    to be pushed, canonical or worktree -- never the canonical checkout's
-    copy, which a worktree lane may have left stale or divergent.
-
-    ``workspace_root`` still anchors the identity-resolution fallback and the
-    report's ``workspace_root`` field (default: the manifest's own directory,
-    matching :func:`check_phase_direction`); it does NOT change where source
-    is scanned. Failing to resolve an identity -- an unmatched remote AND a
-    non-canonical path -- is appended to ``report.errors`` (``report.ok`` is
-    then ``False``): a hard error, never a silent pass. A resolved repository
-    with no owning maintenance phase is likewise blocking, via the same
-    ``unknown_phase`` status :func:`check_phase_direction` already uses.
-    """
-    manifest = Path(workspace_yml_path)
-    root = Path(workspace_root) if workspace_root is not None else manifest.parent
-    begin = Path(start) if start is not None else Path.cwd()
-    report = PhaseDirectionReport(manifest=str(manifest), workspace_root=str(root))
-    plan = _phase_plan(manifest)
-    if isinstance(plan, InvalidDependencyMetadata):
-        report.errors.append(plan)
-        return report
-    manifest_repositories, phases = plan
-    resolved = _resolve_here(begin, root, manifest_repositories)
-    if isinstance(resolved, InvalidDependencyMetadata):
-        report.errors.append(resolved)
-        return report
-    checkout, matched = resolved
-    owners = _phase_owners(phases, manifest_repositories)
-    scope = _phase_scope(owners)
-    phase = owners.get(matched.name)
-    status: PhaseRepositoryStatus = "checked" if phase is not None else "unknown_phase"
-    identity = matched.identifier or matched.name
-    report.repositories.append(
-        PhaseRepository(
-            repository=identity, name=matched.name, phase=phase, status=status
-        )
-    )
-    if status != "checked" or phase is None:
-        return report
-    target = _PhaseTarget(
-        repository=identity,
-        phase=phase,
-        checkout=checkout,
-        own_packages=frozenset({canonicalize_name(matched.name)}),
-    )
-    for edges, errors in (
-        _declared_phase_edges(target, scope),
-        _import_phase_edges(target, scope),
-    ):
-        report.edges.extend(edges)
-        report.errors.extend(errors)
-    return report
 
 
 # --------------------------------------------------------------------------- #
@@ -2727,6 +1638,114 @@ def allow_source_build(repo_path: str | Path) -> frozenset[str]:
     return frozenset(names)
 
 
+#: Resolved once, like every other module in this package that shells out to
+#: git (``build_queue._TRUSTED_GIT``, ``destructive_guard._TRUSTED_GIT``, ...):
+#: avoids a bandit B607 partial-executable-path finding.
+_TRUSTED_GIT = shutil.which("git") or "git"
+
+#: Env vars a git hook invocation sets that git honors OVER an explicit
+#: ``-C <path>`` -- this repository's own pre-push hook runs this module AS a
+#: child of a real ``git push``, which exports ``GIT_DIR``/``GIT_INDEX_FILE``/
+#: etc. into the hook's process. A bare ``subprocess.run(["git", "-C",
+#: checkout, ...])`` inherits them silently and resolves against the WRONG
+#: repository regardless of ``-C`` (confirmed: ``GIT_DIR=real/.git git -C tmp
+#: config core.bare true`` mutates ``real``, not ``tmp``). Same defect class as
+#: ``scion-sdk/scripts/_git_subprocess_env.py``'s
+#: ``strip_inherited_git_repository_env``/``sanitized_git_env`` and this
+#: repo's own ``tests/conftest.py`` ``isolated_git_subprocess_env`` -- a
+#: parallel copy, not an import, because both of those live outside this
+#: package (one in a sibling repo, one in test-only code this module must not
+#: depend on to stay importable in a real hook).
+_GIT_REPOSITORY_POINTER_ENV_NAMES = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_CEILING_DIRECTORIES",
+    "GIT_COMMON_DIR",
+    "GIT_NAMESPACE",
+)
+_GIT_REPOSITORY_POINTER_ENV_PREFIXES = ("GIT_AUTHOR_", "GIT_COMMITTER_", "GIT_CONFIG")
+
+
+def _sanitized_git_subprocess_env() -> dict[str, str]:
+    """A copy of the process environment with git-repository-redirecting
+    vars stripped, for every ``git`` subprocess this module starts."""
+    return {
+        key: value
+        for key, value in os.environ.items()
+        if key not in _GIT_REPOSITORY_POINTER_ENV_NAMES
+        and not key.startswith(_GIT_REPOSITORY_POINTER_ENV_PREFIXES)
+    }
+
+
+def _run_git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str] | None:
+    """Run one sanitized, bounded git command; ``None`` on any failure to
+    start it (not a git repository, git missing, timeout, ...) -- callers
+    treat that as "could not resolve", never as a false positive/negative."""
+    try:
+        return subprocess.run(  # fixed argv, absolute git path
+            [_TRUSTED_GIT, "-C", str(cwd), *args],
+            capture_output=True,
+            text=True,
+            env=_sanitized_git_subprocess_env(),
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def _git_toplevel(start: Path) -> Path | None:
+    """The real working-tree root of ``start`` -- the canonical checkout's own
+    directory, or a linked worktree's own directory (never the main
+    worktree's), matching how a pre-push hook actually runs: from wherever
+    ``git push`` was invoked."""
+    result = _run_git(["rev-parse", "--show-toplevel"], start)
+    if result is None or result.returncode != 0:
+        return None
+    output = result.stdout.strip()
+    return Path(output).resolve() if output else None
+
+
+def _git_remote_names(checkout: Path) -> list[str]:
+    result = _run_git(["remote"], checkout)
+    if result is None or result.returncode != 0:
+        return []
+    return [line.strip() for line in result.stdout.splitlines() if line.strip()]
+
+
+def _git_remote_url(checkout: Path, remote: str) -> str | None:
+    result = _run_git(["remote", "get-url", remote], checkout)
+    if result is None or result.returncode != 0:
+        return None
+    output = result.stdout.strip()
+    return output or None
+
+
+def _git_remote_urls_preferring_origin(checkout: Path) -> list[str]:
+    """Every remote URL configured on ``checkout``, ``origin`` first (the
+    conventional single-remote case) -- a linked worktree shares its main
+    worktree's remotes, which is exactly why matching on the remote resolves
+    a worktree to its canonical repository identity."""
+    names = _git_remote_names(checkout)
+    ordered = (
+        ["origin", *(name for name in names if name != "origin")]
+        if "origin" in names
+        else names
+    )
+    urls = []
+    for name in ordered:
+        url = _git_remote_url(checkout, name)
+        if url:
+            urls.append(url)
+    return urls
+
+
+_SCP_LIKE_GIT_URL = re.compile(r"^[\w.-]*@[^/:]+:(?P<path>.+)$")
+
+
 def forge_release_run_probe(repo_path: str | Path) -> ReleaseRunProbe | None:
     """A probe asking the consumer's own forge for a dependency's release run.
 
@@ -2834,32 +1853,8 @@ def _dispatch_check(kwargs: dict[str, Any]) -> dict[str, Any]:
     return check_tree(kwargs.get("path")).as_dict()
 
 
-def _dispatch_phase_direction(kwargs: dict[str, Any]) -> dict[str, Any]:
-    manifest = kwargs.get("manifest_path")
-    if not manifest:
-        return {"ok": False, "error": "phase_direction requires manifest_path"}
-    return check_phase_direction(
-        manifest,
-        workspace_root=kwargs.get("workspace_root"),
-        repositories=kwargs.get("repositories"),
-    ).as_dict()
-
-
-def _dispatch_phase_direction_here(kwargs: dict[str, Any]) -> dict[str, Any]:
-    manifest = kwargs.get("manifest_path")
-    if not manifest:
-        return {"ok": False, "error": "phase_direction_here requires manifest_path"}
-    return check_phase_direction_here(
-        manifest,
-        workspace_root=kwargs.get("workspace_root"),
-        start=kwargs.get("start"),
-    ).as_dict()
-
-
 _DISPATCH_ACTIONS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "check": _dispatch_check,
-    "phase_direction": _dispatch_phase_direction,
-    "phase_direction_here": _dispatch_phase_direction_here,
 }
 
 
@@ -2867,11 +1862,7 @@ def dispatch(action: str, **kwargs: Any) -> dict[str, Any]:
     """One action core, mirroring ``parse_gate.dispatch`` — the CLI and the
     ``rm_gates`` MCP tool dispatch into this instead of a second implementation.
 
-    ``check``: this repo's readiness (``path``). ``phase_direction``:
-    :func:`check_phase_direction` (``manifest_path``, ``workspace_root``,
-    ``repositories``). ``phase_direction_here``: :func:`check_phase_direction_here`
-    (``manifest_path``, ``workspace_root``, ``start``) -- infers which
-    manifest repository the caller is running from and checks only it."""
+    ``check``: this repo's readiness (``path``)."""
     handler = _DISPATCH_ACTIONS.get(action)
     if handler is None:
         return {"ok": False, "error": f"unknown action: {action}"}

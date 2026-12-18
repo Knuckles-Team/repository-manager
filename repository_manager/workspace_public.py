@@ -2,8 +2,8 @@
 
 The canonical manifest is private and complete. The packaged seed is its
 public projection: only repositories on the public forge owner, the
-subdirectories that still hold something, and the selectors, profiles,
-maintenance phases and graph groups that still point to something. A private
+subdirectories that still hold something, and the selectors, profiles
+and graph groups that still point to something. A private
 entry cannot enter, because it is dropped here before the portable projection
 parameterizes anything.
 """
@@ -71,8 +71,7 @@ def _prune_selectors(data: dict[str, Any], kept: set[str]) -> None:
             del data["profiles"][name]
 
 
-def _prune_sections(data: dict[str, Any], kept: set[str], owner_url: str) -> None:
-    known = _references(kept)
+def _prune_sections(data: dict[str, Any], owner_url: str) -> None:
     services = data.get("services")
     if isinstance(services, dict):
         services["items"] = [
@@ -82,18 +81,6 @@ def _prune_sections(data: dict[str, Any], kept: set[str], owner_url: str) -> Non
         ]
         if not services["items"]:
             del data["services"]
-    maintenance = data.get("maintenance")
-    if isinstance(maintenance, dict):
-        phases = []
-        for phase in maintenance.get("phases") or []:
-            named = phase.get("projects") or []
-            if not named:  # a bulk phase names no project
-                phases.append(phase)
-                continue
-            phase["projects"] = [p for p in named if p in known]
-            if phase["projects"]:
-                phases.append(phase)
-        maintenance["phases"] = phases
     graph = data.get("graph")
     if isinstance(graph, dict):
         selectors = data.get("selectors") or {}
@@ -112,5 +99,5 @@ def public_projection(
     public = copy.deepcopy(data)
     kept = _prune_node(public, owner_url, ())
     _prune_selectors(public, kept)
-    _prune_sections(public, kept, owner_url)
+    _prune_sections(public, owner_url)
     return public

@@ -50,7 +50,6 @@ def fleet(tmp_path: Path) -> tuple[Path, Path]:
         "repositories: []\nsubdirectories:\n  connectors:\n    repositories:\n"
         "    - url: https://example.test/org/container-manager-mcp.git\n"
         "    - url: https://example.test/org/tunnel-manager.git\n"
-        "maintenance:\n  phases:\n  - phase: 9\n    name: Agents\n    bulk_bump: true\n"
     )
     return manifest, root
 
@@ -60,29 +59,23 @@ def index_with(**versions: list[str]):
 
 
 @pytest.mark.spec("RM-RELEASE-R031")
-def test_the_order_command_prints_the_computed_order_and_fails_a_bulk_phase(
+def test_the_order_command_prints_the_computed_order(
     fleet: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
     manifest, root = fleet
-    assert run_release_train_cli(["order", "-f", str(manifest), "-w", str(root)]) == 1
+    assert run_release_train_cli(["order", "-f", str(manifest), "-w", str(root)]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["layers"] == [[TM], [CM]]
-    assert (
-        "tunnel-manager>=3.6.0" in report["phase_findings"][0]
-        and report["phases_redundant"]
-    )
+    assert "phase_findings" not in report
 
 
 @pytest.mark.spec("RM-RELEASE-R031")
-def test_plan_refuses_phases_that_contradict_the_order(
-    fleet: tuple[Path, Path], tmp_path: Path
-) -> None:
+def test_plan_saves_an_ordered_train(fleet: tuple[Path, Path], tmp_path: Path) -> None:
     manifest, root = fleet
-    with pytest.raises(Refusal) as refused:
-        service.plan_train(
-            "t1", manifest, root, index=index_with(), state_root=tmp_path / "state"
-        )
-    assert refused.value.code == "PHASE_ORDER_VIOLATION"
+    record = service.plan_train(
+        "t1", manifest, root, index=index_with(), state_root=tmp_path / "state"
+    )
+    assert record["state"] == "ORDERED" and record["order"] == [[TM], [CM]]
 
 
 @pytest.mark.spec("RM-RELEASE-R032")
@@ -90,7 +83,6 @@ def test_a_train_publishes_a_package_only_after_its_dependency(
     fleet: tuple[Path, Path], tmp_path: Path
 ) -> None:
     manifest, root = fleet
-    manifest.write_text(manifest.read_text().split("maintenance:")[0])
     state = tmp_path / "state"
     sent: list[tuple[str, str]] = []
 
@@ -151,7 +143,6 @@ def test_interrupt_drives_the_candidate_first_and_a_rerun_publishes_again(
     fleet: tuple[Path, Path], tmp_path: Path
 ) -> None:
     manifest, root = fleet
-    manifest.write_text(manifest.read_text().split("maintenance:")[0])
     state = tmp_path / "state"
     service.plan_train("t1", manifest, root, index=index_with(), state_root=state)
     record = store.load(store.path_of("t1", state))
@@ -181,7 +172,6 @@ def test_a_refusal_of_the_candidate_machine_leaves_the_train_unchanged(
     fleet: tuple[Path, Path], tmp_path: Path
 ) -> None:
     manifest, root = fleet
-    manifest.write_text(manifest.read_text().split("maintenance:")[0])
     state = tmp_path / "state"
     service.plan_train("t1", manifest, root, index=index_with(), state_root=state)
     record = store.load(store.path_of("t1", state))

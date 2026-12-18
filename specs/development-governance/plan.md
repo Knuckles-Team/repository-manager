@@ -49,7 +49,7 @@ repository_manager/governance/lanes.py           existing: leases, lane scope; g
 repository_manager/governance/lane_guard.py      existing: exported lane-guard hook
 repository_manager/governance/concept_reservation.py  existing: reservation types
 repository_manager/gates.py                      existing: run_gate_stage
-.pre-commit-hooks.yaml                           existing: phase-direction, lane-guard
+.pre-commit-hooks.yaml                           existing: lane-guard (the phase-direction hook is replaced by release-train-order)
 tests/governance/, tests/test_worktree.py, tests/test_safe_commit.py, tests/test_merge_queue.py   existing
 tests/test_resource_lease.py                     new (planned)
 ```

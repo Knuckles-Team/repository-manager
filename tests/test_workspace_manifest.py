@@ -56,24 +56,15 @@ def _paths(tmp_path: Path) -> tuple[Path, Path, Path]:
     return source, runtime, seed
 
 
-def test_packaged_seed_release_order_matches_dependency_publication_dag():
-    """Keep release consumers behind the packages they resolve from PyPI."""
+@pytest.mark.spec("RM-RELEASE-R027")
+def test_packaged_seed_declares_no_release_phases():
+    """The computed order is the only ordering, so the seed carries no phases."""
 
     seed = yaml.safe_load(
         workspace_manifest.default_packaged_seed_path().read_text(encoding="utf-8")
     )
-    phases = seed["maintenance"]["phases"]
 
-    assert [phase["phase"] for phase in phases] == list(range(1, 10))
-    assert [phase.get("projects") for phase in phases[3:8]] == [
-        ["meristem"],
-        ["arbora-city"],
-        ["overstory"],
-        ["arbora"],
-        ["universal-skills", "skill-graphs", "tuig", "axil"],
-    ]
-    assert phases[8]["bulk_bump"] is True
-    assert phases[8]["bulk_push"] is True
+    assert "maintenance" not in seed
 
 
 def test_packaged_seed_routes_core_skills_and_connectors_under_arbora():
@@ -454,12 +445,6 @@ def test_no_private_entry_can_enter_the_public_seed():
     """Only repositories on the public forge owner survive, and what pointed to others goes."""
 
     data = yaml.safe_load(MANIFEST)
-    data["maintenance"] = {
-        "phases": [
-            {"phase": 1, "projects": ["meristem", "repository-manager"]},
-            {"phase": 2, "projects": ["repository-manager"]},
-        ]
-    }
     data["selectors"]["private-only"] = {"include": ["repository-manager"]}
     data["profiles"]["private"] = {"selectors": ["private-only"]}
     data["graph"] = {"groups": [{"name": "p", "selectors": ["private-only"]}]}
@@ -476,7 +461,6 @@ def test_no_private_entry_can_enter_the_public_seed():
     }
     assert seed["selectors"] == {"core": {"include": ["meristem"]}}
     assert list(seed["profiles"]) == ["development"]
-    assert [p["projects"] for p in seed["maintenance"]["phases"]] == [["meristem"]]
     assert seed["graph"]["groups"] == []
     assert "services" not in seed
     text = yaml.safe_dump(seed)

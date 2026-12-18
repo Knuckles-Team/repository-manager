@@ -44,16 +44,6 @@ def test_order_stores_the_computed_layers() -> None:
     assert record["state"] == "ORDERED" and record["order"] == [[TM], [CM]]
 
 
-def test_order_is_refused_for_a_phase_that_contradicts_it() -> None:
-    with pytest.raises(Refusal) as refused:
-        transition(
-            new_train("t1", FLEET),
-            "order",
-            facts=Facts(phase_violations=["a before b"]),
-        )
-    assert refused.value.code == "PHASE_ORDER_VIOLATION"
-
-
 def test_order_is_refused_for_a_cycle() -> None:
     with pytest.raises(Refusal) as refused:
         transition(new_train("t1", [pkg("a", "1", "b"), pkg("b", "1", "a")]), "order")

@@ -26,10 +26,6 @@ from repository_manager.cli_commands.docs_readiness import run_docs_readiness_cl
 from repository_manager.cli_commands.lane import run_lane_cli
 from repository_manager.cli_commands.materialization import run_materialize_cli
 from repository_manager.cli_commands.merge_queue import run_merge_queue_cli
-from repository_manager.cli_commands.phase_direction import (
-    run_phase_direction_cli,
-    run_phase_direction_here_cli,
-)
 from repository_manager.cli_commands.remote_workers import run_remote_workers_cli
 from repository_manager.development.fleet_release_gate import (
     FleetReleaseGateError,
@@ -631,48 +627,6 @@ Examples:
         help="Confirm the exact repository apply requested by --docs-readiness apply.",
     )
 
-    group_phase_direction = parser.add_argument_group(
-        "Maintenance Phase Dependency Direction"
-    )
-    group_phase_direction.add_argument(
-        "--phase-direction",
-        action="store_true",
-        help=(
-            "Fail when any repository declares or imports a fleet package owned "
-            "by a LATER maintenance phase of -f/--file (repositories checked out "
-            "under -w/--workspace). Prints a JSON report; exits 1 on a violation."
-        ),
-    )
-    group_phase_direction.add_argument(
-        "--phase-direction-repository",
-        action="append",
-        default=None,
-        help="Repository name or manifest identifier to check (repeatable; default: all).",
-    )
-    group_phase_direction.add_argument(
-        "--phase-direction-here",
-        action="store_true",
-        help=(
-            "Infer which -f/--file manifest repository the current checkout "
-            "(or the linked git worktree it is running from) is -- by "
-            "matching its git remote against the manifest's repository "
-            "URLs, falling back to the canonical -w/--workspace layout -- "
-            "and run the same check as --phase-direction against ONLY that "
-            "repository's own on-disk source. An unresolvable repository is "
-            "a hard error. For a repository's own pre-push hook; see the "
-            "packaged 'phase-direction' pre-commit hook."
-        ),
-    )
-    group_phase_direction.add_argument(
-        "--phase-direction-start",
-        type=str,
-        default=None,
-        help=(
-            "Directory to resolve the repository from for "
-            "--phase-direction-here (default: the current working directory)."
-        ),
-    )
-
     args = parser.parse_args()
 
     if args.fleet_evidence_check:
@@ -683,8 +637,6 @@ Examples:
 def _run_parsed_command(
     runtime: CliRuntime, parser: argparse.ArgumentParser, args: argparse.Namespace
 ) -> int:
-    _dispatch_phase_direction_verb(args)
-
     # Handled before every other verb and returns immediately: the queue drives a
     # SINGLE named repository and must not be combined with the workspace-wide
     # bulk operations above, whose --path/--repositories semantics are different.
@@ -750,28 +702,6 @@ def _check_fleet_evidence(runtime: CliRuntime, args: argparse.Namespace) -> int:
         runtime.logger.error("Fleet evidence preflight refused")
         return 2
     return 0
-
-
-def _dispatch_phase_direction(args: argparse.Namespace) -> None:
-    """``--phase-direction``: a read-only workspace check that exits the process."""
-    if not args.phase_direction:
-        return
-    sys.exit(run_phase_direction_cli(args))
-
-
-def _dispatch_phase_direction_here(args: argparse.Namespace) -> None:
-    """``--phase-direction-here``: a read-only, inferred-repository check that
-    exits the process."""
-    if not args.phase_direction_here:
-        return
-    sys.exit(run_phase_direction_here_cli(args))
-
-
-def _dispatch_phase_direction_verb(args: argparse.Namespace) -> None:
-    """``--phase-direction``/``--phase-direction-here``: read-only checks that
-    exit the process."""
-    _dispatch_phase_direction(args)
-    _dispatch_phase_direction_here(args)
 
 
 #: The immediate verbs in dispatch order: the first truthy flag wins and its

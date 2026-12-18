@@ -1479,19 +1479,6 @@ CONTRACTS = (
         description="Run the gates over repositories, read status and explain failures; retest what failed.",
         steps=(
             ToolStep(
-                tool="rm_gates_repos",
-                params=("fleet",),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
                 tool="rm_gates_run",
                 params=("fleet", "repos", "stage", "dry_run", "threads", "timeout"),
                 result=("job_id",),
@@ -1591,32 +1578,6 @@ CONTRACTS = (
             ToolStep(
                 tool="rm_gates_xdist_apply",
                 params=("repo", "dry_run"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="rm_gates_phase_direction",
-                params=("repos",),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="rm_gates_phase_direction_here",
-                params=("repo",),
                 result=("result",),
                 refusals=(
                     Refusal(
@@ -2396,7 +2357,6 @@ LINKS = (
     SurfaceLink(
         task="run-fleet-gates",
         tools=(
-            "rm_gates_repos",
             "rm_gates_run",
             "rm_gates_status",
             "rm_gates_explain",
@@ -2415,8 +2375,6 @@ LINKS = (
             "rm_gates_audit_fail_fast",
             "rm_gates_xdist_plan",
             "rm_gates_xdist_apply",
-            "rm_gates_phase_direction",
-            "rm_gates_phase_direction_here",
         ),
         prompts=("repository-manager-operator", "repository-manager-release-engineer"),
         skills=("repository-manager-gate-execution",),

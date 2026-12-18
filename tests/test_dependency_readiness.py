@@ -265,34 +265,10 @@ subdirectories:
     assert "some-base-image" not in names
 
 
-def test_fleet_package_names_trusts_maintenance_phases_regardless_of_location():
-    """`maintenance.phases[].projects` names are trusted unconditionally --
-    being in the managed publish plan is itself proof of package-ness."""
-    import tempfile
-    from pathlib import Path
-
-    with tempfile.TemporaryDirectory() as d:
-        manifest = Path(d) / "workspace.yml"
-        manifest.write_text(
-            """
-repositories: []
-maintenance:
-  phases:
-    - phase: 1
-      name: solo
-      project: scion-sdk
-"""
-        )
-        names = dr.fleet_package_names(manifest)
-        assert "scion-sdk" in names
-
-
 @pytest.mark.parametrize(
     "manifest_body",
     [
         "subdirectories: invalid\n",
-        "maintenance:\n  phases:\n    - null\n",
-        "maintenance:\n  phases:\n    - projects: scion-sdk\n",
         (
             "subdirectories:\n"
             "  agent-packages:\n"
@@ -311,7 +287,6 @@ maintenance:
             "    repositories:\n"
             "      - url: ' https://example.invalid/org/medulla.git'\n"
         ),
-        "maintenance:\n  phases:\n    - projects: [org/scion-sdk]\n",
     ],
 )
 def test_malformed_manifest_is_typed_blocking_state(

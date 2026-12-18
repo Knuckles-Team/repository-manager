@@ -12,21 +12,13 @@ from repository_manager.release_train.declared import Package
 from repository_manager.release_train.index import published_versions
 from repository_manager.release_train.machine import Facts, new_train, transition
 from repository_manager.release_train.order import compute_order
-from repository_manager.release_train.phases import check_phases
 from repository_manager.release_train.refusal import Refusal
 from repository_manager.release_train.workspace import (
     git_reader,
-    manifest_phases,
     read_workspace,
 )
 
 Index = Callable[[Sequence[str]], tuple[Mapping[str, Sequence[str]], dict[str, str]]]
-
-REDUNDANCY = (
-    "The computed order contains every ordering the maintenance phases state, and the phases state some it cannot "
-    "(a bulk phase releases a package with the packages it requires). Remove maintenance.phases from the manifest; "
-    "the delay between layers becomes the train's own policy."
-)
 
 
 def read_fleet(manifest: Path, root: Path) -> list[Package]:
@@ -34,16 +26,12 @@ def read_fleet(manifest: Path, root: Path) -> list[Package]:
 
 
 def order_report(manifest: Path, root: Path) -> dict[str, Any]:
-    """The computed order and how the manifest phases compare with it."""
+    """The computed order of every package the manifest names."""
     packages = read_fleet(manifest, root)
     order = compute_order(packages)
-    findings = check_phases(packages, manifest_phases(manifest))
     return {
         "packages": len(packages),
         "layers": [list(layer) for layer in order.layers],
-        "phase_findings": [f.text() for f in findings],
-        "phases_redundant": True,
-        "proposal": REDUNDANCY,
     }
 
 
@@ -63,7 +51,7 @@ def plan_train(
     index: Index | None = None,
     state_root: Path | None = None,
 ) -> dict[str, Any]:
-    """Compute the order, check the phases against it, and save an ORDERED train of every unpublished package."""
+    """Compute the order and save an ORDERED train of every unpublished package."""
     packages = read_fleet(manifest, root)
     chosen = [
         p
@@ -77,8 +65,7 @@ def plan_train(
             "index unreachable for " + ", ".join(sorted(errors)),
         )
     record = new_train(train_id, chosen, index=versions)
-    findings = [f.text() for f in check_phases(packages, manifest_phases(manifest))]
-    record = transition(record, "order", facts=Facts(phase_violations=findings))
+    record = transition(record, "order", facts=Facts())
     store.save(store.path_of(train_id, state_root), record)
     return record
 

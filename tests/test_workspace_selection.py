@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import random
 from collections.abc import Iterator
 from dataclasses import replace
@@ -16,8 +15,6 @@ from repository_manager.development.workspace_release import (
     Ecosystem,
     GraphDiagnosticCode,
     GraphValidationError,
-    LegacyPhase,
-    LegacyPhaseManifest,
     PackageKey,
     PackageRecord,
     PackageReference,
@@ -26,17 +23,12 @@ from repository_manager.development.workspace_release import (
     VersionSource,
     WorkspaceReleaseError,
     build_dependency_graph,
-    phase_manifest_from_mapping,
 )
 from repository_manager.development.workspace_selection import (
-    MAX_SHADOW_DIAGNOSTICS,
     InclusionMode,
-    PhaseShadowReport,
     SelectionError,
     SelectionPolicy,
     SelectionReason,
-    ShadowDiagnosticCode,
-    compare_legacy_phases,
     derive_selected_closure,
 )
 
@@ -93,8 +85,6 @@ def _chain_graph() -> DependencyGraph:
     return build_dependency_graph([changed, independent, middle, leaf])
 
 
-def _codes(report: Any) -> set[ShadowDiagnosticCode]:
-    return {diagnostic.code for diagnostic in report.diagnostics}
 
 
 def test_transitive_upstream_and_downstream_closure_explains_every_project() -> None:
@@ -287,214 +277,18 @@ def test_bare_selection_identity_does_not_collapse_same_basename_projects() -> N
     }
 
 
-def test_exact_phase_shadow_is_read_only_and_digestable() -> None:
-    graph = _chain_graph()
-    closure = derive_selected_closure(
-        graph,
-        SelectionPolicy(
-            changed_projects=("packages/changed",),
-            upstream_mode=InclusionMode.TRANSITIVE,
-        ),
-    )
-    raw = {
-        "description": "legacy",
-        "phases": [
-            {
-                "name": "change",
-                "phase": 3,
-                "projects": ["changed"],
-            },
-            {
-                "name": "middle",
-                "phase": 2,
-                "projects": ["middle"],
-            },
-            {"name": "leaf", "phase": 1, "project": "leaf"},
-        ],
-    }
-    before = json.loads(json.dumps(raw))
-    manifest = phase_manifest_from_mapping(raw)
-    report = compare_legacy_phases(closure, manifest)
-
-    assert report.exact_equal is True
-    assert report.diagnostics == ()
-    assert report.manual_phases == report.derived_phases
-    assert len(report.report_digest) == 64
-    assert raw == before
 
 
-def test_phase_shadow_reports_membership_order_and_bulk_differences() -> None:
-    first = _project("packages/first", _package("packages/first", "first"))
-    second = _project("packages/second", _package("packages/second", "second"))
-    graph = build_dependency_graph([second, first])
-    closure = derive_selected_closure(
-        graph,
-        SelectionPolicy(
-            changed_projects=("packages/first",),
-            selected_projects=("packages/first", "packages/second"),
-        ),
-    )
-    reordered = phase_manifest_from_mapping(
-        {
-            "phases": [
-                {
-                    "name": "all",
-                    "phase": 1,
-                    "projects": ["second", "first"],
-                    "bulk_bump": True,
-                }
-            ]
-        }
-    )
-    report = compare_legacy_phases(closure, reordered)
-    assert report.exact_equal is False
-    assert ShadowDiagnosticCode.PHASE_ORDER_MISMATCH in _codes(report)
-    assert ShadowDiagnosticCode.PHASE_BULK_FLAG_MISMATCH in _codes(report)
-
-    missing = phase_manifest_from_mapping(
-        {
-            "phases": [
-                {"name": "only-one", "phase": 1, "project": "first"},
-                {"name": "extra", "phase": 2, "project": "second"},
-            ]
-        }
-    )
-    missing_report = compare_legacy_phases(closure, missing)
-    assert ShadowDiagnosticCode.PHASE_COUNT_MISMATCH in _codes(missing_report)
-    assert ShadowDiagnosticCode.PHASE_MEMBERSHIP_MISMATCH in _codes(missing_report)
 
 
-def test_same_basename_legacy_reference_is_ambiguous_and_canonical_reference_works() -> (
-    None
-):
-    first = _project("services/foo", _package("services/foo", "foo"))
-    second = _project("agent-packages/foo", _package("agent-packages/foo", "foo"))
-    graph = build_dependency_graph([second, first])
-    closure = derive_selected_closure(
-        graph,
-        SelectionPolicy(changed_projects=("services/foo",)),
-    )
-    ambiguous = phase_manifest_from_mapping(
-        {"phases": [{"name": "foo", "phase": 1, "project": "foo"}]}
-    )
-    report = compare_legacy_phases(closure, ambiguous)
-    assert report.exact_equal is False
-    assert ShadowDiagnosticCode.AMBIGUOUS_PROJECT in _codes(report)
-
-    canonical = phase_manifest_from_mapping(
-        {
-            "phases": [
-                {
-                    "name": "foo",
-                    "phase": 1,
-                    "project": "repo:services/foo",
-                }
-            ]
-        }
-    )
-    canonical_report = compare_legacy_phases(closure, canonical)
-    assert canonical_report.exact_equal is True
 
 
-def test_phase_parser_rejects_duplicate_refs_instead_of_silently_deduplicating() -> (
-    None
-):
-    with pytest.raises(WorkspaceReleaseError):
-        phase_manifest_from_mapping(
-            {
-                "phases": [
-                    {
-                        "name": "duplicate",
-                        "phase": 1,
-                        "project": "first",
-                        "projects": ["first"],
-                    }
-                ]
-            }
-        )
 
 
-def test_shadow_report_is_deterministic_for_manifest_iteration_permutations() -> None:
-    graph = _chain_graph()
-    closure = derive_selected_closure(
-        graph,
-        SelectionPolicy(
-            changed_projects=("packages/changed",),
-            upstream_mode=InclusionMode.TRANSITIVE,
-        ),
-    )
-    phases = [
-        {"name": "change", "phase": 3, "project": "changed"},
-        {"name": "leaf", "phase": 1, "project": "leaf"},
-        {"name": "middle", "phase": 2, "project": "middle"},
-    ]
-    first = compare_legacy_phases(
-        closure,
-        phase_manifest_from_mapping({"phases": phases}),
-    )
-    second = compare_legacy_phases(
-        closure,
-        phase_manifest_from_mapping({"phases": list(reversed(phases))}),
-    )
-    assert first.report_digest == second.report_digest
-    assert first.canonical_payload() == second.canonical_payload()
 
 
-def test_shadow_comparator_fails_closed_on_oversized_manual_reference() -> None:
-    with pytest.raises(WorkspaceReleaseError):
-        phase_manifest_from_mapping(
-            {
-                "phases": [
-                    {
-                        "name": "oversized",
-                        "phase": 1,
-                        "project": "x" * 4097,
-                    }
-                ]
-            }
-        )
 
 
-def test_wait_minutes_are_semantic_but_phase_names_are_display_only() -> None:
-    graph = _chain_graph()
-    closure = derive_selected_closure(
-        graph,
-        SelectionPolicy(
-            changed_projects=("packages/changed",),
-            upstream_mode=InclusionMode.TRANSITIVE,
-        ),
-    )
-    manifest = phase_manifest_from_mapping(
-        {
-            "phases": [
-                {"name": "renamed-display-label", "phase": 1, "project": "leaf"},
-                {"name": "different-label", "phase": 2, "project": "middle"},
-                {
-                    "name": "another-label",
-                    "phase": 3,
-                    "project": "changed",
-                    "wait_minutes": 999,
-                },
-            ]
-        }
-    )
-    report = compare_legacy_phases(closure, manifest)
-
-    assert report.exact_equal is False
-    assert ShadowDiagnosticCode.PHASE_WAIT_MISMATCH in _codes(report)
-    assert ShadowDiagnosticCode.PHASE_ORDER_MISMATCH not in _codes(report)
-    assert report.manual_phases[-1].wait_minutes == 999
-
-    renamed_only = phase_manifest_from_mapping(
-        {
-            "phases": [
-                {"name": "label-a", "phase": 1, "project": "leaf"},
-                {"name": "label-b", "phase": 2, "project": "middle"},
-                {"name": "label-c", "phase": 3, "project": "changed"},
-            ]
-        }
-    )
-    assert compare_legacy_phases(closure, renamed_only).exact_equal is True
 
 
 def test_closure_rejects_dishonest_explanations_and_missing_source_evidence() -> None:
@@ -591,79 +385,8 @@ def test_directly_reconstructed_closure_rejects_duplicate_package_records() -> N
         )
 
 
-def test_shadow_reports_each_unmatched_trailing_phase() -> None:
-    graph = _chain_graph()
-    derived_closure = derive_selected_closure(
-        graph,
-        SelectionPolicy(
-            changed_projects=("packages/changed",),
-            upstream_mode=InclusionMode.TRANSITIVE,
-        ),
-    )
-    trailing_derived = compare_legacy_phases(
-        derived_closure,
-        phase_manifest_from_mapping(
-            {"phases": [{"phase": 1, "name": "leaf", "project": "leaf"}]}
-        ),
-    )
-    assert ShadowDiagnosticCode.PHASE_COUNT_MISMATCH in _codes(trailing_derived)
-    assert [
-        item.subject
-        for item in trailing_derived.diagnostics
-        if item.code == ShadowDiagnosticCode.PHASE_TRAILING_DERIVED
-    ] == ["phase-2", "phase-3"]
-
-    single_closure = derive_selected_closure(
-        graph,
-        SelectionPolicy(changed_projects=("packages/changed",)),
-    )
-    trailing_manual = compare_legacy_phases(
-        single_closure,
-        phase_manifest_from_mapping(
-            {
-                "phases": [
-                    {"phase": 1, "name": "changed", "project": "changed"},
-                    {"phase": 2, "name": "extra", "project": "middle"},
-                ]
-            }
-        ),
-    )
-    assert ShadowDiagnosticCode.PHASE_TRAILING_MANUAL in _codes(trailing_manual)
-    assert any(
-        item.subject == "phase-2"
-        and item.code == ShadowDiagnosticCode.PHASE_TRAILING_MANUAL
-        for item in trailing_manual.diagnostics
-    )
 
 
-def test_maximum_bounded_phase_mismatch_returns_a_bounded_report() -> None:
-    closure = derive_selected_closure(
-        _chain_graph(),
-        SelectionPolicy(changed_projects=("packages/changed",)),
-    )
-    max_phases = 16_384
-    manifest = phase_manifest_from_mapping(
-        {
-            "phases": [
-                {"phase": index, "name": f"phase-{index}"}
-                for index in range(1, max_phases + 1)
-            ]
-        }
-    )
-    report = compare_legacy_phases(closure, manifest)
-
-    assert report.exact_equal is False
-    assert len(report.diagnostics) <= MAX_SHADOW_DIAGNOSTICS
-    assert (
-        sum(
-            item.code == ShadowDiagnosticCode.PHASE_TRAILING_MANUAL
-            for item in report.diagnostics
-        )
-        == max_phases - 1
-    )
-    assert all(
-        len(value) <= 4096 for item in report.diagnostics for _, value in item.details
-    )
 
 
 def _phase_projects(phase: dict[str, Any]) -> list[str]:
@@ -689,79 +412,12 @@ def _shuffled_phases(phases: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
-def _missing_project_subjects(report: PhaseShadowReport) -> tuple[str, ...]:
-    return tuple(
-        item.subject
-        for item in report.diagnostics
-        if item.code == ShadowDiagnosticCode.MISSING_PROJECT
-    )
 
 
-def _overflow_diagnostic(report: PhaseShadowReport):
-    return next(
-        item
-        for item in report.diagnostics
-        if item.code == ShadowDiagnosticCode.DIAGNOSTICS_TRUNCATED
-    )
 
 
-def _assert_canonical_equivalence(
-    normal: PhaseShadowReport, other: PhaseShadowReport
-) -> None:
-    assert normal.canonical_payload() == other.canonical_payload()
-    assert normal.report_digest == other.report_digest
 
 
-def test_overflow_diagnostics_are_canonical_under_reference_permutations() -> None:
-    closure = derive_selected_closure(
-        _chain_graph(),
-        SelectionPolicy(changed_projects=("packages/changed",)),
-    )
-    phases = [
-        {
-            "phase": phase,
-            "name": f"unknowns-{phase:02d}",
-            "projects": [
-                f"unknown-{phase:02d}-{reference:04d}" for reference in range(2_000)
-            ],
-        }
-        for phase in range(1, 16)
-    ]
-
-    def build_report(references: list[dict[str, Any]]) -> PhaseShadowReport:
-        return compare_legacy_phases(
-            closure,
-            phase_manifest_from_mapping({"phases": references}),
-        )
-
-    normal = build_report(phases)
-    reversed_report = build_report(_reversed_phases(phases))
-    shuffled_report = build_report(_shuffled_phases(phases))
-
-    assert len(normal.diagnostics) == MAX_SHADOW_DIAGNOSTICS
-    _assert_canonical_equivalence(normal, reversed_report)
-    _assert_canonical_equivalence(normal, shuffled_report)
-
-    retained = _missing_project_subjects(normal)
-    assert retained == _missing_project_subjects(reversed_report)
-    assert retained == _missing_project_subjects(shuffled_report)
-
-    overflow = _overflow_diagnostic(normal)
-    assert dict(overflow.details)["omitted"] == "13631"
-    assert overflow.details == _overflow_diagnostic(reversed_report).details
-
-    duplicate_in_omitted = [
-        {**phase, "projects": list(_phase_projects(phase))} for phase in phases
-    ]
-    duplicate_last = cast(list[str], duplicate_in_omitted[-1]["projects"])
-    duplicate_previous = cast(list[str], duplicate_in_omitted[-2]["projects"])
-    duplicate_last[-1] = duplicate_previous[-1]
-    duplicate_report = build_report(duplicate_in_omitted)
-    duplicate_retained = _missing_project_subjects(duplicate_report)
-    assert duplicate_retained == retained
-    duplicate_overflow = _overflow_diagnostic(duplicate_report)
-    assert dict(duplicate_overflow.details)["omitted"] == "13631"
-    assert duplicate_overflow.details != overflow.details
 
 
 class _UnorderablePrivateKey:
@@ -794,51 +450,10 @@ class _ExplodingGetMapping(dict[str, Any]):
         raise RuntimeError("GET-SECRET")
 
 
-@pytest.mark.parametrize(
-    "mapping",
-    [
-        {"phases": [{1: "PRIVATE-VALUE", "name": "p"}]},
-        {"phases": [{_UnorderablePrivateKey(): "PRIVATE-VALUE", "name": "p"}]},
-        {"phases": [{"name": "p", "x" * 4_097: "PRIVATE-VALUE"}]},
-        {1: "PRIVATE-VALUE", "phases": []},
-    ],
-)
-def test_phase_parser_rejects_malformed_keys_without_repr_or_value_leaks(
-    mapping: dict[object, object],
-) -> None:
-    with pytest.raises(WorkspaceReleaseError) as captured:
-        phase_manifest_from_mapping(cast("Any", mapping))
-
-    message = str(captured.value)
-    assert "PRIVATE" not in message
-    assert "Unorderable" not in message
 
 
-def test_legacy_phase_rejects_failing_generator_without_exception_leaks() -> None:
-    with pytest.raises(WorkspaceReleaseError) as captured:
-        LegacyPhase(
-            name="phase",
-            phase=1,
-            project_references=cast("Any", _failing_sequence("leaf")),
-        )
-
-    assert str(captured.value) == "phase project references items could not be read"
-    assert captured.value.__cause__ is None
-    assert "SECRET" not in str(captured.value)
 
 
-def test_legacy_phase_manifest_rejects_failing_generator_without_exception_leaks() -> (
-    None
-):
-    phase = LegacyPhase(name="phase", phase=1, project_references=("leaf",))
-    with pytest.raises(WorkspaceReleaseError) as captured:
-        LegacyPhaseManifest(
-            phases=cast("Any", _failing_sequence(phase)),
-        )
-
-    assert str(captured.value) == "phase manifest phases items could not be read"
-    assert captured.value.__cause__ is None
-    assert "SECRET" not in str(captured.value)
 
 
 def test_dependency_graph_rejects_failing_generator_without_exception_leaks() -> None:
@@ -851,70 +466,10 @@ def test_dependency_graph_rejects_failing_generator_without_exception_leaks() ->
     assert "SECRET" not in str(captured.value)
 
 
-def test_phase_parser_rejects_failing_mapping_get_without_exception_leaks() -> None:
-    with pytest.raises(WorkspaceReleaseError) as captured:
-        phase_manifest_from_mapping(_ExplodingGetMapping())
-
-    assert str(captured.value) == "phase manifest values could not be read"
-    assert captured.value.__cause__ is None
-    assert "GET-SECRET" not in str(captured.value)
 
 
-@pytest.mark.parametrize(
-    ("mapping", "message"),
-    [
-        (
-            {"phases": _ExplodingList()},
-            "phase manifest phases must be a sequence",
-        ),
-        (
-            {
-                "phases": [
-                    {
-                        "name": "phase",
-                        "phase": 1,
-                        "projects": _ExplodingList(),
-                    }
-                ]
-            },
-            "phase 0 projects must be a sequence",
-        ),
-        (
-            _MappingReturningExplodingList(),
-            "phase manifest phases must be a sequence",
-        ),
-        (
-            {"phases": [_MappingReturningExplodingList()]},
-            "phase 0 projects must be a sequence",
-        ),
-    ],
-)
-def test_phase_parser_rejects_malicious_list_subclasses_without_len_or_iteration_leaks(
-    mapping: object, message: str
-) -> None:
-    with pytest.raises(WorkspaceReleaseError) as captured:
-        phase_manifest_from_mapping(cast("Any", mapping))
-
-    assert str(captured.value) == message
-    assert captured.value.__cause__ is None
-    assert "LIST-" not in str(captured.value)
 
 
-def test_frozen_legacy_models_copy_lists_and_consume_generators_once() -> None:
-    references = ["leaf"]
-    phase = LegacyPhase(
-        name="leaf",
-        phase=1,
-        project_references=cast("Any", (item for item in references)),
-    )
-    references.append("changed")
-    assert phase.project_references == ("leaf",)
-
-    phases = [phase]
-    manifest = LegacyPhaseManifest(phases=cast("Any", (item for item in phases)))
-    phases.clear()
-    assert manifest.phases == (phase,)
-    assert manifest.phases == (phase,)
 
 
 def test_dependency_graph_copies_nested_generators_and_repeats_without_drift() -> None:

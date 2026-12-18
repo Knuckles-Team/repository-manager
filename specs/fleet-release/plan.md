@@ -4,7 +4,7 @@ Governing spec: [spec.md](spec.md). Rows: [requirements.md](requirements.md).
 
 ## Summary
 
-The planner is built and tested as a library: a bounded census, a classified dependency graph, a frozen plan with one digest, and a fleet release gate that refuses while activation is closed. The dependency-floor rollout (`repository-manager rollout`, MCP `rm_rollout`) is built and wired to a CLI verb and an MCP tool. The staged executor and the atomic route switch are not built. Reuse candidates found by searching the code first: `repository_manager/workspace_manifest.py` (portable repository entries), `repository_manager/dependency_readiness.py` (`check_phase_direction`, `check_constraint`), `repository_manager/development/workspace_release.py` (`DependencyGraph`, `WorkspaceReleasePlan`, digest rules), `repository_manager/development/workspace_release_plan.py` (`build_frozen_release_plan`) and `repository_manager/rollout.py`. Extend those seams; do not add a second planner or a hidden release order.
+The planner is built and tested as a library: a bounded census, a classified dependency graph, a frozen plan with one digest, and a fleet release gate that refuses while activation is closed. The dependency-floor rollout (`repository-manager rollout`, MCP `rm_rollout`) is built and wired to a CLI verb and an MCP tool. The staged executor and the atomic route switch are not built. Reuse candidates found by searching the code first: `repository_manager/workspace_manifest.py` (portable repository entries), `repository_manager/dependency_readiness.py` (`check_constraint`), `repository_manager/development/workspace_release.py` (`DependencyGraph`, `WorkspaceReleasePlan`, digest rules), `repository_manager/development/workspace_release_plan.py` (`build_frozen_release_plan`) and `repository_manager/rollout.py`. Extend those seams; do not add a second planner or a hidden release order.
 
 ```text
 manifest + source observations
@@ -46,7 +46,7 @@ repository_manager/development/workspace_release.py      existing: DependencyGra
 repository_manager/development/workspace_release_plan.py existing: build_frozen_release_plan
 repository_manager/development/fleet_release_gate.py     existing: activation gate, stage permits
 repository_manager/development/fleet_evidence_provider.py existing: ReadOnlyFleetEvidenceProvider
-repository_manager/dependency_readiness.py               existing: wheel rule, phase direction
+repository_manager/dependency_readiness.py               existing: wheel rule
 repository_manager/rollout.py                            extended: Rollout (apply, validate, publish, push), run_rollout_action
 repository_manager/rollout_graph.py                      new: workspace graph, plan per dependent
 repository_manager/rollout_refs.py                       new: ranges by contract, reference census, drift
@@ -54,7 +54,6 @@ repository_manager/rollout_index.py                      new: the published rele
 repository_manager/rollout_ops.py                        new: typed step request and receipt
 repository_manager/release_train/declared.py            new: declared dependencies of every package
 repository_manager/release_train/order.py               new: the computed release order
-repository_manager/release_train/phases.py              new: phases checked against the order
 repository_manager/release_train/machine.py             new: the train state machine and its dependency guard
 repository_manager/release_train/store.py               new: the persisted train record
 repository_manager/release_train/candidate.py           new: drives the release candidate machine
@@ -82,7 +81,7 @@ No unknowns that block planning; no `research.md`. The staged executor and the a
 8. **Tag-only publication.** The repository calls the canonical connector pipeline, which publishes only for pushed `v*` tags with its frozen-source and conflicting-tag guard; source CI stays independent. The bumper creates the tag and its commit together after validation.
 9. **Propagation.** `repository_manager/rollout.py` is the one executor for moving a package version through its dependents; the planner in `development/workspace_*.py` supplies the graph, the transitive dependents and the levels, fed by `rollout_graph.py` with the real workspace read at `origin/<default>`. The cheapest action per dependent, the range policy and the reference census are pure functions in `rollout_graph.py` and `rollout_refs.py`. The engine works in per-repository worktrees off `origin/<default>`, keeps a ledger keyed by (package, version, repository), validates each commit through the declared executor, optionally publishes through the declared command, and pushes directly to the default branch only with `--push`. There is no pull request. The bump is one function, `bump_version`, so the versioning tool behind it can change in one place. Executor, preparation, publication and relock commands are operator configuration (`propagation.yml`), never named in this public repository.
 
-10. **Release train.** `repository_manager/release_train/` is the one ordering and the one publication guard. `declared.py` reads each package's declared dependencies (Python manifests and `package.json`); `order.py` layers them (`compute_order`, `fleet_edges`); `phases.py` checks the manifest phases against that order; `machine.py` is the closed state machine and its only transition function; `store.py` persists the record; `candidate.py` drives `pipelines-hook release-state` for the per-package candidate machine; `service.py` and `cli_commands/release_train.py` are the entry. The phases are redundant once the order is computed: the proposal is to delete `maintenance.phases` and `check_phase_direction` in one hard cutover after the owner approves. The rollout's `_wait_for_released_dependencies` reads `repository_dependencies` (built on `fleet_edges`), so no second ordering exists. Not built: the Lean proof of `release-train/no_publish_before_dependencies`, Cargo manifests as train packages, and a served arbora operation over the train.
+10. **Release train.** `repository_manager/release_train/` is the one ordering and the one publication guard. `declared.py` reads each package's declared dependencies (Python manifests and `package.json`); `order.py` layers them (`compute_order`, `fleet_edges`); `machine.py` is the closed state machine and its only transition function; `store.py` persists the record; `candidate.py` drives `pipelines-hook release-state` for the per-package candidate machine; `service.py` and `cli_commands/release_train.py` are the entry. The manifest declares no phases (`RM-RELEASE-R027`). The rollout's `_wait_for_released_dependencies` reads `repository_dependencies` (built on `fleet_edges`), so no second ordering exists. Not built: the Lean proof of `release-train/no_publish_before_dependencies`, Cargo manifests as train packages, and a served arbora operation over the train.
 
 The seven design answers that bind every row of the train:
 
@@ -92,7 +91,7 @@ The seven design answers that bind every row of the train:
 - **Interface depth.** One transition function, one order function and one persisted record. `repository_dependencies` is called by `rollout_graph._wait_for_released_dependencies` and `fleet_edges` by `order.compute_order`; the readers, the index and the driver are internal to `service`.
 - **Special cases.** One: a package already on the index is not a member, and a requirement on it is satisfied by the index. No per-package exceptions exist.
 - **State.** The train and each package are explicit machines with named states, events and legal transitions (`TRAIN_TABLE`, `PACKAGE_TABLE`), declared in the ontology and persisted as data.
-- **Environment.** The state directory and the manifest path are configuration; the delay between layers moves from `maintenance.phases` to the train's own policy when the phases are removed. No script lives in an environment repository.
+- **Environment.** The state directory and the manifest path are configuration; the manifest declares no phases, and a dependent waits for its requirement on the index instead of a timed delay. No script lives in an environment repository.
 
 Data entities are the existing frozen plan, census, order and permit types, and the train record (`data-model.md`).
 
@@ -106,7 +105,7 @@ none
 
 ## Build contract
 
-- `uv run pytest tests/test_workspace_release_dag.py tests/test_workspace_release_plan.py tests/test_phase_direction.py tests/test_rollout_propagation.py tests/test_rollout_refs.py tests/test_fleet_release_gate.py` passes; the repository `pytest` hook runs `tests` with `-m "not slow and not integration and not native"`.
+- `uv run pytest tests/test_workspace_release_dag.py tests/test_workspace_release_plan.py tests/test_rollout_propagation.py tests/test_rollout_refs.py tests/test_fleet_release_gate.py` passes; the repository `pytest` hook runs `tests` with `-m "not slow and not integration and not native"`.
 - The `complexity-staged` hook (`scripts/check_complexity_staged.py`) finds no new function over cyclomatic 10 or cognitive 15, and none regressed.
 - `ruff-check`, `ruff-format`, `mypy`, `bandit` and `vulture` pass without a suppression.
 - jscpd and dupehound are not configured repository hooks; record that gap.

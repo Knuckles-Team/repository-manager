@@ -9,7 +9,6 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scion_sdk.privacy import sanitize_for_persistence
 
 logger = logging.getLogger("RepositoryManager")
-_MAX_MAINTENANCE_WAIT_MINUTES = 1440.0
 
 _ENDPOINT_PATTERN = re.compile(r"(?i)\b(?:https?|ssh)://[^\s]+|\bgit@[^\s:]+:[^\s]+")
 _SECRET_ASSIGNMENT_PATTERN = re.compile(
@@ -175,48 +174,6 @@ class SubdirectoryConfig(BaseModel):
     subdirectories: dict[str, "SubdirectoryConfig"] = Field(default_factory=dict)
 
 
-class _StrictMaintenanceModel(BaseModel):
-    """Reject coercion, unknown keys, and explicit nulls in release controls."""
-
-    model_config = ConfigDict(extra="forbid", strict=True)
-
-    @model_validator(mode="before")
-    @classmethod
-    def reject_explicit_nulls(cls, value: object) -> object:
-        if isinstance(value, dict) and any(item is None for item in value.values()):
-            raise ValueError("maintenance fields cannot be null")
-        return value
-
-
-class MaintenanceUpdate(_StrictMaintenanceModel):
-    target: str | None = None
-    target_pattern: str | None = None
-    package: str
-    exclude: list[str] = Field(default_factory=list)
-
-
-class MaintenancePhase(_StrictMaintenanceModel):
-    name: str
-    phase: int
-    project: str | None = None
-    projects: list[str] = Field(default_factory=list)
-    bulk_bump: bool = False
-    bulk_push: bool = False
-    wait_minutes: float = Field(
-        default=0.0,
-        ge=0.0,
-        le=_MAX_MAINTENANCE_WAIT_MINUTES,
-        allow_inf_nan=False,
-    )
-    updates: list[MaintenanceUpdate] = Field(default_factory=list)
-    exclude: list[str] = Field(default_factory=list)
-
-
-class MaintenanceConfig(_StrictMaintenanceModel):
-    description: str | None = None
-    phases: list[MaintenancePhase] = Field(default_factory=list)
-
-
 class GraphConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -325,7 +282,6 @@ class WorkspaceConfig(BaseModel):
     subdirectories: dict[str, SubdirectoryConfig] = Field(default_factory=dict)
     profiles: dict[str, WorkspaceProfile] = Field(default_factory=dict)
     selectors: dict[str, WorkspaceSelector] = Field(default_factory=dict)
-    maintenance: MaintenanceConfig | None = None
     graph: GraphConfig | None = None
     bootstrap: BootstrapConfig | None = None
     services: ServicesConfig | None = None
