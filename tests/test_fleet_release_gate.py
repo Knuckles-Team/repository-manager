@@ -125,6 +125,7 @@ def test_open_switch_alone_cannot_supply_source_universe_proof(tmp_path, monkeyp
         lambda git: git.update_dependency("missing", "a", "1.2.3"),
     ],
 )
+# spec: RM-RELEASE-R006
 def test_open_cutover_refuses_legacy_git_routes_before_effect(
     tmp_path, monkeypatch, invoke
 ):

@@ -703,8 +703,8 @@ def test_default_fleet_is_exact_manifest_agent_packages_scope(
     assert result["selected_count"] == len(expected)
 
 
-# spec: RM-RELEASE-R002
 @pytest.mark.parametrize("drift", ["missing", "extra", "substitution", "duplicate"])
+# spec: RM-RELEASE-R002
 def test_manifest_selection_drift_fails_closed_before_generator(
     fleet_workspace: tuple[Path, set[str]],
     monkeypatch: pytest.MonkeyPatch,

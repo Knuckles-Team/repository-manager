@@ -273,6 +273,7 @@ def test_retry_lifecycle_rules(
         assert exc_info.value.code == RepositoryJobServiceCode.INVALID_STATE.value
 
 
+# spec: RM-RELEASE-R007
 def test_retry_chain_consumes_the_original_budget_without_replenishing_it() -> None:
     service, port = _service()
     original = service.submit(
@@ -434,6 +435,7 @@ def test_reconcile_unobserved_process_and_worktree_is_clean() -> None:
     assert finding.repair is None
 
 
+# spec: RM-RELEASE-R007
 def test_reconcile_enqueues_idempotent_follow_up_without_inline_mutation() -> None:
     service, port = _service()
     submitted = service.submit(_request(operation="validation"), auth=_auth(), now=NOW)
