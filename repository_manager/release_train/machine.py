@@ -14,7 +14,7 @@ The state is data: a JSON record. ``transition`` is the only function that assig
 record or raises a typed ``Refusal`` and leaves the record as it was. ``TRAIN_TABLE`` and ``PACKAGE_TABLE`` are the
 edge tables; ``ontology/release_train.ttl`` declares the same machine and a test keeps the two equal.
 
-Formal: PIPE-RELEASE-FORMAL-no-publish-before-dependencies (Lean theorem ``Train.noPublishBeforeDependencies``).
+Formal: release-train/no_publish_before_dependencies (a Lean theorem; the proof is a later row).
 """
 
 from __future__ import annotations
