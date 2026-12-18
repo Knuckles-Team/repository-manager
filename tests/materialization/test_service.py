@@ -220,6 +220,7 @@ def _simple_patch(repo: Path, tmp_path: Path) -> str:
 # ── RM-MATERIALIZE-R002: approval verification gates every request ───────────
 
 
+# spec: RM-MATERIALIZE-R002
 def test_expired_approval_refuses_without_any_worktree(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     proposal = _proposal(repo, patch_text=_simple_patch(repo, tmp_path))
@@ -235,6 +236,7 @@ def test_expired_approval_refuses_without_any_worktree(tmp_path, monkeypatch):
     assert _git(["status", "--porcelain"], repo).stdout == ""
 
 
+# spec: RM-MATERIALIZE-R002
 def test_approval_bound_to_a_different_proposal_is_unauthorized(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     proposal = _proposal(repo, patch_text=_simple_patch(repo, tmp_path))
@@ -250,6 +252,7 @@ def test_approval_bound_to_a_different_proposal_is_unauthorized(tmp_path, monkey
     assert not Path(wt_mod.WORKTREE_ROOT).exists()
 
 
+# spec: RM-MATERIALIZE-R002
 def test_approval_for_a_different_repository_is_unauthorized(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     proposal = _proposal(repo, patch_text=_simple_patch(repo, tmp_path))
@@ -263,6 +266,7 @@ def test_approval_for_a_different_repository_is_unauthorized(tmp_path, monkeypat
     assert not Path(wt_mod.WORKTREE_ROOT).exists()
 
 
+# spec: RM-MATERIALIZE-R002
 def test_approval_from_the_wrong_actor_is_unauthorized(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     proposal = _proposal(repo, patch_text=_simple_patch(repo, tmp_path))
@@ -274,6 +278,7 @@ def test_approval_from_the_wrong_actor_is_unauthorized(tmp_path, monkeypatch):
     assert receipt.error_code is MaterializationErrorCode.UNAUTHORIZED
 
 
+# spec: RM-MATERIALIZE-R002
 def test_approval_authority_rejection_is_unauthorized(tmp_path, monkeypatch):
     repo = _repo(tmp_path, monkeypatch)
     proposal = _proposal(repo, patch_text=_simple_patch(repo, tmp_path))
@@ -289,6 +294,7 @@ def test_approval_authority_rejection_is_unauthorized(tmp_path, monkeypatch):
     assert not Path(wt_mod.WORKTREE_ROOT).exists()
 
 
+# spec: RM-MATERIALIZE-R002
 def test_check_binding_is_pure_and_lists_every_structural_reason():
     repo_a = ChangeProposal(
         proposal_id="p",
