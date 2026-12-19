@@ -37,7 +37,7 @@ The user is a maintainer. The outcome is proof that governance stays local and n
 1. **Given** the production modules, **When** the import scan runs, **Then** none imports the retired governance module.
 2. **Given** the orchestration package, **When** the inventory runs, **Then** every import has exactly one disposition and none is dynamic.
 
-Independent test: the bound tests of `RM-CONNECTOR-R003`, `RM-CONNECTOR-R004` and `RM-CONNECTOR-R006` and the planned test of `RM-CONNECTOR-R002`.
+Independent test: the bound tests of `RM-CONNECTOR-R003`, `RM-CONNECTOR-R004` and `RM-CONNECTOR-R006` and the bound test of `RM-CONNECTOR-R002`.
 
 ## Requirements
 

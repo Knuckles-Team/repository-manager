@@ -4,7 +4,7 @@ Governing spec: [spec.md](spec.md). Rows: [requirements.md](requirements.md).
 
 ## Summary
 
-The migration is done in the code: the tool registrars in `repository_manager/mcp_tools/` and the server in `repository_manager/mcp_server.py` use only public `scion_sdk` modules, and governance is hosted in `repository_manager/governance/`. What remains is proof that stays true: a machine-readable import inventory and a package-wide retired-name scan, both planned. Reuse candidates found by searching the code first: `scripts/check_import_safety.py` (an `ast` walk over the package), `tests/governance/test_no_parallel_lane_authority.py` (the retired-import scan) and `tests/test_adapter_extraction.py` (the tool catalog golden). Do not add a local copy of SDK types or governance helpers.
+The migration is done in the code: the tool registrars in `repository_manager/mcp_tools/` and the server in `repository_manager/mcp_server.py` use only public `scion_sdk` modules, and governance is hosted in `repository_manager/governance/`. What remains is proof that stays true: a machine-readable import inventory and a package-wide retired-name scan, both now built and bound. Reuse candidates found by searching the code first: `scripts/check_import_safety.py` (an `ast` walk over the package), `tests/governance/test_no_parallel_lane_authority.py` (the retired-import scan) and `tests/test_adapter_extraction.py` (the tool catalog golden). Do not add a local copy of SDK types or governance helpers.
 
 ```text
 repository-manager-mcp   pyproject.toml:53
@@ -29,7 +29,7 @@ repository-manager-mcp   pyproject.toml:53
 ## Constitution Check
 
 - **I. Single owner and reusable architecture**: pass. SDK for transport, this repository for governance, no local copies.
-- **II. Complete specification before construction**: pass. Each row names its caller chain, shape and test; the two unbuilt checks are marked planned.
+- **II. Complete specification before construction**: pass. Each row names its caller chain, shape and test; the two formerly planned checks are built and bound.
 - **III. Observable integration and evidence**: pass. Tests start the real server and scan real modules.
 - **IV. Quality and release discipline**: pass. Gates are listed under Build contract.
 - **V. Amendment and status**: pass. Status is computed by the generator.
@@ -41,12 +41,13 @@ repository_manager/mcp_server.py                    existing: get_mcp_instance
 repository_manager/mcp_tools/                       existing: tool registrars over scion_sdk.mcp
 repository_manager/governance/                      existing: governance authority
 scripts/check_import_safety.py                      existing: ast import walk
-scripts/check_import_inventory.py                   new: import inventory (planned)
-scripts/import_inventory.json                       new: one record per import (planned)
+scripts/check_import_inventory.py                   existing: import inventory gate
+scripts/import_inventory.json                       existing: one record per import
 tests/governance/test_no_parallel_lane_authority.py existing: retired-import scan
 tests/test_adapter_extraction.py                    existing: catalog golden
-tests/test_import_inventory.py                      new (planned)
-tests/test_retired_names.py                         new (planned)
+tests/test_connector_sdk_boundary.py                 existing: boundary proof
+tests/test_import_inventory.py                      existing: inventory bound tests
+tests/test_retired_names.py                         existing: retired-name scan
 ```
 
 ## Phase 0: Research
@@ -67,10 +68,10 @@ Design items:
 
 - **Owner:** `repository-manager`. The connector boundary is this package's MCP server (`repository_manager/mcp_server.py`) and the tool registrars in `repository_manager/mcp_tools/`; transport and dispatch types come from the public `scion_sdk.mcp` API.
 - **Cohesion:** one boundary family — the registrars and the server — with governance kept in `repository_manager/governance/` and no local copies of SDK types or governance helpers.
-- **Dependency direction:** repository-manager reaches connector transport only through the public scion-sdk API (`scion-sdk[mcp]`, `pyproject.toml:12`); the planned import inventory classifies every orchestration-package import and a dependency-direction test rejects a cycle back through the orchestration package.
+- **Dependency direction:** repository-manager reaches connector transport only through the public scion-sdk API (`scion-sdk[mcp]`, `pyproject.toml:12`); the import inventory classifies every orchestration-package import and a dependency-direction test rejects a cycle back through the orchestration package.
 - **Interface depth:** none — the public MCP action names and CLI verbs are the stable contract, held by the tool-catalog golden (`BASELINE_CATALOG_SHA256` in `tests/test_adapter_extraction.py`) and the tool-schema fingerprints; the boundary adds no layer of its own.
 - **Special cases:** a dynamic import with a non-literal name is an inventory failure, not a class; absent credentials are refused before any effect; startup is tested with only declared dependencies installed so a private sibling checkout cannot mask missing package metadata.
-- **State:** none owned by the boundary itself; the durable state lives in the governance lane and queue records the tools call, and the planned artifact is the machine-readable import inventory (`scripts/import_inventory.json`).
+- **State:** none owned by the boundary itself; the durable state lives in the governance lane and queue records the tools call, and the artifact is the machine-readable import inventory (`scripts/import_inventory.json`).
 - **Environment:** Linux, macOS and Windows; Python 3.12–3.14; fastmcp and pydantic as resolved from `uv.lock`.
 
 ## Phase 2: Task approach
