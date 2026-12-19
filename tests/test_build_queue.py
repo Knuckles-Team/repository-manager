@@ -6,6 +6,7 @@ prove nothing about whether dedup actually skips a rebuild.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import datetime as dt
 import json
 import subprocess
@@ -299,7 +300,37 @@ def test_request_without_colocation_proof_is_refused(repo: Path):
         bq.request(repo_path=repo, spec_name="widget", colocated=False)
 
 
-def test_build_that_produces_no_declared_artifact_fails(tmp_path: Path):
+def test_build_that_produces_no_declared_artifact_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # The resource under test is the ARTIFACT CONTRACT: a build whose command
+    # produces none of its declared artifacts must fail with BuildQueueError.
+    # The two real-subprocess clusters request() would otherwise drive for it
+    # are not what this test proves, and both are host-timing hazards under
+    # full-suite contention (rca4/flake/baseline-main-run.log: mass >120s
+    # pytest-timeouts with stacks blocked in real git subprocesses):
+    #   * stable_repository_id shells out to two `git rev-parse` calls with
+    #     timeout=10 (build_queue._resolve_git_identity_root), and a
+    #     TimeoutExpired there is swallowed into a silent identity fallback;
+    #   * merge_queue.materialized registers and removes a disposable git
+    #     worktree (git worktree add/remove) plus a venv attach for every
+    #     clean-tree build.
+    # Fake exactly those two; the build command, the cache key, the claim
+    # lease, and the artifact scan below stay real, so the proved behaviour
+    # (BuildQueueError on a missing artifact) is unchanged.
+    monkeypatch.setattr(
+        bq,
+        "stable_repository_id",
+        lambda path: f"repository:test:{Path(path).name}",
+    )
+
+    @contextlib.contextmanager
+    def _in_place_materialized(tree, commit, *, scope):
+        del commit, scope
+        yield Path(tree)
+
+    monkeypatch.setattr(bq, "materialized", _in_place_materialized)
+
     root = _init_repo(tmp_path / "empty-build")
     (root / "src.txt").write_text("v1\n")
     (root / bq.CONFIG_FILENAME).write_text(

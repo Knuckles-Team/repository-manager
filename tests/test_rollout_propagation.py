@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 from pathlib import Path
 
 import autoversioner
@@ -255,6 +256,7 @@ def test_a_failing_dependent_is_isolated_and_named_with_its_cause(
 # spec: RM-RELEASE-R016
 def test_validation_runs_in_parallel(ws: Workspace) -> None:
     tools = FakeTools()
+    tools.test_overlap = threading.Barrier(2)
     engine(ws, tools, jobs=4).apply(ws.manifest())
     assert tools.max_running >= 2
 

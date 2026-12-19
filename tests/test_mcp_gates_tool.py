@@ -484,4 +484,17 @@ async def test_rm_gates_run_is_parallel_and_stage_scoped(tmp_path, monkeypatch):
             await _verify_explain(rm_gates, one_repo)
             await _verify_status_rollup(rm_gates)
     finally:
-        executor.shutdown(wait=True, cancel_futures=True)
+        # Non-blocking drain. Every job this test asserts on is already
+        # completed above; a job that is NOT completed is stuck in a real
+        # pre-commit subprocess under host pathology. wait=True turns that
+        # into a >120s pytest-timeout INSIDE this finally, and the pool's
+        # stuck threads then outlive the test in the worker process --
+        # monkeypatch drops the pool, but the threads keep polling
+        # ProcessSupervisor terminate/_wait_until_exit, contaminating every
+        # test scheduled behind this one on the same worker. That is the
+        # recorded failure shape of rca4/flake/baseline-main-run.log (three
+        # mcp_server._executor threads stuck in run_gate_stage while a later,
+        # I/O-free test died on the 120s timeout). cancel_futures still drops
+        # everything queued; wait=False lets the test finish and its fixtures
+        # unwind instead of hanging the worker.
+        executor.shutdown(wait=False, cancel_futures=True)

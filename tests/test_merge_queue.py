@@ -498,9 +498,12 @@ def test_a_baseline_timeout_is_a_refusal_not_an_empty_baseline(tmp_path: Path) -
     repo = _init_repo(tmp_path / "slowbase")
     (repo / "gate.sh").write_text(
         "#!/bin/sh\n"
-        # Slow ONLY when the marker from the base commit is present, so the base
-        # run times out while the merged run answers immediately.
-        "[ -f slow_marker ] && sleep 30\n"
+        # The base commit's marker is non-empty; the candidate replaces it
+        # with an empty file.  Thus only the base run is slow, and ``exec``
+        # replaces its shell with ``sleep`` so the 2s timeout can reap the
+        # slow process directly instead of waiting for an orphaned descendant
+        # to keep the captured-output pipes open.
+        "[ -s slow_marker ] && exec sleep 30\n"
         "grep -q BROKEN *.txt 2>/dev/null && { echo 'violation: found'; exit 1; }\n"
         "exit 0\n"
     )

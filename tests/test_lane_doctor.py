@@ -483,8 +483,11 @@ def test_a_moved_base_is_flagged(canonical: Path, worktree: Path) -> None:
 
 
 def test_a_current_branch_passes(worktree: Path) -> None:
-    check = _named(lane_doctor.diagnose(worktree, base="main", env={}), "base-drift")
-    assert check["status"] == OK
+    # Exercise the owned check directly.  The aggregate diagnosis has its own
+    # tests above; running it here only added unrelated work to a narrow
+    # base-drift regression test.
+    check = lane_doctor._check_base_drift(worktree, "main")
+    assert check.status == OK
 
 
 # ---------------------------------------------------------------------------
