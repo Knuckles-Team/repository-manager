@@ -52,6 +52,7 @@ from repository_manager.resource_scheduler import (
     AdmissionStatus,
     ResourceScheduler,
 )
+from tests.fixtures.repo_config import write_local_config
 
 PY = Path(
     sys.executable
@@ -67,10 +68,11 @@ def _repo(
     repo = tmp_path / "same-basename"
     repo.mkdir()
     subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
-    subprocess.run(
-        ["git", "config", "user.email", "tests@example.invalid"], cwd=repo, check=True
+    # In-process config write: the same two repo-local entries `git config`
+    # would set, without the two subprocess spawns per fixture repository.
+    write_local_config(
+        repo, {"user.email": "tests@example.invalid", "user.name": "RMDD tests"}
     )
-    subprocess.run(["git", "config", "user.name", "RMDD tests"], cwd=repo, check=True)
     toolchain_line = (
         f"    toolchain_fingerprint: [{PY}, -c, {toolchain!r}]\n"
         if toolchain is not None
@@ -1957,6 +1959,7 @@ specs:
     return repo
 
 
+# spec: RM-GOVERNANCE-R017
 def test_submission_is_immediate_and_bounded_by_the_same_capacity_profile(
     tmp_path: Path,
 ) -> None:
