@@ -34,6 +34,7 @@ import pytest
 
 from repository_manager.mcp_server import _jobs, _jobs_lock, get_mcp_instance
 from tests.conftest import isolated_git_subprocess_env
+from tests.fixtures.repo_config import write_local_config
 
 PY = Path(sys.executable).as_posix()  # portable interpreter token
 
@@ -159,12 +160,9 @@ def _init_tiered_repo(
     env = isolated_git_subprocess_env()
     path.mkdir(parents=True, exist_ok=True)
     subprocess.run(["git", "init", "-q"], cwd=path, check=True, env=env)
-    subprocess.run(
-        ["git", "config", "user.email", "a@b.c"], cwd=path, check=True, env=env
-    )
-    subprocess.run(
-        ["git", "config", "user.name", "test"], cwd=path, check=True, env=env
-    )
+    # In-process config write: the same two repo-local entries `git config`
+    # would set, without the two subprocess spawns per fixture repository.
+    write_local_config(path, {"user.email": "a@b.c", "user.name": "test"})
     # ``path.name`` (e.g. "repo-a") identifies this repo's marker files at the
     # shared barrier -- distinct per repo, filesystem-safe, and known to the
     # test up front (it chose the directory name), so no round-trip through
