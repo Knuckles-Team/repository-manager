@@ -12,6 +12,8 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
+from tests.fixtures.repo_config import write_local_config
+
 __all__ = [
     "bare_destructive_attempt",
     "canonical_dirty_race",
@@ -41,8 +43,12 @@ def _repo(root: Path, name: str) -> Path:
     path = root / name
     path.mkdir(parents=True, exist_ok=True)
     _run(["git", "init", "-b", "main"], path)
-    _run(["git", "config", "user.email", "rmdd26@example.invalid"], path)
-    _run(["git", "config", "user.name", "RMDD-26 fixture"], path)
+    # In-process config write: the same two repo-local entries `git config`
+    # would set, without the two subprocess spawns per repository.
+    write_local_config(
+        path,
+        {"user.email": "rmdd26@example.invalid", "user.name": "RMDD-26 fixture"},
+    )
     (path / "README.md").write_text("fixture\n", encoding="utf-8")
     _run(["git", "add", "-A"], path)
     _run(["git", "commit", "-m", "fixture base"], path)

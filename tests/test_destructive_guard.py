@@ -427,9 +427,35 @@ def test_override_token_minting_requires_live_authorization_and_audit_context(
         )
 
 
-def test_twenty_wrapped_operations_have_exact_refusal_count(tmp_path: Path) -> None:
+@pytest.fixture(scope="module")
+def bare_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """One template of the bare-destructive shape, cloned per repository.
+
+    The 20-repository refusal test needs 20 identical fixture repositories.
+    Building each from scratch costs three git spawns each; cloning one
+    template costs one. The template itself is built by the same
+    ``bare_destructive_attempt`` builder, so every clone carries the
+    committed base state the builder produces.
+    """
+    return bare_destructive_attempt(tmp_path_factory.mktemp("bare-template"))
+
+
+def _clone_bare_repo(template: Path, dest: Path) -> Path:
+    subprocess.run(
+        ["git", "clone", "-q", "--local", str(template), str(dest)], check=True
+    )
+    # The untracked WIP file is the shape's whole point; a clone carries
+    # committed state only, so recreate it exactly as the builder writes it.
+    (dest / "must-survive.txt").write_text("operator WIP\n", encoding="utf-8")
+    return dest
+
+
+def test_twenty_wrapped_operations_have_exact_refusal_count(
+    tmp_path: Path, bare_template: Path
+) -> None:
     repositories = [
-        bare_destructive_attempt(tmp_path / f"lane-{index}") for index in range(20)
+        _clone_bare_repo(bare_template, tmp_path / f"lane-{index}")
+        for index in range(20)
     ]
 
     def run(index_and_repo: tuple[int, Path]) -> dict:
