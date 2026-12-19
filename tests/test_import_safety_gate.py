@@ -46,7 +46,18 @@ def test_native_gate_checks_standalone_script() -> None:
     assert "standalone script(s)" in result.stdout
 
 
+# spec: RM-GOVERNANCE-R032
+@pytest.mark.slow
 def test_exact_pre_commit_gate_command_is_green() -> None:
+    """The repo's own import-safety gate command, run for real, is green.
+
+    ``slow``: this test runs the REAL ``scripts/check_import_safety.py`` over
+    the whole package, which imports every module under a simulated Windows
+    pass -- an unavoidable import wave that a saturated host multiplies
+    (it is the task-mandated example of a genuinely heavy test). It stays in
+    the full suite; it is excluded only from the quick validation sweeps that
+    the ``slow`` category exists for. See the note on RM-GOVERNANCE-R032.
+    """
     result = _run_gate(
         "--package",
         "repository_manager",
