@@ -123,6 +123,7 @@ def test_add_is_idempotent(repo):
     assert b["created"] is False and b["status"] == "exists"
 
 
+# spec: RM-GOVERNANCE-R026
 def test_concurrent_worktree_creation_keeps_shared_repo_usable_and_not_bare(repo):
     """RM-GOVERNANCE-R026: creating several worktrees at once must never corrupt
     the shared repository's Git config, and every worktree stays independently
