@@ -1,0 +1,8 @@
+RM-IDENTITY-R001: LANDED []
+RM-IDENTITY-R002: VERIFIED ['tests/test_history_identity_cli.py:126', 'tests/test_history_identity_consistency.py:27', 'tests/test_history_identity_consistency.py:45']
+RM-IDENTITY-R003: VERIFIED ['tests/test_history_identity_cli.py:144', 'tests/test_history_identity_discovery.py:109', 'tests/test_history_identity_discovery.py:123', 'tests/test_history_identity_discovery.py:28', 'tests/test_history_identity_discovery.py:72']
+RM-IDENTITY-R004: VERIFIED ['tests/test_history_identity_cli.py:110', 'tests/test_history_identity_cli.py:95', 'tests/test_history_identity_preview.py:46', 'tests/test_history_identity_preview.py:61', 'tests/test_history_identity_preview.py:78']
+RM-IDENTITY-R005: VERIFIED ['tests/test_history_identity_approval.py:100', 'tests/test_history_identity_approval.py:110', 'tests/test_history_identity_approval.py:43', 'tests/test_history_identity_approval.py:53', 'tests/test_history_identity_approval.py:59']
+RM-IDENTITY-R006: LANDED []
+RM-MATERIALIZE-R002: VERIFIED ['tests/materialization/test_service.py:223', 'tests/materialization/test_service.py:239', 'tests/materialization/test_service.py:255', 'tests/materialization/test_service.py:269', 'tests/materialization/test_service.py:281']
+2 NOT VERIFIED
