@@ -5,7 +5,7 @@ Proof level: every case runs against disposable Git repositories with determinis
 ## Bound tests
 
 - Test: `tests/governance/test_no_parallel_lane_authority.py::test_the_packages_own_lane_module_is_the_live_implementation` and `tests/governance/test_no_parallel_lane_authority.py::test_concept_reservation_module_is_hosted_as_this_packages_own`. *(RM-GOVERNANCE-R001)*
-- Test: `tests/governance/test_no_parallel_lane_authority.py::test_no_production_module_imports_the_retired_lane_module`. *(RM-GOVERNANCE-R024)*
+- Test: `tests/governance/test_no_parallel_lane_authority.py::test_no_production_module_imports_the_retired_lane_module` and `tests/test_native_reservations.py::test_actual_generated_sync_wrapper_shape_binds_without_async_bridge`. *(RM-GOVERNANCE-R024)*
 - Test: `tests/governance/test_lanes.py::test_gate_still_refuses_a_canonical_commit_in_a_foreign_repo`, `tests/governance/test_lanes.py::test_gate_refuses_a_hand_edited_generated_ledger_view` and `tests/governance/test_lanes.py::test_gate_detects_a_stray_cargo_target_dir_export_in_a_foreign_cargo_repo`. *(RM-GOVERNANCE-R031)*
 - Test: `tests/test_windows_portability.py::test_emulated_handles_read_write_and_nest` and the other tests of that module. *(RM-GOVERNANCE-R032)*
 - Test: `tests/test_run_single_enhancer_analyzer_lifecycle.py::test_report_and_sdd_generators_are_invoked_when_present` and `::test_missing_report_and_sdd_generators_do_not_raise`. *(RM-GOVERNANCE-R033)*
