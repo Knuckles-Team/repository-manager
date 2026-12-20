@@ -2,7 +2,7 @@
 
 This module owns selection, wave planning, evidence, and transaction semantics.  It
 does not discover sibling directories, edit a repository, create branches, or invoke
-the fleet by itself.  The canonical universal-skills generator is supplied through a
+the fleet by itself.  The canonical scion-sdk generator is supplied through a
 small adapter after NE-137/NE-144 have landed; keeping that dependency explicit makes
 the rollout reviewable and prevents a copied or stale generator from becoming a
 second authority.

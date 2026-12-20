@@ -2,7 +2,7 @@
 
 The action consumes only repository identities declared by the canonical
 ``workspace.yml``.  It deliberately delegates generation to the installed
-``universal-skills`` agent-readiness builder; Repository Manager owns only
+``scion-sdk`` agent-readiness builder; Repository Manager owns only
 selection, git safety, action policy, bounded output verification, and
 privacy-safe result shaping.  Readiness configuration is an explicit
 per-repository prerequisite; this action does not synthesize rollout readiness.
@@ -11,17 +11,14 @@ per-repository prerequisite; this action does not synthesize rollout readiness.
 from __future__ import annotations
 
 import hashlib
-import importlib.resources
-import importlib.util
+import importlib
 import json
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from importlib.resources.abc import Traversable
 from pathlib import Path, PurePosixPath
 from types import ModuleType
 from typing import Any, cast
@@ -82,7 +79,7 @@ _OUTPUT_ROOTS = frozenset(
         "llms-sections",
         "markdown-mirror-manifest.json",
         "agent-readiness-manifest.json",
-        # universal-skills 1.3.0's generator also emits the standard
+        # The generator also emits the standard
         # agent-skills discovery document. The allowlist here was written
         # against an older generator output set, so every preview/apply
         # refused with `generator-outputs-outside-contract` once the newer
@@ -130,6 +127,8 @@ class _GeneratorAuthority:
 
 
 Generator = Callable[..., dict[str, Any]]
+
+_GENERATOR_MODULE = "scion_sdk.connector_builder.agent_readiness"
 
 
 def _safe_reason(value: object, fallback: str = "operation-failed") -> str:
@@ -505,44 +504,16 @@ def _git_status(path: Path) -> tuple[bool, str]:
 
 
 def _load_generator_authority() -> _GeneratorAuthority:
-    """Load exactly one generator from the installed canonical package."""
-
-    def find_resources(root: Traversable, filename: str) -> tuple[Traversable, ...]:
-        found: list[Traversable] = []
-        for child in root.iterdir():
-            if child.name == filename:
-                found.append(child)
-            elif child.is_dir():
-                found.extend(find_resources(child, filename))
-        return tuple(found)
+    """Load the one generator from the installed ``scion_sdk`` package."""
 
     try:
-        package = importlib.resources.files("universal_skills")
-        candidates = find_resources(package, "agent_readiness.py")
-        schemas = find_resources(package, "agent_readiness_schema.json")
-    except (ImportError, ModuleNotFoundError, OSError) as exc:
-        raise DocsReadinessError("generator-unavailable") from exc
-    if len(candidates) != 1 or len(schemas) != 1:
-        raise DocsReadinessError("generator-authority-ambiguous")
-    candidate = candidates[0]
-    try:
-        with importlib.resources.as_file(candidate) as script_path:
-            spec = importlib.util.spec_from_file_location(
-                "_repository_manager_agent_readiness", script_path
-            )
-            if spec is None or spec.loader is None:
-                raise DocsReadinessError("generator-unavailable")
-            module = importlib.util.module_from_spec(spec)
-            sys.modules[spec.name] = module
-            spec.loader.exec_module(module)
-    except DocsReadinessError:
-        raise
-    except (ImportError, OSError, ValueError) as exc:
+        module = importlib.import_module(_GENERATOR_MODULE)
+    except (ImportError, OSError) as exc:
         raise DocsReadinessError("generator-unavailable") from exc
     generate = getattr(module, "generate", None)
     if not callable(generate):
         raise DocsReadinessError("generator-authority-invalid")
-    return _GeneratorAuthority(module=module, resource_name=str(candidate))
+    return _GeneratorAuthority(module=module, resource_name=_GENERATOR_MODULE)
 
 
 def _canonical_generator() -> Generator:

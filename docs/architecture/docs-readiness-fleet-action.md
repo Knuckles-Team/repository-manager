@@ -7,7 +7,7 @@ directories or accepts a basename/path as a repository selector.
 
 The action has three verbs:
 
-- `preview` (the default) calls the canonical `universal-skills` agent-readiness
+- `preview` (the default) calls the canonical `scion-sdk` agent-readiness
   builder with `check=True` and never writes a target repository.
 - `apply` requires one exact manifest-relative repository identity and an
   explicit confirmation flag. The target must be clean. The builder is called
@@ -24,9 +24,9 @@ The action has three verbs:
   names. The upstream `check=True` plan is not treated as an idempotence signal
   because that API reports planned paths even when their bytes are current.
 
-The builder is loaded from the single `agent_readiness.py` resource and schema
-provided by the installed `universal_skills` package. Missing or ambiguous
-resources fail closed. RM does not copy or fork the generator. Applicability is
+The builder is the module `scion_sdk.connector_builder.agent_readiness` of the
+installed `scion-sdk` package. A missing module or one without `generate` fails
+closed. RM does not copy or fork the generator. Applicability is
 also checked before invocation (`docs/agent-readiness.json` and `mkdocs.yml`),
 and generator failures are returned as bounded error codes rather than raw
 exceptions. Each repository must have its readiness configuration generated or
