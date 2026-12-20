@@ -1,0 +1,8 @@
+RM-RELEASE-R018: VERIFIED ['tests/test_rollout_propagation.py:376', 'tests/test_rollout_propagation.py:391', 'tests/test_rollout_propagation.py:418', 'tests/test_rollout_propagation.py:427']
+RM-RELEASE-R019: VERIFIED ['tests/test_rollout_propagation.py:458', 'tests/test_rollout_propagation.py:496']
+RM-RELEASE-R020: VERIFIED ['tests/test_rollout_propagation.py:783', 'tests/test_workspace_manifest.py:453', 'tests/test_workspace_manifest.py:488']
+RM-RELEASE-R021: VERIFIED ['tests/test_rollout_propagation.py:1009', 'tests/test_rollout_propagation.py:1029', 'tests/test_rollout_propagation.py:971', 'tests/test_rollout_propagation.py:995']
+RM-RELEASE-R022: VERIFIED ['tests/test_rollout_propagation.py:1047']
+RM-RELEASE-R023: VERIFIED ['tests/test_rollout_propagation.py:1073', 'tests/test_rollout_propagation.py:816', 'tests/test_rollout_propagation.py:848']
+RM-RELEASE-R025: VERIFIED ['tests/test_rollout_propagation.py:912', 'tests/test_rollout_propagation.py:929', 'tests/test_rollout_propagation.py:941']
+ALL VERIFIED

@@ -1,0 +1,21 @@
+ok   RM-RELEASE-R018 test_preview_says_which_pushes_release
+ok   RM-RELEASE-R018 test_local_publish_goes_out_before_the_push_and_a_refusal_stops_the_push
+ok   RM-RELEASE-R018 test_a_published_row_is_never_published_again
+ok   RM-RELEASE-R018 test_a_lock_only_row_is_never_published
+ok   RM-RELEASE-R019 test_a_dependency_whose_published_release_is_behind_is_released_first
+ok   RM-RELEASE-R019 test_a_release_only_row_commits_a_bump_without_touching_the_ranges
+ok   RM-RELEASE-R020 test_drift_names_a_packaged_seed_that_fell_behind
+ok   RM-RELEASE-R023 test_a_cargo_dependent_gets_its_exact_pin_lock_and_version_moved
+ok   RM-RELEASE-R023 test_an_npm_dependent_gets_its_pin_lock_and_version_moved
+ok   RM-RELEASE-R025 test_a_main_version_the_index_does_not_serve_is_released_as_it_is
+ok   RM-RELEASE-R025 test_a_connector_the_index_never_served_is_released_as_it_is
+ok   RM-RELEASE-R025 test_a_stale_requirements_file_is_never_edited
+ok   RM-RELEASE-R021 test_the_cascade_runs_every_level_in_one_run_and_binds_receipts
+ok   RM-RELEASE-R021 test_a_lock_only_row_is_imaged_but_never_released
+ok   RM-RELEASE-R021 test_a_version_the_index_does_not_serve_stops_the_rows_behind_it
+ok   RM-RELEASE-R021 test_a_declared_release_reports_a_digest_or_the_step_fails
+ok   RM-RELEASE-R022 test_each_step_runs_alone_and_answers_with_a_typed_receipt
+ok   RM-RELEASE-R023 test_the_planner_reads_cargo_exact_pre_releases_npm_aliases_and_versionless_manifests
+ok   RM-RELEASE-R020 test_no_private_entry_can_enter_the_public_seed
+ok   RM-RELEASE-R020 test_a_directory_left_empty_by_the_projection_is_dropped
+bindings: 20 checked, 0 failed
