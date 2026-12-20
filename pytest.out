@@ -1,0 +1,34 @@
+/var/tmp/r14-disk/oc/rca4/precheck/oc-P027-P029/repository-manager/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/var/tmp/r14-disk/oc/rca4/precheck/oc-P027-P029/repository-manager/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/var/tmp/r14-disk/oc/rca4/precheck/oc-P027-P029/repository-manager/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 32%]
+........................................................................ [ 64%]
+........................................................................ [ 97%]
+......                                                                   [100%]
+=============================== warnings summary ===============================
+tests/test_adapter_extraction.py::test_per_operation_mcp_catalog_matches_contract
+tests/test_destructive_declaration.py::test_destructive_actions_are_declared_and_take_confirm
+::connector_conformance::startup
+tests/test_destructive_declaration.py::test_worktree_remove_refuses_without_confirmation
+::connector_conformance::content_surfaces
+tests/test_destructive_declaration.py::test_audit_prune_merged_refuses_without_confirmation
+::connector_conformance::prompts_served
+::connector_conformance::surface_complete
+::connector_conformance::connector_sources
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-P027-P029/repository-manager/.venv/lib/python3.12/site-packages/scion_sdk/mcp/content.py:135: FastMCPDeprecationWarning: `SkillsDirectoryProvider` is deprecated and will be removed in FastMCP 4.3. Replace it with `from fastmcp.skills.provider import SkillsDirectoryProvider` and `SkillsDirectoryProvider(['/var/tmp/r14-disk/oc/rca4/precheck/oc-P027-P029/repository-manager/repository_manager/skills'])`. The replacement serves skills through the MCP skills extension as well as `skill://` resources, and it stops the server at startup if a folder is not a valid Agent Skill (https://agentskills.io/specification). Every skill folder found already passes.
+    mcp.add_provider(SkillsDirectoryProvider(skills_root))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+222 passed, 9 warnings in 28.54s

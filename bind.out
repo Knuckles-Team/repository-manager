@@ -1,0 +1,8 @@
+ok   RM-CONNECTOR-R003 test_no_production_module_imports_the_retired_lane_module
+ok   RM-CONNECTOR-R004 test_no_production_module_imports_the_retired_lane_module
+ok   RM-CONNECTOR-R004 test_the_packages_own_lane_module_is_the_live_implementation
+ok   RM-CONNECTOR-R004 test_concept_reservation_module_is_hosted_as_this_packages_own
+ok   RM-CONNECTOR-R005 test_per_operation_mcp_catalog_matches_contract
+ok   CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005 test_destructive_actions_are_declared_and_take_confirm
+ok   RM-CONNECTOR-R005 test_skill_action_references_match_live_schema
+bindings: 7 checked, 0 failed

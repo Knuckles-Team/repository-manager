@@ -1,0 +1,8 @@
+CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005: VERIFIED ['tests/test_destructive_declaration.py:31']
+RM-CONNECTOR-R001: LANDED []
+RM-CONNECTOR-R002: LANDED []
+RM-CONNECTOR-R003: VERIFIED ['tests/governance/test_no_parallel_lane_authority.py:73']
+RM-CONNECTOR-R004: VERIFIED ['tests/governance/test_no_parallel_lane_authority.py:74', 'tests/governance/test_no_parallel_lane_authority.py:81', 'tests/governance/test_no_parallel_lane_authority.py:93']
+RM-CONNECTOR-R005: VERIFIED ['tests/test_adapter_extraction.py:265', 'tests/test_skill_action_surface.py:199']
+RM-CONNECTOR-R006: LANDED []
+3 NOT VERIFIED
