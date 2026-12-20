@@ -1,0 +1,25 @@
+ok   RM-RELEASE-R011 test_image_only_when_the_range_already_admits_the_version
+ok   RM-RELEASE-R011 test_lock_only_commit_touches_the_lock_and_never_bumps
+ok   RM-RELEASE-R011 test_repository_depending_on_two_moved_packages_is_changed_once
+ok   RM-RELEASE-R011 test_raise_floor_moves_ranges_that_already_admit
+ok   RM-RELEASE-R012 test_preview_writes_nothing
+ok   RM-RELEASE-R016 test_a_failing_dependent_is_isolated_and_named_with_its_cause
+ok   RM-RELEASE-R016 test_validation_runs_in_parallel
+ok   RM-RELEASE-R016 test_push_is_refused_without_validation_and_goes_direct_with_the_flag
+ok   RM-RELEASE-R016 test_failed_validation_is_never_pushed
+ok   RM-RELEASE-R015 test_prepare_step_runs_before_the_commit_and_only_for_source_changes
+ok   RM-RELEASE-R015 test_prepare_step_refuses_a_file_that_changed_after_review
+ok   RM-RELEASE-R015 test_configuration_is_strict_about_keys_and_placeholders
+ok   RM-RELEASE-R011 test_a_dependent_waits_for_a_dependency_that_is_released_in_this_propagation
+ok   RM-RELEASE-R014 test_drift_separates_main_published_and_deployed
+ok   RM-RELEASE-R017 test_interruption_then_resume_never_bumps_twice_and_redoes_nothing
+ok   RM-RELEASE-R017 test_a_pushed_repository_is_not_touched_again
+ok   RM-RELEASE-R017 test_a_moved_default_branch_makes_the_row_stale_and_a_rerun_recommits
+ok   RM-RELEASE-R014 test_drift_is_empty_after_a_completed_propagation_of_the_ready_level
+ok   RM-RELEASE-R014 test_drift_covers_every_reference_kind
+ok   RM-RELEASE-R012 test_cli_prints_the_preview_and_drift_exits_nonzero
+ok   RM-RELEASE-R013 test_contract_range_follows_the_declared_promise_or_the_semver_default
+ok   RM-RELEASE-R013 test_admits_reads_python_cargo_and_npm_ranges
+ok   RM-RELEASE-R013 test_an_exact_pin_stays_exact
+ok   RM-RELEASE-R014 test_each_reference_kind_is_found_and_rewritten
+bindings: 24 checked, 0 failed
