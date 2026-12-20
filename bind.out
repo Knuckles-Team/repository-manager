@@ -1,0 +1,4 @@
+FAIL RM-GOVERNANCE-R017 tests/test_durable_build_broker.py::test_submission_is_immediate_and_bounded_by_the_same_capacity_profile: no BINDINGS.md entry
+FAIL RM-GOVERNANCE-R032 tests/test_import_safety_gate.py::test_exact_pre_commit_gate_command_is_green: no BINDINGS.md entry
+FAIL RM-GOVERNANCE-R026 tests/test_worktree.py::test_concurrent_worktree_creation_keeps_shared_repo_usable_and_not_bare: no BINDINGS.md entry
+bindings: 3 checked, 3 failed
