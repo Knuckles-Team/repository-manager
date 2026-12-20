@@ -45,7 +45,7 @@ test = [
 # every module that imports it degrades honestly, never an ImportError, when
 # this extra is not installed.
 remote = [
-    "tunnel-manager>=2.1.0,<3.0.0"
+    "tunnel-manager>=3.5.3,<4.0.0"
 ]
 
 [project.scripts]
