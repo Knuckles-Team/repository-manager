@@ -28,6 +28,7 @@ from tests.conftest import (
     LeakedGitPointerEnvError,
     isolated_git_subprocess_env,
 )
+from tests.fixtures.repo_config import read_local_config, write_local_config
 
 
 def _git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
@@ -44,21 +45,18 @@ def _git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
 def _init_repo(path: Path) -> Path:
     path.mkdir(parents=True, exist_ok=True)
     _git(["init", "-q", "-b", "main"], path)
-    _git(["config", "user.email", "t@t.io"], path)
-    _git(["config", "user.name", "t"], path)
+    # In-process config write: the same two repo-local entries `git config`
+    # would set, without the two subprocess spawns per fixture repository.
+    write_local_config(path, {"user.email": "t@t.io", "user.name": "t"})
     return path
 
 
 def _core_bare(path: Path) -> str:
     """ "" if unset, else git's recorded value for `core.bare`."""
-    result = subprocess.run(
-        ["git", "config", "--get", "core.bare"],
-        cwd=str(path),
-        capture_output=True,
-        text=True,
-        env=isolated_git_subprocess_env(),
-    )
-    return result.stdout.strip()
+    # Read the repo-local config in-process: the fixture's isolation env
+    # already excludes the global/system files, so this resolves exactly
+    # what `git config --get core.bare` resolves, without the spawn.
+    return read_local_config(path, "core.bare") or ""
 
 
 def test_ambient_leak_vars_are_scrubbed_from_os_environ_for_every_test() -> None:

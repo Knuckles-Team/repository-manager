@@ -35,7 +35,7 @@ from repository_manager.landing_policy import (
     verify_landability,
     verify_landing,
 )
-from repository_manager.validation import (
+from repository_manager.validation_evidence import (
     EvidenceOutcome,
     GateEvidence,
     ValidationCertificate,

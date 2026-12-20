@@ -28,6 +28,8 @@ import os
 import subprocess
 from pathlib import Path
 
+from tests.fixtures.repo_config import write_local_config
+
 AUTHOR_A = ("Ada Example", "ada@example.test")
 AUTHOR_B = ("Bo Example", "bo@example.test")
 
@@ -73,11 +75,17 @@ def init_repo(path: Path) -> Path:
     # A repo-local fallback identity -- used by any call (an annotated tag's
     # tagger, in particular) that does not override author/committer itself,
     # so this fixture never depends on the host having ANY git identity
-    # configured.
-    run_git(path, "config", "user.name", "Fixture Committer")
-    run_git(path, "config", "user.email", "fixture-committer@example.test")
-    run_git(path, "config", "commit.gpgsign", "false")
-    run_git(path, "config", "tag.gpgsign", "false")
+    # configured. Written in-process: the same four repo-local entries four
+    # `git config` calls would set, without their four subprocess spawns.
+    write_local_config(
+        path,
+        {
+            "user.name": "Fixture Committer",
+            "user.email": "fixture-committer@example.test",
+            "commit.gpgsign": "false",
+            "tag.gpgsign": "false",
+        },
+    )
     return path
 
 

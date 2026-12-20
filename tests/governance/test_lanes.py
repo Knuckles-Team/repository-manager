@@ -24,6 +24,7 @@ import yaml
 from repository_manager.governance import cli as gov_cli
 from repository_manager.governance import concept_allocator as ca
 from repository_manager.governance import lane_guard, lanes
+from tests.fixtures.repo_config import write_local_config
 
 
 def _run(args: list[str], cwd: Path) -> str:
@@ -37,8 +38,11 @@ def _init_repo(root: Path) -> Path:
     """A canonical checkout on `main` carrying an empty concept ledger."""
     root.mkdir(parents=True, exist_ok=True)
     _run(["git", "init", "-b", "main"], root)
-    _run(["git", "config", "user.email", "test@example.invalid"], root)
-    _run(["git", "config", "user.name", "Lane Test"], root)
+    # In-process config write: the same two repo-local entries `git config`
+    # would set, without the two subprocess spawns per fixture repository.
+    write_local_config(
+        root, {"user.email": "test@example.invalid", "user.name": "Lane Test"}
+    )
     package = root / "scion_sdk"
     package.mkdir(parents=True, exist_ok=True)
     (package / "__init__.py").write_text("", encoding="utf-8")
@@ -1695,8 +1699,12 @@ def _init_foreign_repo(root: Path, *, with_cargo: bool = False) -> Path:
     """A repo wholly unrelated to scion-sdk — the reach proof needs one."""
     root.mkdir(parents=True, exist_ok=True)
     _run(["git", "init", "-b", "main"], root)
-    _run(["git", "config", "user.email", "foreign@example.invalid"], root)
-    _run(["git", "config", "user.name", "Foreign Test"], root)
+    # In-process config write: the same two repo-local entries `git config`
+    # would set, without the two subprocess spawns per fixture repository.
+    write_local_config(
+        root,
+        {"user.email": "foreign@example.invalid", "user.name": "Foreign Test"},
+    )
     if with_cargo:
         (root / "Cargo.toml").write_text(
             '[package]\nname = "foreign"\nversion = "0.1.0"\nedition = "2021"\n',

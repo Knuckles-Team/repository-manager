@@ -38,7 +38,7 @@ from repository_manager.development import (
     ValidationStage,
 )
 from repository_manager.development.serialization import canonical_json
-from repository_manager.validation import (
+from repository_manager.validation_evidence import (
     EvidenceOutcome,
     GateEvidence,
     ValidationCertificate,

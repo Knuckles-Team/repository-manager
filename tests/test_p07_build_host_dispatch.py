@@ -19,6 +19,7 @@ import pytest
 from repository_manager import build_queue as bq
 from repository_manager import remote_worker_actions as rwa
 from repository_manager.remote_execution import ssh_executor as ssh_executor_module
+from tests.fixtures.repo_config import write_local_config
 from tests.portable_paths import SHELL, sh_arg
 
 
@@ -90,8 +91,12 @@ def repo_with_origin(tmp_path: Path) -> Path:
     work = tmp_path / "repo"
     work.mkdir()
     _run("git init -q -b main", work)
-    _run("git config user.email t@t.io && git config user.name t", work)
-    _run("git config commit.gpgsign false", work)
+    # In-process config write: the same three repo-local entries the two
+    # `git config` shells would set, without their subprocess spawns.
+    write_local_config(
+        work,
+        {"user.email": "t@t.io", "user.name": "t", "commit.gpgsign": "false"},
+    )
     (work / bq.CONFIG_FILENAME).write_text(
         textwrap.dedent(
             """

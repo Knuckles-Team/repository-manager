@@ -36,6 +36,7 @@ from repository_manager.materialization import (
     check_binding,
 )
 from repository_manager.worktree import WorktreeManager
+from tests.fixtures.repo_config import write_local_config
 from tests.materialization.fakes import (
     FakeApprovalAuthority,
     FakeMergeQueuePort,
@@ -90,8 +91,11 @@ def _repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str = "repo") -
     repo = tmp_path / name
     repo.mkdir()
     _git(["init", "-b", "main"], repo)
-    _git(["config", "user.email", "materialize@test"], repo)
-    _git(["config", "user.name", "materialize"], repo)
+    # In-process config write: the same two repo-local entries `git config`
+    # would set, without the two subprocess spawns per fixture repository.
+    write_local_config(
+        repo, {"user.email": "materialize@test", "user.name": "materialize"}
+    )
     (repo / "allowed.txt").write_text("base\n")
     (repo / "other.txt").write_text("base\n")
     _git(["add", "-A"], repo)
