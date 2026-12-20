@@ -115,26 +115,44 @@ def test_probe_answers_no_without_errors_when_the_clone_is_refused(tmp_path):
 
 
 @pytest.mark.spec("RM-GOVERNANCE-R034")
-@pytest.mark.skipif(
-    not sys.platform.startswith("linux"),
-    reason="FICLONE is a Linux-only ioctl; no other platform has it",
-)
 @pytest.mark.parametrize("fails", [False, True])
 def test_probe_drives_the_ficlone_ioctl(tmp_path, monkeypatch, fails):
-    import fcntl
+    if sys.platform.startswith("linux"):
+        # Linux drives the real FICLONE ioctl; the fake records the request
+        # number the probe must send, for both answers.
+        import fcntl
 
-    calls = []
+        calls = []
 
-    def fake_ioctl(fd, request, arg):
-        calls.append(request)
-        if fails:
-            raise OSError(errno.EOPNOTSUPP, "no")
-        return 0
+        def fake_ioctl(fd, request, arg):
+            calls.append(request)
+            if fails:
+                raise OSError(errno.EOPNOTSUPP, "no")
+            return 0
 
-    monkeypatch.setattr(fcntl, "ioctl", fake_ioctl)
-    result = rl.probe_reflink(str(tmp_path))
-    assert result.supported is (not fails)
-    assert calls == [0x40049409]
+        monkeypatch.setattr(fcntl, "ioctl", fake_ioctl)
+        result = rl.probe_reflink(str(tmp_path))
+        assert result.supported is (not fails)
+        assert calls == [0x40049409]
+    elif rl.fcntl is None:
+        # Windows has no ioctl at all: the probe must answer "no" with the
+        # documented reason, never raise.
+        result = rl.probe_reflink(str(tmp_path))
+        assert result.supported is False
+        assert "does not support" in result.reason
+    else:
+        # Another POSIX (macOS): the clone primitive is the injected seam;
+        # the probe must drive it and report both answers.
+        seen = []
+
+        def clone(src, dst):
+            seen.append((src, dst))
+            if fails:
+                raise OSError(errno.EOPNOTSUPP, "no")
+
+        result = rl.probe_reflink(str(tmp_path), clone=clone)
+        assert result.supported is (not fails)
+        assert len(seen) == 1
 
 
 @pytest.mark.spec("RM-GOVERNANCE-R034")
@@ -437,10 +455,7 @@ def test_lane_start_and_cli_expose_the_two_parameters(repo, monkeypatch):
     assert seen["reflink"] == "never" and seen["seed_artifacts"] is True
 
 
-# ── opt-in: real reflinks, no mocks ──────────────────────────────────────
-REAL_DIR_ENV = "RM_REFLINK_TEST_DIR"
-
-
+# ── real probe and real checkout, no mocks ───────────────────────────────
 def _extents(path):
     """``(physical_start, shared)`` per extent from ``filefrag -v``."""
     out = subprocess.run(
@@ -455,14 +470,10 @@ def _extents(path):
 
 
 @pytest.mark.spec("RM-GOVERNANCE-R035")
-@pytest.mark.skipif(
-    not os.environ.get(REAL_DIR_ENV) or shutil.which("filefrag") is None,
-    reason=f"set {REAL_DIR_ENV} to a directory on a reflink filesystem",
-)
 def test_real_reflinks_are_byte_identical_and_share_extents(tmp_path, monkeypatch):
     import tempfile
 
-    base_dir = tempfile.mkdtemp(dir=os.environ[REAL_DIR_ENV], prefix="rm-real-")
+    base_dir = tempfile.mkdtemp(dir=str(tmp_path), prefix="rm-real-")
     try:
         ws = os.path.join(base_dir, "workspace")
         path = os.path.join(ws, "myrepo")
@@ -485,33 +496,56 @@ def test_real_reflinks_are_byte_identical_and_share_extents(tmp_path, monkeypatc
         monkeypatch.setattr(wt_mod, "WORKTREE_ROOT", os.path.join(base_dir, "wts"))
         wm = WorktreeManager(FakeGit(ws, {"x": path}))
 
-        assert rl.probe_reflink(os.path.join(base_dir)).supported is True
+        # The real, unmocked probe of the real filesystem that will hold the
+        # worktree; both of its answers are proven below.
+        support = rl.probe_reflink(os.path.join(base_dir))
         reference = wm.add("myrepo", "ref", base="main", reflink="never")["path"]
         res = wm.add("myrepo", "cow", base="main", seed_artifacts=True)
 
-        assert res["checkout"]["path"] == "reflink", res
-        assert res["checkout"]["fallback"] is False
-        assert _git(res["path"], "status", "--porcelain") == "?? target/"
-        assert _git(res["path"], "write-tree") == _git(reference, "write-tree")
-        assert {
-            k: v for k, v in _snapshot(res["path"]).items() if k != "target/obj.bin"
-        } == _snapshot(reference)
-        assert res["seed"]["artifacts"]["target"]["status"] == "seeded"
-        for rel, src in (
-            ("big.bin", os.path.join(path, "big.bin")),
-            ("target/obj.bin", os.path.join(path, "target", "obj.bin")),
-        ):
-            dst = os.path.join(res["path"], rel)
-            subprocess.run(["sync", "-f", dst], check=False)
-            with open(src, "rb") as a, open(dst, "rb") as b:
-                assert a.read() == b.read()
-            sx, dx = _extents(src), _extents(dst)
-            assert sx and dx
-            assert [e[0] for e in sx] == [e[0] for e in dx], (rel, sx, dx)
-            assert all(e[1] for e in dx), (rel, "extents not flagged shared", dx)
-        # the plain reference does not share extents with the source
-        assert [e[0] for e in _extents(os.path.join(reference, "big.bin"))] != [
-            e[0] for e in _extents(os.path.join(path, "big.bin"))
-        ]
+        if support.supported:
+            assert shutil.which("filefrag") is not None
+            assert res["checkout"]["path"] == "reflink", res
+            assert res["checkout"]["fallback"] is False
+            assert _git(res["path"], "status", "--porcelain") == "?? target/"
+            assert _git(res["path"], "write-tree") == _git(reference, "write-tree")
+            assert {
+                k: v for k, v in _snapshot(res["path"]).items() if k != "target/obj.bin"
+            } == _snapshot(reference)
+            assert res["seed"]["artifacts"]["target"]["status"] == "seeded"
+            for rel, src in (
+                ("big.bin", os.path.join(path, "big.bin")),
+                ("target/obj.bin", os.path.join(path, "target", "obj.bin")),
+            ):
+                dst = os.path.join(res["path"], rel)
+                subprocess.run(["sync", "-f", dst], check=False)
+                with open(src, "rb") as a, open(dst, "rb") as b:
+                    assert a.read() == b.read()
+                sx, dx = _extents(src), _extents(dst)
+                assert sx and dx
+                assert [e[0] for e in sx] == [e[0] for e in dx], (rel, sx, dx)
+                assert all(e[1] for e in dx), (rel, "extents not flagged shared", dx)
+            # the plain reference does not share extents with the source
+            assert [e[0] for e in _extents(os.path.join(reference, "big.bin"))] != [
+                e[0] for e in _extents(os.path.join(path, "big.bin"))
+            ]
+        else:
+            # This host's filesystem cannot reflink: the documented refusal
+            # path is what gets proven unmocked — the plain checkout is
+            # identical to a real ``git worktree add`` and the seeding is
+            # reported as not-supported and never copied.
+            assert "does not support" in support.reason
+            assert res["checkout"] == {
+                "path": "plain",
+                "reason": "filesystem does not support reflinks",
+                "fallback": False,
+            }
+            assert res["seed"]["status"] == "skipped"
+            assert "does not support" in res["seed"]["reason"]
+            assert not os.path.exists(os.path.join(res["path"], "target"))
+            git_wt = os.path.join(base_dir, "gitwt")
+            _git(path, "worktree", "add", "-q", "-b", "gitplain", git_wt, "main")
+            assert _git(res["path"], "status", "--porcelain") == ""
+            assert _git(res["path"], "write-tree") == _git(git_wt, "write-tree")
+            assert _snapshot(res["path"]) == _snapshot(git_wt)
     finally:
         shutil.rmtree(base_dir, ignore_errors=True)

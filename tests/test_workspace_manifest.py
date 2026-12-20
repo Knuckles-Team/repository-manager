@@ -439,15 +439,26 @@ def test_default_workspace_yml_is_the_packaged_seed_and_lists_repositories(monke
     from repository_manager import repository_manager as rm
 
     monkeypatch.delenv("WORKSPACE_YML", raising=False)
-    rm = importlib.reload(rm)
-    assert (
-        Path(rm.DEFAULT_WORKSPACE_YML)
-        == workspace_manifest.default_packaged_seed_path()
-    )
-    seed = yaml.safe_load(Path(rm.DEFAULT_WORKSPACE_YML).read_text(encoding="utf-8"))
-    repositories, _, _ = select_repositories(seed)
-    assert len(repositories) > 100
-    assert not [r for r in repositories if "homelab" in r]
+    # importlib.reload re-executes the module and rebinds every top-level
+    # name to a fresh object, while ``from ... import`` bindings made before
+    # the reload still name the originals.  Restore the pre-reload objects
+    # afterwards so the reload never leaks a second identity of the module's
+    # names into the rest of the session.
+    originals = dict(vars(rm))
+    try:
+        rm = importlib.reload(rm)
+        assert (
+            Path(rm.DEFAULT_WORKSPACE_YML)
+            == workspace_manifest.default_packaged_seed_path()
+        )
+        seed = yaml.safe_load(
+            Path(rm.DEFAULT_WORKSPACE_YML).read_text(encoding="utf-8")
+        )
+        repositories, _, _ = select_repositories(seed)
+        assert len(repositories) > 100
+        assert not [r for r in repositories if "homelab" in r]
+    finally:
+        vars(rm).update(originals)
 
 
 # spec: RM-RELEASE-R020

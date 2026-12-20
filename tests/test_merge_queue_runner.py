@@ -486,13 +486,23 @@ def test_selected_roots_stop_before_starting_past_global_deadline(
     assert result == 1
 
 
-@pytest.mark.skipif(
-    sys.platform == "win32",
-    reason="cgroups are a Linux kernel feature; Windows has no cgroup to escape",
-)
+# spec: RM-GOVERNANCE-R028
 def test_cgroup_escape_fails_closed_and_kills_the_child(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    if sys.platform == "win32":
+        # cgroups are a Linux kernel feature. On Windows the documented
+        # probe answers are "no cgroup information": membership is the
+        # empty string and no violation is reportable, because containment
+        # there is process-tree termination.
+        from repository_manager.merge_queue_runner import (
+            _cgroup_violation,
+            _process_cgroup,
+        )
+
+        assert _process_cgroup(os.getpid()) == ""
+        assert _cgroup_violation(os.getpid(), "", set()) is None
+        return
     _workspace(tmp_path)
     repository = declared_repositories(tmp_path)[0]
     executable = tmp_path / "escape-runner"

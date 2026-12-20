@@ -110,6 +110,7 @@ def test_stores_resolve_default_path_through_state_home(
 # -- descriptor-anchored operations without dir_fd ---------------------------
 
 
+# spec: RM-GOVERNANCE-R032
 @pytest.mark.usefixtures("emulated")
 def test_emulated_handles_read_write_and_nest(tmp_path: Path) -> None:
     with open_directory(tmp_path / "a" / "b", create=True) as handle:
@@ -137,10 +138,10 @@ def test_emulated_open_rejects_symlink_component(tmp_path: Path) -> None:
     real = tmp_path / "real"
     real.mkdir()
     link = tmp_path / "link"
-    try:
-        link.symlink_to(real, target_is_directory=True)
-    except (OSError, NotImplementedError):  # host lacks symlinks
-        pytest.skip("symlinks unavailable on this host")
+    # The product's own portable link creation: a symlink where the host has
+    # them, a junction on Windows. Every supported host can make the link,
+    # so the refusal below is proven wherever this test runs.
+    pfs.create_dir_link(link, real)
     with pytest.raises(OperationBoundaryError):
         open_directory(link / "child")
 
@@ -183,11 +184,17 @@ def test_open_root_is_the_anchor() -> None:
 def test_posix_handles_are_real_descriptors(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    if not pfs.native_dir_fd():
-        pytest.skip("host has no dir_fd support")
+    native = pfs.native_dir_fd()
     with open_directory(tmp_path) as handle:
-        assert not pfs.is_token(handle.fd)
-        assert pfs.fd_path(handle.fd) == f"/proc/self/fd/{handle.fd}"
+        # The handle's descriptor is real exactly when the host has native
+        # dir_fd support; otherwise it is a host-private token whose child
+        # path is the registered directory path. Both answers are asserted
+        # on every supported host.
+        assert pfs.is_token(handle.fd) is (not native)
+        if native:
+            assert pfs.fd_path(handle.fd) == f"/proc/self/fd/{handle.fd}"
+        else:
+            assert pfs.fd_path(handle.fd) == str(tmp_path)
 
 
 @pytest.mark.usefixtures("windows")
@@ -390,12 +397,11 @@ def test_replace_link_on_windows_removes_existing_link_first(
     (tmp_path / "old").mkdir()
     (tmp_path / "new").mkdir()
     link = tmp_path / "link"
-    try:
-        link.symlink_to(tmp_path / "old", target_is_directory=True)
-    except (OSError, NotImplementedError):
-        pytest.skip("symlinks unavailable on this host")
+    # The product's portable link creation, so the premise (an existing
+    # directory link) holds on every supported host.
+    pfs.create_dir_link(link, tmp_path / "old")
     staged = tmp_path / "staged"
-    staged.symlink_to(tmp_path / "new", target_is_directory=True)
+    pfs.create_dir_link(staged, tmp_path / "new")
     removed: list[str] = []
     real_rmdir = os.rmdir
 
@@ -439,9 +445,19 @@ def test_directory_fsync_is_noop_on_windows(
     _fsync_directory(tmp_path)
 
 
-def test_directory_fsync_flushes_on_posix(tmp_path: Path) -> None:
+def test_directory_fsync_flushes_on_posix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     if pfs.is_windows():
-        pytest.skip("posix only")
+        # Windows has no directory fsync: the documented behaviour is a
+        # no-op that never opens the directory, proven here by making any
+        # open call on the Windows path fail the test.
+        def forbidden(*_a: object, **_k: object) -> int:
+            raise AssertionError("a directory must not be opened on Windows")
+
+        monkeypatch.setattr(os, "open", forbidden)
+        pfs.fsync_directory_path(tmp_path)
+        return
     pfs.fsync_directory_path(tmp_path)
     with pytest.raises(FileNotFoundError):
         pfs.fsync_directory_path(tmp_path / "absent")

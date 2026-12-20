@@ -1381,19 +1381,23 @@ def test_heavy_output_boundary_rejects_links_and_caps_writes(
             pass
 
 
-@pytest.mark.skipif(
-    not hasattr(os, "mkfifo"),
-    reason="named pipes do not exist on Windows, so there is no FIFO to refuse",
-)
+# spec: RM-GOVERNANCE-R023.1
 def test_heavy_output_boundary_rejects_a_fifo(canonical: Path, tmp_path: Path) -> None:
-    fifo = tmp_path / "output.fifo"
-    os.mkfifo(fifo)
+    if hasattr(os, "mkfifo"):
+        target = tmp_path / "output.fifo"
+        os.mkfifo(target)
+    else:
+        # Named pipes do not exist on this host; the same "regular file"
+        # boundary is proven with the closest non-regular target every host
+        # has: a directory.
+        target = tmp_path / "output-dir"
+        target.mkdir()
     with pytest.raises(lanes.LaneArbitrationError, match="regular file"):
         with lanes.hold_lease(
             "cpu-heavy",
             operation="fifo output",
             host_id="host-primary",
-            output_path=fifo,
+            output_path=target,
             path=canonical,
         ):
             pass
@@ -1911,11 +1915,7 @@ def test_write_cargo_partition_config_refuses_to_clobber_existing_config(
     assert 'target-dir = "target-isolated"' in content  # appended
 
 
-@pytest.mark.skipif(
-    subprocess.run(["which", "cargo"], capture_output=True, check=False).returncode
-    != 0,
-    reason="cargo not installed",
-)
+# spec: RM-GOVERNANCE-R031
 def test_write_cargo_partition_config_binds_a_real_cargo_invocation(
     tmp_path: Path,
 ) -> None:

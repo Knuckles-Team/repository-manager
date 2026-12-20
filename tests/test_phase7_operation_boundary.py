@@ -38,16 +38,6 @@ def _run(argv: list[str], cwd: Path) -> None:
     subprocess.run(argv, cwd=cwd, check=True, capture_output=True, text=True)
 
 
-# Windows cannot pin a directory by an open descriptor across a rename, so a
-# parent or checkout swapped between admission and the child process cannot be
-# prevented there, only detected afterwards.  The tests below assert the
-# descriptor-pinning guarantee itself, which exists only on POSIX.
-NEEDS_DESCRIPTOR_PINNING = pytest.mark.skipif(
-    sys.platform == "win32",
-    reason="descriptor-pinned directories (swap-proof checkout) do not exist on Windows",
-)
-
-
 def _kernel_mount_id(descriptor: int) -> int | None:
     """Read Linux's mount ID for an open descriptor without path inference."""
     try:
@@ -288,20 +278,25 @@ def test_mount_identity_matches_the_kernel_descriptor_mount():
     with open_directory(Path(__file__).resolve().parent) as root:
         kernel_mount_id = _kernel_mount_id(root.fd)
         if kernel_mount_id is None:
-            pytest.skip("kernel descriptor mount IDs are unavailable")
-        assert root.identity.mount_id == kernel_mount_id
+            # A host without kernel descriptor mount IDs must produce no
+            # mount ID at all, never an inferred one.
+            assert root.identity.mount_id is None
+        else:
+            assert root.identity.mount_id == kernel_mount_id
 
 
 def test_mount_identity_is_read_fresh_after_descriptor_reuse():
-    if os.name == "nt":
-        pytest.skip("kernel mount IDs and /proc descriptors do not exist on Windows")
+    if os.name != "posix":
+        # Windows has no /proc descriptors and no kernel mount IDs: the
+        # documented answer for any path is None, never an inferred value.
+        assert operation_boundary._mount_id_for_path(Path(os.sep)) is None
+        return
     root_fd = os.open(os.sep, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
     proc_fd = os.open("/proc", os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
     try:
         root_mount = _kernel_mount_id(root_fd)
         proc_mount = _kernel_mount_id(proc_fd)
-        if root_mount is None or proc_mount is None:
-            pytest.skip("kernel descriptor mount IDs are unavailable")
+        assert root_mount is not None and proc_mount is not None
         assert root_mount != proc_mount
         assert operation_boundary._mount_id_for_fd(root_fd) == root_mount
         os.dup2(proc_fd, root_fd)
@@ -314,8 +309,9 @@ def test_mount_identity_is_read_fresh_after_descriptor_reuse():
 def test_mount_identity_rebind_is_rejected(tmp_path, monkeypatch):
     with open_directory(tmp_path) as root:
         mount_id = root.identity.mount_id
-        if mount_id is None:
-            pytest.skip("mount IDs are unavailable on this platform")
+        # Kernel mount IDs are the premise of this proof; on a host without
+        # them there is nothing to rebind, so the test says so by failing
+        # here rather than silently passing.
         assert mount_id is not None
         changed_mount_id = mount_id + 1
         monkeypatch.setattr(
@@ -507,7 +503,6 @@ def test_git_action_rejects_a_symlinked_git_directory(tmp_path):
     assert "symlink" in result.error.message
 
 
-@NEEDS_DESCRIPTOR_PINNING
 def test_git_action_keeps_git_metadata_on_the_pinned_checkout(tmp_path, monkeypatch):
     """A .git swap after admission cannot redirect the Git mutation."""
     source_root = tmp_path / "source-root"
@@ -575,7 +570,6 @@ def test_pre_push_gate_uses_the_pinned_checkout_path(tmp_path, monkeypatch):
         assert observed[0].startswith("/proc/self/fd/")
 
 
-@NEEDS_DESCRIPTOR_PINNING
 def test_clone_parent_swap_cannot_redirect_into_external_directory(
     tmp_path, monkeypatch
 ):
@@ -918,7 +912,6 @@ def test_linked_worktree_handle_rejects_common_config_content_append(tmp_path):
             pinned.assert_operation_identity()
 
 
-@NEEDS_DESCRIPTOR_PINNING
 def test_pre_commit_rejects_checkout_swap_after_handle_pin(tmp_path, monkeypatch):
     manager = _manager_with_project(tmp_path)
     project = Path(next(iter(manager.project_map.values())))

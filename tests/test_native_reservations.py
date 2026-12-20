@@ -657,15 +657,16 @@ def test_from_graph_client_binds_generated_sync_namespace() -> None:
     assert port.is_current(record.work_item_id, record.attempt, record.fence)
 
 
+# spec: RM-GOVERNANCE-R024
 def test_actual_generated_sync_wrapper_shape_binds_without_async_bridge() -> None:
-    client_module = pytest.importorskip("medulla.client")
-    sync_type = getattr(client_module, "SyncEpistemicGraphClient", None)
-    if sync_type is None:
-        pytest.skip("generated sync client is unavailable")
-    assert sync_type is not None
+    # medulla is a locked dependency of this package, so its generated sync
+    # client is always importable; the binding is proven against the real
+    # class shape on every host that runs the suite.
+    from medulla.client import SyncMedullaClient
+
     record = _record()
     native = FakeNativeClient(record)
-    generated = object.__new__(sync_type)
+    generated = object.__new__(SyncMedullaClient)
     generated.work_items = native
     generated.supports = native.supports
     port = NativeWorkItemReservationPort.from_graph_client(
