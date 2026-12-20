@@ -1,0 +1,8 @@
+RM-RELEASE-R001: VERIFIED ['tests/test_fleet_release_gate.py:34']
+RM-RELEASE-R002: VERIFIED ['tests/test_docs_readiness_fleet_action.py:707', 'tests/test_fleet_census.py:27', 'tests/test_fleet_source_universe.py:105']
+RM-RELEASE-R003: VERIFIED ['tests/test_fleet_order_receipt.py:124', 'tests/test_phase_direction.py:131', 'tests/test_workspace_release_dag.py:196']
+RM-RELEASE-R004: VERIFIED ['tests/test_fleet_order_receipt.py:143', 'tests/test_workspace_release_plan.py:252', 'tests/test_workspace_release_plan.py:468']
+RM-RELEASE-R006: VERIFIED ['tests/test_fleet_release_gate.py:128']
+RM-RELEASE-R007: VERIFIED ['tests/test_durable_build_broker.py:1747', 'tests/test_repository_job_service.py:276', 'tests/test_repository_job_service.py:438']
+RM-RELEASE-R010: VERIFIED ['tests/test_rollout_propagation.py:102', 'tests/test_rollout_propagation.py:124', 'tests/test_rollout_propagation.py:137', 'tests/test_rollout_propagation.py:560', 'tests/test_rollout_propagation.py:763']
+ALL VERIFIED

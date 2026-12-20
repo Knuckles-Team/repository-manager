@@ -1,0 +1,20 @@
+ok   RM-RELEASE-R002 test_manifest_selection_drift_fails_closed_before_generator
+ok   RM-RELEASE-R007 test_worker_surfaces_release_reconciliation_without_rerunning
+ok   RM-RELEASE-R002 test_bounded_census_captures_four_evidence_families
+ok   RM-RELEASE-R003 test_fleet_scc_census_reports_each_exact_component
+ok   RM-RELEASE-R004 test_fleet_plan_binding_rejects_stale_or_tampered_order
+ok   RM-RELEASE-R001 test_incomplete_census_refuses_before_any_live_release_authority
+ok   RM-RELEASE-R006 test_open_cutover_refuses_legacy_git_routes_before_effect
+ok   RM-RELEASE-R002 test_extra_tracked_source_refuses_manifest_self_attestation
+ok   RM-RELEASE-R003 test_phase4_runtime_dependency_on_phase5_package_fails
+ok   RM-RELEASE-R007 test_retry_chain_consumes_the_original_budget_without_replenishing_it
+ok   RM-RELEASE-R007 test_reconcile_enqueues_idempotent_follow_up_without_inline_mutation
+ok   RM-RELEASE-R010 test_cascade_over_four_levels_orders_dependents_and_predicts_versions
+ok   RM-RELEASE-R010 test_new_repository_is_picked_up_without_configuration
+ok   RM-RELEASE-R010 test_unreadable_manifest_is_reported_not_dropped
+ok   RM-RELEASE-R010 test_archived_repositories_are_excluded_by_the_forge_flag
+ok   RM-RELEASE-R010 test_the_planner_reads_the_graph_the_engine_uses
+ok   RM-RELEASE-R003 test_cycle_refuses_before_a_graph_is_returned
+ok   RM-RELEASE-R004 test_plan_digest_and_stages_are_independent_of_input_order
+ok   RM-RELEASE-R004 test_profile_source_and_consent_changes_change_exact_digest
+bindings: 19 checked, 0 failed
