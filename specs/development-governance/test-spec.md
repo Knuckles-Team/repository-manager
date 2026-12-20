@@ -46,7 +46,7 @@ Run `pre-commit run --all-files`, the applicable CCCC staged complexity check (n
 
 ## Row test entries
 
-- `RM-GOVERNANCE-R018.1`: `tests/test_dependency_readiness.py::test_uv_cache_symlink_install_resolves_the_packaged_seed` installs this package with `uv pip install --link-mode=symlink` into a disposable virtual environment, asserts the installed packaged seed really carries symlink components, observes the packaged branch of `_find_workspace_manifest` resolve it to a real path that `_load_manifest_table` reads, and observes the same symlinked path passed as a user-supplied manifest is still refused.
+- `RM-GOVERNANCE-R018.1`: `tests/test_dependency_readiness.py::test_uv_cache_symlink_install_resolves_the_packaged_seed` installs this package with `uv pip install --link-mode=symlink` into a disposable virtual environment, asserts the installed packaged seed really carries symlink components, observes the packaged branch of `_find_workspace_manifest` resolve it to a real path that `_load_manifest_table` reads, and observes the same symlinked path passed as a user-supplied manifest is still refused. The test asserts its `uv` prerequisite at run time and fails — never defers — when the wheel build or the symlink-linked install does not succeed.
 
 ## Failure modes
 

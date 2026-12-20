@@ -944,11 +944,10 @@ def test_uv_cache_symlink_install_resolves_the_packaged_seed(tmp_path, monkeypat
     install location to a real path ``_load_manifest_table`` reads — while
     the same symlinked path passed as a user-supplied manifest is still
     refused."""
-    if shutil.which("uv") is None:
-        pytest.skip(
-            "uv is not installed; cannot build a wheel and install it "
-            "with --link-mode=symlink"
-        )
+    # uv is a declared prerequisite of this proof, asserted at run time:
+    # a host without it fails the test instead of silently dropping the
+    # only end-to-end cache-symlink install evidence.
+    assert shutil.which("uv") is not None, "uv must be installed to run this proof"
     repo_root = Path(__file__).resolve().parents[1]
     dist = tmp_path / "dist"
     built = subprocess.run(
@@ -979,11 +978,7 @@ def test_uv_cache_symlink_install_resolves_the_packaged_seed(tmp_path, monkeypat
         capture_output=True,
         text=True,
     )
-    if installed.returncode != 0:
-        pytest.skip(
-            "this host cannot produce a symlink-linked install: "
-            f"{installed.stderr.strip()}"
-        )
+    assert installed.returncode == 0, installed.stderr
     site_packages = [
         candidate
         for candidate in (
