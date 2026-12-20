@@ -1,0 +1,5 @@
+ok   RM-CONNECTOR-R001 test_no_private_sdk_or_orchestration_import_in_production_modules
+ok   RM-CONNECTOR-R001 test_scion_sdk_mcp_dependency_is_declared_once
+ok   RM-CONNECTOR-R002 test_every_orchestration_import_has_one_disposition_and_none_is_dynamic
+ok   RM-CONNECTOR-R006 test_no_retired_package_name_in_production_code
+bindings: 4 checked, 0 failed

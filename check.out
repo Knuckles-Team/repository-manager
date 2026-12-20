@@ -1,0 +1,4 @@
+RM-CONNECTOR-R001: VERIFIED ['tests/test_connector_sdk_boundary.py:110', 'tests/test_connector_sdk_boundary.py:120']
+RM-CONNECTOR-R002: VERIFIED ['tests/test_import_inventory.py:60']
+RM-CONNECTOR-R006: VERIFIED ['tests/test_retired_names.py:75']
+ALL VERIFIED
