@@ -17,7 +17,7 @@ from mcp.types import ToolAnnotations
 from scion_sdk.mcp.call_context import APPROVAL_META_KEY
 from scion_sdk.mcp.destructive import declared_destructive_actions
 
-from repository_manager import mcp_server
+from repository_manager import mcp_server, worktree
 from repository_manager.api import git_operations
 from repository_manager.connector_contracts import EFFECTS
 from repository_manager.tool_effects import action_effects
@@ -126,6 +126,8 @@ def workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]
         "subdirectories: {}\n"
     )
     monkeypatch.setattr(mcp_server, "DEFAULT_WORKSPACE", str(root))
+    # Read at import, so the state folder above does not move it.
+    monkeypatch.setattr(worktree, "WORKTREE_ROOT", str(tmp_path / "worktrees"))
     yield root
 
 
@@ -281,6 +283,7 @@ def test_lease_stage_and_local_commit_need_no_approval(workspace: Path) -> None:
     leased = _call("rm_worktree_add", meta=None, repo="demo", branch="feat/one")
     assert leased["created"] is True
     checkout = Path(leased["path"])
+    assert checkout.is_relative_to(workspace.parent)
     assert _git("branch", "--show-current", cwd=checkout) == "feat/one"
     main = _git("rev-parse", "main", cwd=demo)
 
