@@ -35,3 +35,8 @@ One task per leaf row of `requirements.md`, producer first: census, graph and di
 - [ ] T028 [US3] RM-RELEASE-R034.2 Wait for the published and starting versions of a group; bind `tests/test_rollout_campaign.py::test_a_group_waits_for_published_and_starting_versions` (planned).
 - [ ] T029 [US3] RM-RELEASE-R034.3 Stop a campaign at the first unaccepted difference; bind `tests/test_rollout_campaign.py::test_the_first_difference_stops_every_later_repository` (planned).
 - [ ] T040 [US3] RM-RELEASE-R040 Releases are listed in one read-only ledger
+- [ ] T041 [US1] RM-RELEASE-R033.1 Add the webhook receiver, `ci_samples` and the budgeted fallback; bind the tests.
+- [ ] T042 [US1] RM-RELEASE-R033.2 Add `train_transition` and the call in `Rollout`; bind the test.
+- [ ] T043 [US1] RM-RELEASE-R033.3 Add `smoke_result`; bind the test.
+- [ ] T044 [US1] RM-RELEASE-R033.4 Add `credential_samples` and the manifest list; bind the test.
+- [ ] T045 [US1] RM-RELEASE-R033.5 Add `lifecycle_signals.py`, the outbox and the timer unit; bind the tests.

@@ -7,3 +7,8 @@
 5. For a campaign with a release, read the state of the group before the next one starts (`RM-RELEASE-R034.2`, planned).
 
 Prove it with `uv run pytest tests/test_rollout_propagation.py -q` and, when the campaign exists, `uv run pytest tests/test_rollout_campaign.py -q` (planned).
+# RM-RELEASE — Quickstart
+
+Run `python -m pytest -q tests/test_lifecycle_signals.py tests/test_forge_webhook.py tests/test_signal_outbox.py` for the served proof of the signal rows.
+
+Scenario `RM-RELEASE-R033.5`: queue one lifecycle event while the ingress refuses it. The outbox keeps the entry and `rm_signal_outbox_depth` is 1. When the ingress accepts it, the entry leaves and the depth is 0.
