@@ -90,6 +90,21 @@ _GIT_POINTER_ENV_NAMES = (
 )
 
 
+def scrub_leaked_git_env() -> None:
+    """Remove git's own variables from this process.
+
+    It runs when this file is imported. A fixture with module or session scope
+    is built before ``_isolate_process_state`` cleans the environment for the
+    first test, so its ``git init`` would act on the real repository.
+    """
+    for name in list(os.environ):
+        if name in _GIT_ENV_LEAK_NAMES or name.startswith(_GIT_ENV_LEAK_PREFIXES):
+            del os.environ[name]
+
+
+scrub_leaked_git_env()
+
+
 def isolated_git_subprocess_env() -> dict[str, str]:
     """A copy of the process environment with git-hook-leaked vars stripped."""
     return {

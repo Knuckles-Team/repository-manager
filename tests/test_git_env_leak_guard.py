@@ -18,6 +18,7 @@ vulnerability (the negative control) cannot cause the damage it demonstrates.
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -27,6 +28,7 @@ from tests.conftest import (
     _TRUE_POPEN_INIT,
     LeakedGitPointerEnvError,
     isolated_git_subprocess_env,
+    scrub_leaked_git_env,
 )
 from tests.fixtures.repo_config import read_local_config, write_local_config
 
@@ -139,3 +141,19 @@ def test_without_the_guard_the_leaked_git_dir_genuinely_corrupts_the_wrong_repo(
         "itself is stale and the positive-control test above proves nothing"
     )
     assert _core_bare(throwaway_repo) in ("", "false")
+
+
+@pytest.fixture(scope="module")
+def pointers_seen_by_a_module_fixture() -> list[str]:
+    """What a fixture sees that is built before the first test is cleaned."""
+    return [name for name in ("GIT_DIR", "GIT_INDEX_FILE") if name in os.environ]
+
+
+def test_a_module_fixture_never_sees_a_leaked_pointer(
+    pointers_seen_by_a_module_fixture: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert pointers_seen_by_a_module_fixture == []
+    monkeypatch.setenv("GIT_DIR", "elsewhere/.git")
+    monkeypatch.setenv("GIT_INDEX_FILE", "elsewhere/.git/index")
+    scrub_leaked_git_env()
+    assert "GIT_DIR" not in os.environ and "GIT_INDEX_FILE" not in os.environ
