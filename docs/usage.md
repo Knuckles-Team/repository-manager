@@ -256,7 +256,8 @@ canonical manifest, or, when it should really go, remove it from the seed first.
 
 `maintenance.phases` says which way dependencies may point: a repository must not
 depend on a package of a later phase. `--phase-direction` checks exactly that, and
-names under `notes` each repository without a Python package. A
+names under `notes` each repository without a Python package. An import in test code
+(`test`, `tests`, `e2e`) is reported and does not block; one in `scripts` does. A
 phase is not an order of releases or of the rollout. No command bumps, publishes
 or deploys by phase. `repository-manager rollout` orders its levels by the dependencies
 it finds in the repositories. A phase without `projects` owns every repository

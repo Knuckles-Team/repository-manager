@@ -1209,8 +1209,8 @@ def _find_workspace_manifest(
 # * Edge classes: ``runtime`` (``project.dependencies``), ``optional``
 #   (``project.optional-dependencies``), ``dependency-group`` (PEP 735
 #   ``[dependency-groups]`` and ``tool.uv.dev-dependencies``), ``import``
-#   (production source) and ``test-import`` (a file under a ``test``/``tests``
-#   directory, ``test_*.py``, ``*_test.py`` or ``conftest.py``). Every class
+#   (production source) and ``test-import`` (a file under a ``test``/``tests``/
+#   ``e2e`` directory, ``test_*.py``, ``*_test.py`` or ``conftest.py``). Every class
 #   pointing later is reported; all but ``test-import`` block.
 # * Import scan: ``import``/``from`` statements and literal dynamic-import
 #   probes read from the AST (relative
@@ -1388,7 +1388,7 @@ _IMPORT_SCAN_SKIPPED_DIRECTORIES = frozenset(
 )
 
 #: Directory names that make every Python file beneath them test code.
-_TEST_DIRECTORY_NAMES = frozenset({"test", "tests"})
+_TEST_DIRECTORY_NAMES = frozenset({"test", "tests", "e2e"})
 
 PhaseEdgeClass = Literal[
     "runtime", "optional", "dependency-group", "import", "test-import"

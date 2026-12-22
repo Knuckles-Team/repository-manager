@@ -36,7 +36,7 @@ The version follows 3.6.0, which the package index already holds.
 - `rm_git_raw` (always refused), `rm_gates_repos` (never an action), `repository_manager_set_threads` and `repository_manager_load_projects_from_yaml` (their effect ended with the call).
 
 ### Fixed
-- The phase check knows the connectors again. It looked for them under `agents`, so every one of them counted as a repository without a phase. A repository without a Python package is named in `notes` with the reason and is no error.
+- The phase check knows the connectors again. It looked for them under `agents`, so every one of them counted as a repository without a phase. A repository without a Python package is named in `notes` with the reason and is no error. Files under `e2e` count as tests.
 - The packaged workspace seed lists `arbora-ide` and the selector `core-projects`, and every public project has a phase.
 - The bulk and workspace `repository_manager_*` tools work on the loaded manifest; they always saw an empty project list.
 - `rm_gates_audit_fail_fast`, `rm_gates_xdist_plan` and `rm_gates_xdist_apply` accept repository names and `fleet`.

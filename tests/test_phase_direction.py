@@ -236,6 +236,21 @@ def test_a_repository_without_a_python_package_is_noted_not_an_error(
     assert _check(tmp_path, _manifest(tmp_path)).errors != []
 
 
+# spec: RM-RELEASE-R003
+@pytest.mark.parametrize(
+    ("folder", "blocks"), [("e2e/fixtures", False), ("scripts", True)]
+)
+def test_an_end_to_end_fixture_is_test_code_and_a_script_is_not(
+    tmp_path: Path, folder: str, blocks: bool
+) -> None:
+    _source(tmp_path, f"{AU}/{folder}/host.py", "import arbora\n")
+
+    report = _check(tmp_path, _manifest(tmp_path), "scion-sdk")
+
+    assert [edge.blocking for edge in report.violations] == [blocks]
+    assert report.ok is not blocks
+
+
 # (c) --------------------------------------------------------------------------
 
 
