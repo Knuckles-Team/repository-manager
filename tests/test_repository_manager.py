@@ -77,7 +77,7 @@ def test_workspace_config_parsing(sample_workspace_yml):
 
     assert "arbora" in config.subdirectories
     assert config.maintenance is not None
-    assert config.maintenance.phases[0].name == "Phase 1: GitHub Pipelines"
+    assert config.maintenance.phases[0].name == "Phase 1: Pipelines, release tool and archive"
 
 
 @patch("repository_manager.repository_manager.Git.git_action")
