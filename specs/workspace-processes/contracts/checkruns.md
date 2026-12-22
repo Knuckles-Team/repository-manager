@@ -4,6 +4,7 @@ Seam between the workspace host and its readers. The connector records one `Chec
 
 Provider: repository-manager RM-WORKSPACE-PROCESSES-R004.3
 Consumer: arbora-ide IDE-EDITOR-R002.2
+Consumer: arbora ARBORA-OPS-R946.8
 
 ## Wire shape
 
@@ -17,7 +18,7 @@ The record is the closed `CheckRun` of `data-model.md`, with `schema_version` 1.
 
 ## Authoritative types
 
-The `CheckRun` model of the connector (planned in `packages/workspace-host/glebe_connector/processes/checks.py`) and the closed record `CheckRun` of arbora.
+The `CheckRun` model of the connector (planned in `packages/workspace-host/glebe_connector/processes/checks.py`) and the closed record `CheckRun` of `ARBORA-OPS-R946.1`.
 
 ## Test vectors
 

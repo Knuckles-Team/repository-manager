@@ -40,3 +40,14 @@ One task per leaf row of `requirements.md`, producer first: census, graph and di
 - [ ] T043 [US1] RM-RELEASE-R033.3 Add `smoke_result`; bind the test.
 - [ ] T044 [US1] RM-RELEASE-R033.4 Add `credential_samples` and the manifest list; bind the test.
 - [ ] T045 [US1] RM-RELEASE-R033.5 Add `lifecycle_signals.py`, the outbox and the timer unit; bind the tests.
+- [ ] T046 [US2] RM-RELEASE-R047 Wait for the complete artifact set before publishing, and refuse a partial publish
+- [ ] T047 [US1] RM-RELEASE-R043 Wait for the release.
+  - Files: new: `repository_manager/release_train.py`, new: `tests/test_release_train.py`.
+  - Outcome: The test must start before the release, serve it during the wait, and never serve it.
+  - Refusal triggers: RELEASE_NOT_SERVED.
+  - Accept: `pytest tests/test_release_train.py::test_a_level_waits_until_its_release_is_served -q`.
+- [ ] T048 [US1] RM-RELEASE-R048 Write the train machine.
+  - Files: new: `repository_manager/release_train.py`, new: `tests/test_release_train.py`.
+  - Outcome: The test must try every pair, fail the second of three releases, go on, and give a cycle.
+  - Refusal triggers: TRAIN_TRANSITION_REFUSED, TRAIN_CYCLE.
+  - Accept: `pytest tests/test_release_train.py::test_every_pair_of_state_and_event_is_legal_or_refused -q`.

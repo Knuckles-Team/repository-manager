@@ -86,7 +86,7 @@ The repository pre-commit hooks apply: `spec` and `secret-fields`, plus the conn
 
 ## Production caller chain
 
-The door calls the connector tool for a served `workspace.*` operation. The SDK entry `glebe-connector` (`pyproject.toml`, planned) → `scion_sdk/connector/__init__.py` `run` → `create_mcp_server` (`scion_sdk/mcp/server.py:109`) → `ActorBindingMiddleware` (`scion_sdk/mcp/actor_binding.py:101`) → `WorkspaceApi` method (`packages/workspace-host/glebe_connector/api_client.py`, planned) → the owning module. The effect boundary is the checkout directory, the local store and the processes started through `spawn`.
+The door calls the connector tool for a served `workspace.*` operation (`ARBORA-OPS-R946.1`). The SDK entry `glebe-connector` (`pyproject.toml`, planned) → `scion_sdk/connector/__init__.py` `run` → `create_mcp_server` (`scion_sdk/mcp/server.py:109`) → `ActorBindingMiddleware` (`scion_sdk/mcp/actor_binding.py:101`) → `WorkspaceApi` method (`packages/workspace-host/glebe_connector/api_client.py`, planned) → the owning module. The effect boundary is the checkout directory, the local store and the processes started through `spawn`.
 
 ### Distribution and release
 

@@ -2,7 +2,6 @@
 
 Provider: repository-manager RM-WORKSPACE-HOST-R002.1
 Provider: repository-manager RM-WORKSPACE-HOST-R002.2
-Consumer: repository-manager RM-WORKSPACE-HOST-R001
 Provider: repository-manager RM-WORKSPACE-HOST-R005.3
 Provider: repository-manager RM-WORKSPACE-HOST-R005.4
 Provider: repository-manager RM-WORKSPACE-HOST-R005.6
@@ -10,6 +9,10 @@ Provider: repository-manager RM-WORKSPACE-HOST-R005.7
 Provider: repository-manager RM-WORKSPACE-HOST-R005.8
 Provider: repository-manager RM-WORKSPACE-HOST-R001.2
 Provider: repository-manager RM-WORKSPACE-HOST-R009.1
+Consumer: arbora ARBORA-OPS-R946.1
+Consumer: arbora ARBORA-OPS-R946.3
+Consumer: arbora ARBORA-OPS-R946.4
+Consumer: arbora ARBORA-OPS-R946.9
 
 The door serves the `workspace.*` operations. It routes each to the connector tool of the same name with dots turned into underscores. The host answers for one tenant at one location. The door serves `workspace.channel.open` itself. Arbora never dials into a client machine: a `local` host on a desktop registers through a reverse tunnel of the existing tunnel connector or through the desktop's own door.
 

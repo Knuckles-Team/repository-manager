@@ -13,6 +13,9 @@ Provider: scion-sdk SCION-CONNECTOR-CONTROL-R947
 Consumer: repository-manager RM-GOVERNANCE-R040.2
 Consumer: repository-manager RM-WORKSPACE-HOST-R001.2
 Consumer: repository-manager RM-WORKSPACE-HOST-R001.6
+Consumer: arbora ARBORA-OPS-R946.1
+Consumer: arbora ARBORA-OPS-R946.11
+Consumer: arbora ARBORA-OPS-R946.12
 
 The workspace host is the separate distribution `glebe-connector` of this repository (`packages/workspace-host/`, `RM-WORKSPACE-HOST`). It never runs `git worktree` itself and imports nothing from `repository_manager` (`RM-WORKSPACE-HOST-R010.1`). It calls the `rm_workspace_checkout_*` tools, and that checkout lease is its only seam to the manager. Arbora serves the `workspace.vcs.*` operations and calls the `rm_workspace_vcs_*` tools through the fleet call path, with the ids that the host gives only to the door.
 

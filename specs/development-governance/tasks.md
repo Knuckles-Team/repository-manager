@@ -47,3 +47,33 @@ One task per leaf row of `requirements.md`, producer first: the single authority
 - [ ] T049 [US1] RM-GOVERNANCE-R041.3 Write `reservation_transition` and call it from both authorities
 - [ ] T050 [US1] RM-GOVERNANCE-R041.4 Write `finding_transition` and make `DurableJobView` a projection only
 - [ ] T052 [US1] RM-GOVERNANCE-R040.2 Declare lease, staging, commit, branch and switch as ordinary writes and `push` as the one action with an approval
+- [ ] T056 [US1] RM-GOVERNANCE-R043 Join the measures and the governor.
+  - Files: new: `repository_manager/lane_signals.py`, new: `tests/test_lane_signals.py`.
+  - Outcome: The four children must pass together.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest tests/test_lane_signals.py::test_a_loaded_host_gets_no_heavy_lane -q`.
+- [ ] T057 [US1] RM-GOVERNANCE-R043.1 Export the lanes.
+  - Files: new: `repository_manager/lane_signals.py`, new: `tests/test_lane_signals.py`.
+  - Outcome: The test must move a lane through its states and read the measures.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest tests/test_lane_signals.py::test_each_lane_has_one_state -q`.
+- [ ] T058 [US1] RM-GOVERNANCE-R043.2 Export the slots.
+  - Files: new: `repository_manager/lane_signals.py`, new: `tests/test_lane_signals.py`.
+  - Outcome: The test must fill all slots, queue two tasks and read three measures.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest tests/test_lane_signals.py::test_slots_and_waiting_tasks_are_counted -q`.
+- [ ] T059 [US1] RM-GOVERNANCE-R043.3 Ask the governor.
+  - Files: new: `repository_manager/lane_signals.py`, new: `tests/test_lane_signals.py`.
+  - Outcome: The test must ask on a loaded host, on a free one and with old measures.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest tests/test_lane_signals.py::test_a_loaded_host_gets_no_heavy_lane -q`.
+- [ ] T060 [US1] RM-GOVERNANCE-R043.4 Count flaky checks.
+  - Files: new: `repository_manager/lane_signals.py`, new: `tests/test_lane_signals.py`.
+  - Outcome: The test must give the same flaky result three times and another one once.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest tests/test_lane_signals.py::test_one_cause_gives_one_defect -q`.
+- [ ] T061 [US1] RM-GOVERNANCE-R042 Take the number of workers from the environment.
+  - Files: `.pre-commit-config.yaml`, new: `tests/test_hook_worker_count.py`.
+  - Outcome: The test must run the command of the hook over a fixture suite and count its workers.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest tests/test_hook_worker_count.py::test_the_hook_starts_two_workers_without_a_value -q`.

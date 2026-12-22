@@ -110,5 +110,5 @@ Client frame -> Arbora `workspace.channel.open`, then `GET /api/v1/workspaces/{i
 
 - `contracts/connector-channels.md`: provider `SCION-CONNECTOR-CONTROL-R962.1` and `SCION-CONNECTOR-CONTROL-R962.2`, consumer `RM-WORKSPACE-PROCESSES-R006.1`.
 - `contracts/language-channel.md`: provider `RM-WORKSPACE-PROCESSES-R002.2`, consumer `IDE-EDITOR-R002.1`.
-- `contracts/checkruns.md`: provider `RM-WORKSPACE-PROCESSES-R004.3`, consumers `IDE-EDITOR-R002.2` and arbora.
+- `contracts/checkruns.md`: provider `RM-WORKSPACE-PROCESSES-R004.3`, consumers `IDE-EDITOR-R002.2` and `ARBORA-OPS-R946.8`.
 - `contracts/host-services.md`: provider the host family rows `RM-WORKSPACE-HOST-R001.1`, `RM-WORKSPACE-HOST-R001.3`, `RM-WORKSPACE-HOST-R001.4`, `RM-WORKSPACE-HOST-R002.3`, `RM-WORKSPACE-HOST-R005.2`, `RM-WORKSPACE-HOST-R005.3`, `RM-WORKSPACE-HOST-R005.4` and `RM-WORKSPACE-HOST-R005.5`, consumer the rows of this family that cite them.
