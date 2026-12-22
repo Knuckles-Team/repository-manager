@@ -1,7 +1,6 @@
 import asyncio
 import json
 from pathlib import Path
-import resource
 import subprocess
 import sys
 import tempfile
@@ -24,6 +23,16 @@ def test_rm_source_import_returns_receipt(tmp_path):
     assert body["tree_hash_matches"] == [True] * 6 and len(body["digest"]) == 64
 
 
+def _peak_rss_kib() -> int:
+    """The peak memory of this process alone.
+
+    ``ru_maxrss`` is not usable here: Linux carries the peak of the process that
+    started this one over into it, so it reports the size of the pytest worker.
+    """
+    status = Path("/proc/self/status").read_text()
+    return int(status.partition("VmHWM:")[2].split()[0])
+
+
 def _run_import_once() -> dict:
     """One 1000-changeset import: its duration, changeset count and peak RSS."""
     with tempfile.TemporaryDirectory(prefix="rm-import-full-") as work:
@@ -36,7 +45,7 @@ def _run_import_once() -> dict:
         return {
             "seconds": time.monotonic() - started,
             "changesets": body["changesets"],
-            "maxrss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+            "maxrss_kib": _peak_rss_kib(),
         }
 
 
