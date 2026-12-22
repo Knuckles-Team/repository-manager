@@ -30,3 +30,8 @@ One task per leaf row of `requirements.md`, producer first: census, graph and di
 - [x] T024 [US3] RM-RELEASE-R024 A bump that leaves the version or the lock behind fails the row
 - [x] T025 [US3] RM-RELEASE-R025 A main version the index does not serve is released as it is, and a requirements file is never edited
 - [ ] T026 [US3] RM-RELEASE-R026 A new repository has every setting the shared pipeline needs before its first pull request
+- [ ] T030 [US3] RM-RELEASE-R034 A scripted change goes over the repositories in groups: prove the child rows.
+- [ ] T027 [US3] RM-RELEASE-R034.1 Run a declared script change over repositories without a version change; bind `tests/test_rollout_campaign.py::test_a_campaign_commits_only_the_named_files_and_no_version` (planned).
+- [ ] T028 [US3] RM-RELEASE-R034.2 Wait for the published and starting versions of a group; bind `tests/test_rollout_campaign.py::test_a_group_waits_for_published_and_starting_versions` (planned).
+- [ ] T029 [US3] RM-RELEASE-R034.3 Stop a campaign at the first unaccepted difference; bind `tests/test_rollout_campaign.py::test_the_first_difference_stops_every_later_repository` (planned).
+- [ ] T040 [US3] RM-RELEASE-R040 Releases are listed in one read-only ledger

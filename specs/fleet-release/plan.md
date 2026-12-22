@@ -73,7 +73,15 @@ No unknowns that block planning; no `research.md`. The staged executor and the a
 8. **Tag-only publication.** The repository calls the canonical connector pipeline, which publishes only for pushed `v*` tags with its frozen-source and conflicting-tag guard; source CI stays independent. The bumper creates the tag and its commit together after validation.
 9. **Propagation.** `repository_manager/rollout.py` is the one executor for moving a package version through its dependents; the planner in `development/workspace_*.py` supplies the graph, the transitive dependents and the levels, fed by `rollout_graph.py` with the real workspace read at `origin/<default>`. The cheapest action per dependent, the range policy and the reference census are pure functions in `rollout_graph.py` and `rollout_refs.py`. The engine works in per-repository worktrees off `origin/<default>`, keeps a ledger keyed by (package, version, repository), validates each commit through the declared executor, optionally publishes through the declared command, and pushes directly to the default branch only with `--push`. There is no pull request. The bump is one function, `bump_version`, so the versioning tool behind it can change in one place. Executor, preparation, publication and relock commands are operator configuration (`propagation.yml`), never named in this public repository.
 
-Data entities are the existing frozen plan, census, order and permit types.
+Data entities are the existing frozen plan, census, order and permit types. One line for each design question:
+
+- Owner: this repository owns the plan, the ledger, the groups and the push. The script that changes a connector belongs to scion-sdk, and the publication belongs to pipelines.
+- Cohesion: the campaign uses the worktree, command, ledger and push stages of `rollout.py`, because they change together. The decision about groups and receipts stands in its own module.
+- Dependency direction: `rollout.py` calls `rollout_groups.py`, which imports only the ledger type. No module here imports scion-sdk; the script is a command.
+- Interface depth: one new action, `campaign`, in the command line and in the MCP tool.
+- Special cases: none by repository name. Selector, files, sizes and proof are data in `propagation.yml`.
+- State: the ledger is the only state. A restart reads it and goes on.
+- Environment: git, the reviewed commands and the package index.
 
 ## Phase 2: Task approach
 
