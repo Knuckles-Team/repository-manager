@@ -92,6 +92,31 @@ Independent test: the bound tests of `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-
 - The SDK default content registration and the connector identity entry point stay as declared by `SCION-CONNECTOR-CONTROL-R071` and `SCION-CONNECTOR-CONTROL-R073`.
 - The caller supplies the engine client; the connector never holds engine credentials.
 
+## Cross-connector use cases
+
+The connector's classes roll up to core classes, so the questions below join its records with those of other connectors. The pack ships no SHACL shape; each question names the declared domain and range that bound the data instead.
+
+### CQ-1 Which local worktrees belong to a repository that a Git host connector also records?
+
+- Join keys: the clone URL of the repository (`:cloneUrl`).
+- OWL: :GitRepository rdfs:subClassOf core:Repository; :worktreeOf links core:Worktree to :GitRepository.
+- SHACL: no shape is shipped; :worktreeOf has the domain core:Worktree and the range :GitRepository.
+- UQL: SELECT ?tree ?url WHERE { ?tree a core:Worktree ; :worktreeOf ?repo . ?repo :cloneUrl ?url }.
+
+### CQ-2 Which projects of the fleet failed their last validation, and which repository backs each?
+
+- Join keys: the repository a project belongs to (`:projectOfRepository`).
+- OWL: :Project rdfs:subClassOf core:SoftwareProject; :projectOfRepository links :Project to :GitRepository.
+- SHACL: no shape is shipped; :validationStatus has the domain :Project and the range xsd:string.
+- UQL: SELECT ?project ?repo WHERE { ?project a :Project ; :validationStatus "failed" ; :projectOfRepository ?repo }.
+
+### CQ-3 Which person has unfinished work in a repository that another connector assigns to them?
+
+- Join keys: the person's identity in the core class core:Person.
+- OWL: :authoredBy has the range core:Person; :GitRepository rdfs:subClassOf core:Repository.
+- SHACL: no shape is shipped; :dirty has the range xsd:boolean and :authoredBy the range core:Person.
+- UQL: SELECT ?person ?tree WHERE { ?tree a core:Worktree ; :authoredBy ?person ; :dirty true }.
+
 ## Overlap check
 
 Searched the specs of this repository for the effect, hint, confirmation and workspace manifest of served tools. `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005` holds the declaration and guard and is extended; `RM-GOVERNANCE-R029` and `RM-GOVERNANCE-R003` govern when a cleanup may delete and stay as they are. No other row owns the effect of a served tool. A second search for `git_action`, the command line and the unavailable providers found no row either, so `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R022` to `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R024` are new.
