@@ -44,9 +44,11 @@ CONFIRM_DESCRIPTION = (
     "that cannot be asked to approve it."
 )
 
-READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True)
+READ = ToolAnnotations(
+    read_only_hint=True, destructive_hint=False, idempotent_hint=True
+)
 DESTRUCTIVE = ToolAnnotations(
-    readOnlyHint=False, destructiveHint=True, idempotentHint=False
+    read_only_hint=False, destructive_hint=True, idempotent_hint=False
 )
 
 _ACTIONS = "__repository_manager_actions__"
