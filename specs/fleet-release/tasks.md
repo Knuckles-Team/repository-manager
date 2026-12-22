@@ -29,3 +29,4 @@ One task per leaf row of `requirements.md`, producer first: census, graph and di
 - [x] T023 [US3] RM-RELEASE-R023 Cargo and npm dependents move the same way
 - [x] T024 [US3] RM-RELEASE-R024 A bump that leaves the version or the lock behind fails the row
 - [x] T025 [US3] RM-RELEASE-R025 A main version the index does not serve is released as it is, and a requirements file is never edited
+- [ ] T026 [US3] RM-RELEASE-R026 A new repository has every setting the shared pipeline needs before its first pull request

@@ -75,6 +75,7 @@ Independent test: the bound tests of `RM-RELEASE-R009` to `RM-RELEASE-R019`.
 - **FR-016**: Cargo and npm dependents move like Python ones (`RM-RELEASE-R023`).
 - **FR-017**: A bump that leaves the version or the lock behind fails the row (`RM-RELEASE-R024`).
 - **FR-018**: A main version the index does not serve is released as it is; a requirements file is never edited (`RM-RELEASE-R025`).
+- **FR-019**: A new repository has every setting the shared pipeline needs before its first pull request, or the setup names what is missing (`RM-RELEASE-R026`).
 
 ## Success Criteria
 
