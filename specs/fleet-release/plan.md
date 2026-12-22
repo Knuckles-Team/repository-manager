@@ -109,3 +109,4 @@ Planner: no CLI or MCP verb exists yet; the library chain is `capture_complete_m
 - `MEDULLA-SDLC-R002.3` release and deployment records and `MEDULLA-SDLC-R003` gate verdicts, provider: medulla, consumer: `RM-RELEASE-R022`, contract in `contracts/propagation-records.md`.
 
 - `PIPE-RELEASE-R008` downstream readiness wheel rule, provider: pipelines, consumer: `RM-RELEASE-R005`, contract in `contracts/downstream-readiness.md`.
+- `SCION-CONNECTOR-BUILDER-R061.6`, `SCION-CONNECTOR-BUILDER-R062.4` and `SCION-CONNECTOR-CONTROL-R964.1` migration script and proof receipt, provider: scion-sdk, consumer: `RM-RELEASE-R034.1` and `RM-RELEASE-R034.3`, contract in `contracts/migration-script.md`.
