@@ -102,7 +102,7 @@ This table is auto-generated from the live server — do not edit by hand.
 | `repository_manager_get_project_map` | `GITTOOL` | Returns the mapping of repository URLs to their local project paths. |
 | `repository_manager_get_readme` | `GITTOOL` | Get the content and path of the README.md file in the specified path. |
 | `repository_manager_get_workspace_projects` | `GITTOOL` | Returns a list of project basenames (e.g. 'gitlab-api') defined in the workspace. |
-| `repository_manager_git_action` | `GITTOOL` | Execute a Git command in the specified directory. |
+| `repository_manager_git_action` | `GITTOOL` | Run one listed Git command in a repository, for example `git status`. |
 | `repository_manager_install_project` | `GITTOOL` | Install a Python project using pip install -e .[extra]. |
 | `repository_manager_install_projects` | `GITTOOL` | Bulk installs Python and Node projects in the workspace. |
 | `repository_manager_list_branches` | `GITTOOL` | Returns a dictionary mapping project basenames to their current active git branch. |

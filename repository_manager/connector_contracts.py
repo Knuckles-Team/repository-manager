@@ -415,7 +415,7 @@ CONTRACTS = (
             ),
             ToolStep(
                 tool="repository_manager_git_action",
-                params=("command", "path", "quiet", "env", "timeout", "raw_output"),
+                params=("command", "path", "quiet", "timeout", "raw_output"),
                 result=("result",),
                 refusals=(
                     Refusal(
