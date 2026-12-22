@@ -323,6 +323,21 @@ subdirectories:
         - url: https://github.com/Knuckles-Team/global-law-connector.git
           description: 'Global law connector: proxies a self-hosted global-law legal
             corpora server as MCP tools.'
+        - url: https://github.com/Knuckles-Team/farhand-connector.git
+          description: Remote reach of hosts through the RustDesk client. Specifications
+            only; not built yet.
+        - url: https://github.com/Knuckles-Team/grocy-connector.git
+          description: Pantry stock and one shopping list, from Grocy. Specifications
+            only; not built yet.
+        - url: https://github.com/Knuckles-Team/cornucopia-connector.git
+          description: Local farms, store offers and product facts. Specifications
+            only; not built yet.
+        - url: https://github.com/Knuckles-Team/quartermaster-connector.git
+          description: Household things, electronic parts and assets, from Homebox,
+            Part-DB and Snipe-IT. Specifications only; not built yet.
+        - url: https://github.com/Knuckles-Team/prospector-connector.git
+          description: Find organizations that may need an offer; it contacts nobody.
+            Specifications only; not built yet.
 selectors:
   all-repositories:
     include:
@@ -425,6 +440,11 @@ selectors:
     - arbora/connectors/frigate-mcp
     - arbora/connectors/trino-connector
     - arbora/connectors/global-law-connector
+    - arbora/connectors/farhand-connector
+    - arbora/connectors/grocy-connector
+    - arbora/connectors/cornucopia-connector
+    - arbora/connectors/quartermaster-connector
+    - arbora/connectors/prospector-connector
 maintenance:
   description: Phased update sequence for the agent ecosystem.
   phases:
