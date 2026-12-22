@@ -259,6 +259,9 @@ def register_worktree_tools(
         ``<WORKTREE_ROOT>/<repo>/<branch>`` (shared ``.git``, no re-clone),
         leaving the canonical checkout on its default branch so a working-tree
         reset never disturbs in-flight session work.
+
+        ``add`` and ``bulk_add`` first run ``git fetch origin <base>``, which
+        updates remote-tracking refs; without a network they use the local state.
         """
         from repository_manager.worktree import WorktreeManager
 

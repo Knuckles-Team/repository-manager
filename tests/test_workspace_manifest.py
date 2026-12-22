@@ -66,11 +66,11 @@ def test_packaged_seed_release_order_matches_dependency_publication_dag():
 
     assert [phase["phase"] for phase in phases] == list(range(1, 10))
     assert [phase.get("projects") for phase in phases[3:8]] == [
-        ["meristem"],
+        ["universal-skills", "meristem"],
         ["arbora-city", "arbora-ide"],
-        ["overstory"],
+        ["tuig", "overstory"],
         ["arbora"],
-        ["universal-skills", "skill-graphs", "tuig", "axil", "understory"],
+        ["skill-graphs", "axil", "understory"],
     ]
     assert "projects" not in phases[8]
     assert set().union(*phases) == {"name", "phase", "projects"}

@@ -102,6 +102,9 @@ def register_lane_tools(mcp: FastMCP, *, context: McpToolContext | None = None) 
         test failing that cannot fail, a build that will not go green, a merge
         that keeps being refused. It answers in under a second and mutates
         nothing.
+
+        `start` first runs `git fetch origin <base>`, which updates
+        remote-tracking refs; without a network it uses the local state.
         """
         del ctx
         from repository_manager import lane_doctor

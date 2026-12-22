@@ -1451,6 +1451,12 @@ class PhaseDirectionReport:
     repositories: list[PhaseRepository] = field(default_factory=list)
     edges: list[PhaseEdge] = field(default_factory=list)
     errors: list[InvalidDependencyMetadata] = field(default_factory=list)
+    #: Repository and reason: what the check could not read, and why.
+    notes: list[dict[str, str]] = field(default_factory=list)
+
+    def note(self, repository: str, reason: str | None) -> None:
+        if reason is not None:
+            self.notes.append({"repository": repository, "reason": reason})
 
     @property
     def violations(self) -> list[PhaseEdge]:
@@ -1487,6 +1493,7 @@ def _phase_report_payload(report: PhaseDirectionReport) -> dict[str, Any]:
         "repositories": [asdict(repository) for repository in report.repositories],
         "violations": [edge.as_dict() for edge in violations],
         "errors": [asdict(error) for error in report.errors],
+        "notes": report.notes,
     }
 
 
@@ -1805,12 +1812,32 @@ def _declared_phase_edge(
     )
 
 
+def _no_package_reason(checkout: Path) -> str | None:
+    """Why a checkout declares no Python package; ``None`` when it does."""
+    pyproject_path = checkout / _PYPROJECT_NAME
+    if not _dependency_path_present(pyproject_path):
+        reason = f"no {_PYPROJECT_NAME}"
+    elif {"project", "dependency-groups"}.isdisjoint(_pyproject_tables(pyproject_path)):
+        reason = f"{_PYPROJECT_NAME} holds tool settings only"
+    else:
+        return None
+    if (checkout / "package.json").is_file():
+        reason += "; the dependencies in package.json are not checked"
+    return reason
+
+
+def _pyproject_tables(pyproject_path: Path) -> set[str]:
+    """The top-level tables; an unreadable file counts as one with a project."""
+    data = _load_pyproject_toml(pyproject_path)
+    return {"project"} if isinstance(data, InvalidDependencyMetadata) else set(data)
+
+
 def _declared_phase_edges(
     target: _PhaseTarget, scope: _PhaseScope
 ) -> tuple[list[PhaseEdge], list[InvalidDependencyMetadata]]:
-    pyproject_path = target.checkout / _PYPROJECT_NAME
-    if not _dependency_path_present(pyproject_path):
+    if _no_package_reason(target.checkout) is not None:
         return [], []
+    pyproject_path = target.checkout / _PYPROJECT_NAME
     data = _load_pyproject_toml(pyproject_path)
     classified = (
         data
@@ -2028,6 +2055,7 @@ def _check_phase_repository(
         checkout=workspace_root / repository.identifier,
         own_packages=frozenset({canonicalize_name(repository.name)}),
     )
+    report.note(repository.identifier, _no_package_reason(target.checkout))
     for edges, errors in (
         _declared_phase_edges(target, scope),
         _import_phase_edges(target, scope),

@@ -449,7 +449,7 @@ maintenance:
   description: The direction of dependencies. No repository depends on a package of
     a later phase. This is not an order of releases or of the rollout.
   phases:
-  - name: 'Phase 1: Pipelines and release tool'
+  - name: 'Phase 1: Pipelines, release tool and archive'
     phase: 1
     projects:
     - pipelines
@@ -462,18 +462,20 @@ maintenance:
     phase: 3
     projects:
     - scion-sdk
-  - name: 'Phase 4: meristem'
+  - name: 'Phase 4: meristem and universal-skills'
     phase: 4
     projects:
+    - universal-skills
     - meristem
   - name: 'Phase 5: arbora-city and arbora-ide'
     phase: 5
     projects:
     - arbora-city
     - arbora-ide
-  - name: 'Phase 6: Overstory'
+  - name: 'Phase 6: Overstory and tuig'
     phase: 6
     projects:
+    - tuig
     - overstory
   - name: 'Phase 7: arbora'
     phase: 7
@@ -482,9 +484,7 @@ maintenance:
   - name: 'Phase 8: Core Tools and UIs'
     phase: 8
     projects:
-    - universal-skills
     - skill-graphs
-    - tuig
     - axil
     - understory
   - name: 'Phase 9: Connectors'

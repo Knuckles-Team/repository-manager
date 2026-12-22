@@ -213,6 +213,29 @@ def test_a_repository_no_package_can_be_named_after_needs_no_phase(
     assert {".github", "org.github.io"}.isdisjoint(r.name for r in report.repositories)
 
 
+# spec: RM-RELEASE-R003
+def test_a_repository_without_a_python_package_is_noted_not_an_error(
+    tmp_path: Path,
+) -> None:
+    checkout = tmp_path / AU
+    checkout.mkdir(parents=True)
+    (checkout / "pyproject.toml").write_text("[tool.demo]\nx = 1\n")
+    (checkout / "package.json").write_text("{}")
+
+    report = _check(tmp_path, _manifest(tmp_path))
+
+    assert report.ok is True
+    assert report.as_dict()["notes"] == [
+        {
+            "repository": AU,
+            "reason": "pyproject.toml holds tool settings only; "
+            "the dependencies in package.json are not checked",
+        }
+    ]
+    (checkout / "pyproject.toml").write_text("project = 1\n")
+    assert _check(tmp_path, _manifest(tmp_path)).errors != []
+
+
 # (c) --------------------------------------------------------------------------
 
 
