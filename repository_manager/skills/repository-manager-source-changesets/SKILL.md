@@ -2,7 +2,7 @@
 name: repository-manager-source-changesets
 skill_type: skill
 description: >-
-  Read, commit, land and revert engine-held source changesets through the repository-manager rm_source_* MCP tools, import a git history into changesets, and move one repository to engine-primary for a migration wave. Do NOT use for git worktrees (repository-manager-worktree-orchestration) or gates (repository-manager-gate-execution).
+  Read, commit, land and revert engine-held source changesets through repository-manager's source changeset tools, import a git history into changesets, and move one repository to engine-primary for a migration wave. Do NOT use for git worktrees (repository-manager-worktree-orchestration) or gates (repository-manager-gate-execution).
 license: MIT
 tags: [repository-manager, source, changeset, import, mirror, mcp]
 metadata:

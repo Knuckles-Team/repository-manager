@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 from fastmcp import Client, FastMCP
 from mcp.shared.exceptions import MCPError
+from mcp.types import ToolAnnotations
 from scion_sdk.mcp.call_context import APPROVAL_META_KEY
 from scion_sdk.mcp.destructive import declared_destructive_actions
 
@@ -144,20 +145,21 @@ def _sample(schema: dict[str, Any]) -> Any:
     }.get(schema.get("type", "string"), "x")
 
 
+def _promise(tool: Any) -> tuple[bool | None, bool | None, Any]:
+    """What a tool says about itself: read-only, destructive, the default of ``confirm``."""
+    effect = tool.annotations or ToolAnnotations()
+    confirm = tool.parameters["properties"].get("confirm", {"default": "not offered"})
+    return effect.read_only_hint, effect.destructive_hint, confirm["default"]
+
+
 # spec: CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020
 @pytest.mark.spec("CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020")
 def test_every_served_tool_is_a_read_or_a_confirmed_change() -> None:
-    tools = {tool.name: tool for tool in asyncio.run(_server().list_tools())}
-    reads = {n for n, t in tools.items() if t.annotations.read_only_hint}
-    assert reads == READS
-    for name, tool in tools.items():
-        properties = tool.parameters["properties"]
-        if name in READS:
-            assert tool.annotations.destructive_hint is False, name
-            assert "confirm" not in properties, name
-        else:
-            assert tool.annotations.destructive_hint is True, name
-            assert properties["confirm"]["default"] is False, name
+    served = {t.name: _promise(t) for t in asyncio.run(_server().list_tools())}
+    a_read = (True, False, "not offered")
+    a_confirmed_change = (False, True, False)
+    assert served == {n: a_read if n in READS else a_confirmed_change for n in served}
+    assert READS <= set(served)
 
 
 # spec: CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020
