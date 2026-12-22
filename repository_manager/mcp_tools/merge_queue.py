@@ -11,6 +11,16 @@ from scion_sdk.mcp.concurrency import run_blocking
 
 from repository_manager.mcp_tools.context import McpToolContext
 from repository_manager.mcp_tools.contracts import RM_MERGE_QUEUE_ACTIONS
+from repository_manager.replies import QueueConfigReport
+from repository_manager.tool_effects import CONFIRM_DESCRIPTION, action_effects
+
+
+def _answer(action: str, answer: dict[str, Any]) -> dict[str, Any]:
+    """The answer in the declared reply of ``action``; a refusal keeps its error."""
+    if action != "config":
+        return answer
+    report = {key: value for key, value in answer.items() if key != "refused"}
+    return QueueConfigReport.model_validate(report).model_dump()
 
 
 def register_merge_queue_tools(
@@ -21,6 +31,14 @@ def register_merge_queue_tools(
     del context
 
     @mcp.tool(tags={"workspace_management", "project_manager", "git_operations"})
+    @action_effects(
+        RM_MERGE_QUEUE_ACTIONS,
+        reads=(
+            "status",
+            "config",
+        ),
+        replies={"config": QueueConfigReport},
+    )
     async def rm_merge_queue(
         action: str = Field(
             description=(
@@ -74,6 +92,7 @@ def register_merge_queue_tools(
                 "a separate, explicit push."
             ),
         ),
+        confirm: bool = Field(default=False, description=CONFIRM_DESCRIPTION),
         ctx: Context | None = Field(
             default=None, description="MCP context for progress reporting"
         ),
@@ -130,7 +149,7 @@ def register_merge_queue_tools(
         if ctx is not None:
             await ctx.info(f"merge-queue {resolved} on {repo_path or 'cwd'}")
         try:
-            return await run_blocking(
+            answer = await run_blocking(
                 merge_queue_core.dispatch,
                 resolved,
                 path=repo_path,
@@ -141,6 +160,7 @@ def register_merge_queue_tools(
                 prune=prune,
                 push=push,
             )
+            return _answer(resolved, answer)
         except LeaseUnavailable as exc:
             return {
                 "ok": False,
@@ -152,4 +172,5 @@ def register_merge_queue_tools(
                 ),
             }
         except LaneArbitrationError as exc:
-            return {"ok": False, "refused": str(exc), "error": str(exc)}
+            refused = {"ok": False, "refused": str(exc), "error": str(exc)}
+            return _answer(resolved, refused)

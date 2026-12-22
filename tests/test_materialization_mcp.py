@@ -49,7 +49,9 @@ def _server(service: Any) -> FastMCP:
 def _call(server: FastMCP, arguments: dict[str, Any]) -> dict[str, Any]:
     async def run() -> dict[str, Any]:
         async with Client(server) as client:
-            result = await client.call_tool("rm_materialize", arguments)
+            result = await client.call_tool(
+                "rm_materialize", {**arguments, "confirm": True}
+            )
         content = result.structured_content
         assert isinstance(content, dict)
         return content

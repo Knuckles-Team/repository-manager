@@ -33,7 +33,6 @@ from pathlib import Path
 from typing import Any
 
 from fastmcp import FastMCP
-from mcp.types import ToolAnnotations
 from pydantic import Field
 from scion_sdk.repository import (
     LocalGitRepositoryProvider,
@@ -44,14 +43,7 @@ from scion_sdk.repository import (
 )
 
 from repository_manager.mcp_tools.context import McpToolContext
-
-_WRITE = ToolAnnotations.model_validate(
-    {
-        "readOnlyHint": False,
-        "destructiveHint": False,
-        "idempotentHint": True,
-    }
-)
+from repository_manager.tool_effects import DESTRUCTIVE, confirmed_operation
 
 #: An async factory returning the caller's engine client.
 ClientFactory = Callable[[], Coroutine[Any, Any, Any]]
@@ -250,7 +242,8 @@ def register_repository_hydrate_tools(
     """Register the ``rm_repository_hydrate`` tool (R003)."""
     make_client = client_factory or _default_engine_client
 
-    @mcp.tool(tags={"repository_hydrate"}, annotations=_WRITE)
+    @mcp.tool(tags={"repository_hydrate"}, annotations=DESTRUCTIVE)
+    @confirmed_operation
     async def rm_repository_hydrate(
         repository_id: str = Field(
             description=(

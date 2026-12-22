@@ -7,8 +7,24 @@ Proof level: served tests enter through the MCP server built by `create_mcp_serv
 ## Positive
 
 - `tests/test_default_content_surfaces.py::test_default_content_surfaces`. The listings include the packaged skills, ontology and prompts. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R001)*
-- `tests/test_destructive_declaration.py::test_destructive_actions_are_declared_and_take_confirm`. The four destructive tools carry the destructive hint and a `confirm` argument, no `allow_` argument exists, read tools do not carry the hint, and the audit tool, which can prune, is not served as read-only. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005)*
+- `tests/test_destructive_declaration.py::test_destructive_actions_are_declared_and_take_confirm`. The declared tools carry the destructive hint and a `confirm` argument, no `allow_` argument exists, read tools do not carry the hint, and the audit tool only reads. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005)*
 - `tests/test_ontology_extends_core.py::test_pack_declares_no_core_term`. The packaged Turtle redeclares no core class or property. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R006)*
+- `tests/test_tool_effects.py::test_every_served_tool_is_a_read_or_a_confirmed_change`. Every tool of the built server is compared with the reviewed list of reads. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020)*
+- `tests/test_tool_effects.py::test_a_confirmed_change_runs`. A confirmed change stages the file. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020)*
+- `tests/test_tool_effects.py::test_lane_env_creates_nothing`. The lane environment read leaves the workspace unchanged. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020)*
+- `tests/test_tool_effects.py::test_workspace_tools_work_on_the_loaded_manifest`. The project, branch and bulk tools answer for the declared repository. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R021)*
+- `tests/test_tool_effects.py::test_gate_configuration_tools_take_workspace_names`. A name and the whole workspace both select the checkout. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R021)*
+- `tests/test_tool_effects.py::test_a_worker_registers_with_the_documented_defaults`. Omitted arguments take their defaults. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R021)*
+- `tests/test_tool_effects.py::test_a_repeated_index_call_gives_the_same_answer`. The same state gives the same changed files twice. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R002)*
+
+## Failure modes
+
+| Row | Failure | Expected | Test |
+|---|---|---|---|
+| `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020` | A change is called without confirmation | `APPROVAL_REQUIRED`; refs, tree and workspace unchanged, for every changing tool | `tests/test_tool_effects.py::test_every_change_refuses_without_confirmation` |
+| `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020` | An action is not classified | It is served as a change | `tests/test_tool_effects.py::test_an_action_nobody_classified_is_a_change` |
+| `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020` | A tool ignores `dry_run` but offers it | It is not offered | `tests/test_tool_effects.py::test_only_a_tool_that_honours_a_dry_run_offers_one` |
+| `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R021` | An operation has no effect beyond its call | It is not served | `tests/test_tool_effects.py::test_operations_without_an_effect_are_not_served` |
 
 ## Planned
 

@@ -106,7 +106,6 @@ This table is auto-generated from the live server — do not edit by hand.
 | `repository_manager_install_project` | `GITTOOL` | Install a Python project using pip install -e .[extra]. |
 | `repository_manager_install_projects` | `GITTOOL` | Bulk installs Python and Node projects in the workspace. |
 | `repository_manager_list_branches` | `GITTOOL` | Returns a dictionary mapping project basenames to their current active git branch. |
-| `repository_manager_load_projects_from_yaml` | `GITTOOL` | Loads repository URLs from a YAML workspace file using Pydantic models. |
 | `rm_rollout` | `ROLLOUTTOOL` | Propagate a package version through its dependents: `preview`, `apply`, `status`, `drift` (`rm_rollout_*`). |
 | `repository_manager_pre_commit` | `GITTOOL` | Execute pre-commit commands in the specified path. |
 | `repository_manager_pre_commit_projects` | `GITTOOL` | Execute pre-commit commands for all projects in parallel. |
@@ -115,7 +114,6 @@ This table is auto-generated from the live server — do not edit by hand.
 | `repository_manager_push_project` | `GITTOOL` | Atomically publish a clean checkout's exact current branch and release tag. |
 | `repository_manager_push_projects` | `GITTOOL` | Push updates for multiple projects in parallel. |
 | `repository_manager_save_workspace_config` | `GITTOOL` | Saves the current or provided WorkspaceConfig to a YAML file. |
-| `repository_manager_set_threads` | `GITTOOL` | Set the number of threads for parallel processing. |
 | `repository_manager_setup_from_yaml` | `GITTOOL` | Sets up the workspace structure from a YAML file. |
 | `repository_manager_test_projects` | `GITTOOL` | Execute pytests for the specified projects in parallel. |
 | `repository_manager_update_dependency` | `GITTOOL` | Update a package's pinned version in a deps file (pyproject OR requirements). |

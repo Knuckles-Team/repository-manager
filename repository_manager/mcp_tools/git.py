@@ -17,7 +17,6 @@ from fastmcp.utilities.logging import get_logger
 from pydantic import Field
 from scion_sdk.mcp.action_dispatch import resolve_action
 from scion_sdk.mcp.concurrency import run_blocking
-from scion_sdk.mcp.destructive import destructive_actions
 
 from repository_manager.development.fleet_release_gate import (
     require_legacy_release_route,
@@ -25,6 +24,8 @@ from repository_manager.development.fleet_release_gate import (
 from repository_manager.mcp_tools.context import McpToolContext, from_server
 from repository_manager.mcp_tools.contracts import RM_GIT_ACTIONS
 from repository_manager.models import GitError, GitResult
+from repository_manager.replies import JobStatus
+from repository_manager.tool_effects import CONFIRM_DESCRIPTION, action_effects
 
 logger = get_logger("RepositoryManagerServer")
 
@@ -53,22 +54,6 @@ class GitActionArgs:
     projects: str | None = None
     message: str | None = None
     run_precommit: bool = True
-
-
-async def _handle_raw(
-    adapter_context: McpToolContext, git: Any, args: GitActionArgs
-) -> GitResult:
-    return GitResult(
-        status="error",
-        data="",
-        error=GitError(
-            message=(
-                "Raw host commands are permanently retired; use a typed "
-                "repository-manager action through governed delegation."
-            ),
-            code=13,
-        ),
-    )
 
 
 async def _handle_enumerate(
@@ -201,7 +186,6 @@ async def _handle_commit_code(
 _ACTION_HANDLERS: dict[
     str, Callable[[McpToolContext, Any, GitActionArgs], Awaitable[Any]]
 ] = {
-    "raw": _handle_raw,
     "enumerate": _handle_enumerate,
     "clone": _handle_clone,
     "pull": _handle_pull,
@@ -228,7 +212,11 @@ def register_git_operations_tools(
             "git_operations",
         }
     )
-    @destructive_actions("cancel")
+    @action_effects(
+        RM_GIT_ACTIONS,
+        reads=("status",),
+        replies={"status": JobStatus},
+    )
     async def rm_git(
         action: str = Field(
             description=(
@@ -239,15 +227,14 @@ def register_git_operations_tools(
                 "is refused honestly because cooperative cancellation is not "
                 "supported. "
                 "Use 'commit_code', rather than separate add and commit jobs, "
-                "for the ordered stage → gate → commit operation. Legacy 'raw' "
-                "is permanently retired. 'enumerate' lists all repos across a "
+                "for the ordered stage → gate → commit operation. 'enumerate' lists all repos across a "
                 "GitLab instance/GitHub org into an ingest manifest "
                 "(command=vcs, projects=groups/orgs)."
             )
         ),
         command: str | None = Field(
             default=None,
-            description="The Git command to execute for 'raw' action (e.g., 'git status')",
+            description="For 'enumerate': the forge to list, 'gitlab' (default) or 'github'.",
         ),
         path: str | None = Field(default=None, description="Path to execute in."),
         threads: int | None = Field(
@@ -273,13 +260,7 @@ def register_git_operations_tools(
             default=True,
             description="For action='status': return compact progress by default; false includes full detail.",
         ),
-        confirm: bool = Field(
-            default=False,
-            description=(
-                "Explicit confirmation of a destructive action, for clients that "
-                "cannot be asked to approve it."
-            ),
-        ),
+        confirm: bool = Field(default=False, description=CONFIRM_DESCRIPTION),
         ctx: Context | None = Field(
             description="MCP context for progress reporting", default=None
         ),

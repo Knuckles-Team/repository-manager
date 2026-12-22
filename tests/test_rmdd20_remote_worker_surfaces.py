@@ -90,7 +90,12 @@ async def _call_tool(tools, action: str, **overrides):
     """Call the per-operation ``rm_remote_workers_<action>`` tool."""
     kwargs = dict(_ALL_OPTIONAL_KWARGS)
     kwargs.update(overrides)
-    return await tools[f"rm_remote_workers_{action}"].fn(**kwargs)
+    tool = tools[f"rm_remote_workers_{action}"]
+    return await tool.fn(**kwargs, **_confirmation(tool))
+
+
+def _confirmation(tool) -> dict[str, bool]:
+    return {"confirm": True} if "confirm" in tool.parameters["properties"] else {}
 
 
 def _cli_result(capsys, action: str, **params) -> tuple[dict, int]:

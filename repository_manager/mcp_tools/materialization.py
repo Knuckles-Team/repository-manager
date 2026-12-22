@@ -18,19 +18,11 @@ from collections.abc import Callable
 from typing import Any
 
 from fastmcp import FastMCP
-from mcp.types import ToolAnnotations
 from pydantic import Field
 from scion_sdk.mcp.concurrency import run_blocking
 
 from repository_manager.mcp_tools.context import McpToolContext
-
-_WRITE = ToolAnnotations.model_validate(
-    {
-        "readOnlyHint": False,
-        "destructiveHint": False,
-        "idempotentHint": True,
-    }
-)
+from repository_manager.tool_effects import DESTRUCTIVE, confirmed_operation
 
 #: An injected factory returning the caller's pre-composed service.
 ServiceFactory = Callable[[McpToolContext | None], Any]
@@ -44,7 +36,8 @@ def register_materialization_tools(
 ) -> None:
     """Register the ``rm_materialize`` tool (R001)."""
 
-    @mcp.tool(tags={"materialization"}, annotations=_WRITE)
+    @mcp.tool(tags={"materialization"}, annotations=DESTRUCTIVE)
+    @confirmed_operation
     async def rm_materialize(
         proposal: str = Field(
             description=(

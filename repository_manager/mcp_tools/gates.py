@@ -40,6 +40,7 @@ from repository_manager.gate_ledger import default_gate_ledger
 from repository_manager.gates import run_gate_stage
 from repository_manager.mcp_tools.context import McpToolContext, from_server
 from repository_manager.mcp_tools.contracts import RM_GATES_ACTIONS
+from repository_manager.tool_effects import CONFIRM_DESCRIPTION, action_effects
 
 _GATE_JOB_ACTION = "gate"
 
@@ -58,6 +59,35 @@ def _target_repos(
     """
     git = adapter_context.get_git_instance(threads=threads)
     return gate_runner.targets_from_project_map(git.project_map, repos)
+
+
+def _several(fleet: bool, repo_paths: list[str] | None) -> bool:
+    """Whether the answer covers more than one repository."""
+    return fleet or len(repo_paths or ()) > 1
+
+
+def _config_repo_paths(
+    adapter_context: McpToolContext,
+    action: str,
+    threads: int | None,
+    repos: str | None,
+    fleet: bool,
+) -> list[str] | None:
+    """The checkouts a gate-configuration action reads or patches.
+
+    Names resolve through the workspace, as they do for ``run``; an absolute
+    path is used as given. ``None`` when the caller selected nothing, or for a
+    phase check, which selects its repositories itself.
+    """
+    if action.startswith("phase_direction"):
+        return None
+    if fleet:
+        return [path for _, path in _target_repos(adapter_context, threads, None)]
+    if not repos:
+        return None
+    selected = [part.strip() for part in repos.split(",") if part.strip()]
+    git = adapter_context.get_git_instance(threads=threads)
+    return [adapter_context.resolve_repo_dir(git, part) for part in selected]
 
 
 def _make_submit_one(adapter_context: McpToolContext, *, stage: str, timeout: int):
@@ -147,6 +177,23 @@ def register_gates_tools(
     adapter_context = context or from_server()
 
     @mcp.tool(tags={"workspace_management", "project_manager"})
+    @action_effects(
+        RM_GATES_ACTIONS,
+        reads=(
+            "status",
+            "explain",
+            "profile",
+            "audit_fail_fast",
+            "xdist_plan",
+            "phase_direction",
+            "phase_direction_here",
+        ),
+        only={
+            "dry_run": ("xdist_apply",),
+            "fleet": ("audit_fail_fast", "xdist_plan", "xdist_apply"),
+            "start": ("phase_direction_here",),
+        },
+    )
     async def rm_gates(
         # `action` stays `str` (not `Literal`), matching every sibling rm_*
         # tool: `resolve_action` below accepts the discovery keywords
@@ -175,8 +222,8 @@ def register_gates_tools(
         fleet: bool = Field(
             default=False,
             description=(
-                "For 'audit_fail_fast': scan every repository in the workspace "
-                "rather than the ones named by 'repos'."
+                "For 'audit_fail_fast', 'xdist_plan' and 'xdist_apply': take every "
+                "repository in the workspace rather than the ones named by 'repos'."
             ),
         ),
         dry_run: bool = Field(
@@ -243,6 +290,7 @@ def register_gates_tools(
                 "evidence of shippability -- see gate_ledger.is_shippable)."
             ),
         ),
+        confirm: bool = Field(default=False, description=CONFIRM_DESCRIPTION),
         ctx: Context | None = Field(
             description="MCP context for progress reporting", default=None
         ),
@@ -288,10 +336,14 @@ def register_gates_tools(
             "phase_direction",
             "phase_direction_here",
         ):
+            repo_paths = _config_repo_paths(
+                adapter_context, action, threads, repos, fleet
+            )
             return gate_runner.dispatch(
                 action,
                 repos=repos,
-                fleet=fleet,
+                repo_paths=repo_paths,
+                fleet=_several(fleet, repo_paths),
                 dry_run=dry_run,
                 manifest_path=adapter_context.default_workspace_yml,
                 workspace_root=adapter_context.default_workspace,

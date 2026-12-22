@@ -14,7 +14,9 @@ from repository_manager.development.fleet_release_gate import (
 )
 from repository_manager.mcp_tools.context import McpToolContext, from_server
 from repository_manager.mcp_tools.contracts import RM_PROJECTS_ACTIONS
+from repository_manager.replies import JobStatus
 from repository_manager.scan_models import RepoScanResult
+from repository_manager.tool_effects import CONFIRM_DESCRIPTION, action_effects
 
 
 def _require_project_release_route(action: str) -> None:
@@ -314,6 +316,11 @@ def register_project_tools(
     adapter_context = context or from_server()
 
     @mcp.tool(tags={"workspace_management", "project_manager"})
+    @action_effects(
+        RM_PROJECTS_ACTIONS,
+        reads=("validate_status",),
+        replies={"validate_status": JobStatus},
+    )
     async def rm_projects(
         action: str = Field(
             description="Action: 'install', 'build', 'validate', 'validate_status'"
@@ -371,6 +378,7 @@ def register_project_tools(
             default=None,
             description="Job ID to check status for 'validate_status' action.",
         ),
+        confirm: bool = Field(default=False, description=CONFIRM_DESCRIPTION),
         ctx: Context | None = Field(
             description="MCP context for progress reporting", default=None
         ),

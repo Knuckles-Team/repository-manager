@@ -170,6 +170,15 @@ def remote_worker_registry() -> RemoteWorkerRegistry:
         return _REGISTRY
 
 
+def _given(kwargs: dict[str, Any]) -> dict[str, Any]:
+    """The arguments the caller set.
+
+    The served tool passes every parameter it has; one the caller left out
+    arrives as ``None`` and must take the action's own default.
+    """
+    return {key: value for key, value in kwargs.items() if value is not None}
+
+
 def dispatch(action: str, **kwargs: Any) -> dict[str, Any]:
     """Resolve and execute one remote-worker action; MCP and CLI share this.
 
@@ -187,7 +196,7 @@ def dispatch(action: str, **kwargs: Any) -> dict[str, Any]:
     if isinstance(resolved, dict):
         return resolved
     try:
-        result = _dispatch_resolved(resolved, kwargs)
+        result = _dispatch_resolved(resolved, _given(kwargs))
     except (RemoteWorkerRegistryError, RemoteExecutionUnavailableError) as exc:
         return {
             "ok": False,

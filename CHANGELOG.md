@@ -21,6 +21,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Every served tool declares its effect. A tool that changes something carries the destructive hint and runs only after confirmation or with `confirm=true`; unattended callers of commit, push, clone, build, install, validate, hydrate, import, ingest and materialize tools must pass it.
+- `rm_worktree_audit` only reads; `rm_worktree_prune_merged` removes merged worktrees.
+- The project, branch and skill reads answer with objects (`count` plus the list or map).
+- `dry_run`, `fleet` and `start` are offered only by the `rm_gates_*` tools that use them.
+
+### Removed
+- `rm_git_raw` (always refused), `rm_gates_repos` (never an action), `repository_manager_set_threads` and `repository_manager_load_projects_from_yaml` (their effect ended with the call).
+
+### Fixed
+- The bulk and workspace `repository_manager_*` tools work on the loaded manifest; they always saw an empty project list.
+- `rm_gates_audit_fail_fast`, `rm_gates_xdist_plan` and `rm_gates_xdist_apply` accept repository names and `fleet`.
+- `rm_remote_workers_register_worker` and `rm_remote_workers_receive_artifact` apply their documented defaults.
+- `index_repository` gives the same answer to a repeated call, and lists every file without a previous state.
+- `rm_lane_env` creates no directories.
+- `repository_manager_cleanup_artifacts` reports a refusal or a skip.
+
 ## [3.5.7] - 2026-10-30
 
 ### Fixed

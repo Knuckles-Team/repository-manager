@@ -187,29 +187,12 @@ async def test_mcp_rm_git_tool(tmp_path):
     repo_a_dir = str(tmp_path / "repo-a")
 
     with patch("repository_manager.mcp_server.get_git_instance", return_value=mock_git):
-        # 1. Legacy raw action is permanently retired, with or without a command.
-        res = await rm_git["rm_git_raw"].fn(
-            command=None,
-            path=None,
-            threads=None,
-            ctx=None,
-        )
-        assert res.status == "error"
-        assert "permanently retired" in res.error.message
-
-        # 2. No environment opt-in can re-enable arbitrary host commands.
-        res = await rm_git["rm_git_raw"].fn(
-            command="git status",
-            path=None,
-            threads=None,
-            ctx=None,
-        )
-        assert res.status == "error"
-        assert "permanently retired" in res.error.message
-        mock_git.git_action.assert_not_called()
+        # 1. No tool runs an arbitrary host command.
+        assert "rm_git_raw" not in rm_git
 
         # 4. Action: clone
         res = await rm_git["rm_git_clone"].fn(
+            confirm=True,
             command=None,
             path=None,
             threads=None,
@@ -220,6 +203,7 @@ async def test_mcp_rm_git_tool(tmp_path):
 
         # 3b. Action: clone with custom projects
         res = await rm_git["rm_git_clone"].fn(
+            confirm=True,
             command=None,
             path=None,
             threads=None,
@@ -246,6 +230,7 @@ async def test_mcp_rm_git_tool(tmp_path):
 
         # 4. Action: pull
         res = await rm_git["rm_git_pull"].fn(
+            confirm=True,
             command=None,
             path=None,
             threads=None,
@@ -256,6 +241,7 @@ async def test_mcp_rm_git_tool(tmp_path):
 
         # 4b. Action: pull with custom projects
         res = await rm_git["rm_git_pull"].fn(
+            confirm=True,
             command=None,
             path="/tmp",
             threads=None,
@@ -277,6 +263,7 @@ async def test_mcp_rm_git_tool(tmp_path):
 
         # 5. Action: push
         res = await rm_git["rm_git_push"].fn(
+            confirm=True,
             command=None,
             path=None,
             threads=None,
@@ -287,6 +274,7 @@ async def test_mcp_rm_git_tool(tmp_path):
 
         # 5b. Action: push with custom projects
         res = await rm_git["rm_git_push"].fn(
+            confirm=True,
             command=None,
             path="/tmp",
             threads=None,
@@ -515,8 +503,8 @@ async def test_mcp_rm_workspace_tool():
     rm_workspace = {t.name: t for t in tools}
 
     mock_git = MagicMock()
-    mock_git.get_workspace_projects.return_value = ["proj1", "proj2"]
-    mock_git.list_branches.return_value = ["main", "dev"]
+    mock_git.get_workspace_projects.return_value = {"count": 2}
+    mock_git.list_branches.return_value = {"a": "main", "b": "dev"}
     mock_git.setup_from_yaml.return_value = "setup_ok"
     mock_git.generate_workspace_template.return_value = "template_ok"
     mock_git.save_workspace_config.return_value = "save_ok"
@@ -530,7 +518,7 @@ async def test_mcp_rm_workspace_tool():
             use_default=True,
             ctx=None,
         )
-        assert res == ["proj1", "proj2"]
+        assert res == {"count": 2}
 
         # 2. Action: list_branches
         res = await rm_workspace["rm_workspace_list_branches"].fn(
@@ -539,10 +527,11 @@ async def test_mcp_rm_workspace_tool():
             use_default=True,
             ctx=None,
         )
-        assert res == ["main", "dev"]
+        assert res == {"count": 2, "branches": {"a": "main", "b": "dev"}}
 
         # 3. Action: setup (missing yml_path)
         res = await rm_workspace["rm_workspace_setup"].fn(
+            confirm=True,
             yml_path=None,
             config_dict=None,
             use_default=True,
@@ -552,6 +541,7 @@ async def test_mcp_rm_workspace_tool():
 
         # 4. Action: setup (with yml_path)
         res = await rm_workspace["rm_workspace_setup"].fn(
+            confirm=True,
             yml_path="workspace.yml",
             config_dict=None,
             use_default=True,
@@ -561,6 +551,7 @@ async def test_mcp_rm_workspace_tool():
 
         # 5. Action: template (missing yml_path)
         res = await rm_workspace["rm_workspace_template"].fn(
+            confirm=True,
             yml_path=None,
             config_dict=None,
             use_default=True,
@@ -570,6 +561,7 @@ async def test_mcp_rm_workspace_tool():
 
         # 6. Action: template (with yml_path)
         res = await rm_workspace["rm_workspace_template"].fn(
+            confirm=True,
             yml_path="workspace.yml",
             config_dict=None,
             use_default=True,
@@ -579,6 +571,7 @@ async def test_mcp_rm_workspace_tool():
 
         # 7. Action: save (missing config_dict)
         res = await rm_workspace["rm_workspace_save"].fn(
+            confirm=True,
             yml_path="workspace.yml",
             config_dict=None,
             use_default=True,
@@ -588,6 +581,7 @@ async def test_mcp_rm_workspace_tool():
 
         # 8. Action: save (invalid config_dict)
         res = await rm_workspace["rm_workspace_save"].fn(
+            confirm=True,
             yml_path="workspace.yml",
             config_dict={"invalid": "key"},
             use_default=True,
@@ -597,6 +591,7 @@ async def test_mcp_rm_workspace_tool():
 
         # 9. Action: save (valid config_dict)
         res = await rm_workspace["rm_workspace_save"].fn(
+            confirm=True,
             yml_path="workspace.yml",
             config_dict={"name": "test_workspace", "path": "/path", "repositories": []},
             use_default=True,
@@ -631,7 +626,7 @@ async def test_mcp_rm_workspace_fleet_evidence_check():
             fleet_evidence_json=None,
             ctx=None,
         )
-        assert res.status == "error"
+        assert res["status"] == "refused"
         mock_get_git.assert_not_called()
 
         # A well-formed, self-consistent reference is still refused: no fleet
@@ -654,7 +649,7 @@ async def test_mcp_rm_workspace_fleet_evidence_check():
             fleet_evidence_json=reference_json,
             ctx=None,
         )
-        assert res.status == "error"
+        assert res["status"] == "refused"
         mock_get_git.assert_not_called()
 
 
@@ -677,6 +672,7 @@ async def test_mcp_rm_projects_tool():
     with patch("repository_manager.mcp_server.get_git_instance", return_value=mock_git):
         # 1. Repository filtering logic
         res = await rm_projects["rm_projects_install"].fn(
+            confirm=True,
             threads=None,
             extra="all",
             output_dir=None,
@@ -698,6 +694,7 @@ async def test_mcp_rm_projects_tool():
 
         # 2. Action: build
         res = await rm_projects["rm_projects_build"].fn(
+            confirm=True,
             threads=None,
             extra="all",
             output_dir=None,
@@ -711,6 +708,7 @@ async def test_mcp_rm_projects_tool():
 
         # 3. Action: validate
         res = await rm_projects["rm_projects_validate"].fn(
+            confirm=True,
             threads=None,
             extra="all",
             output_dir=None,

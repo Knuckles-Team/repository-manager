@@ -38,6 +38,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess  # git/CLI orchestration is this module's entire job
 import sys
@@ -185,8 +186,17 @@ def _host_valid_lane_temp_root(tree: Path, scope: Any) -> Path:
 # ---------------------------------------------------------------------------
 # Isolation exports
 # ---------------------------------------------------------------------------
-def lane_exports(path: Path | str | None = None) -> dict[str, str]:
+def _create_directories(create: bool, *directories: Path) -> None:
+    for directory in directories if create else ():
+        directory.mkdir(parents=True, exist_ok=True)
+
+
+def lane_exports(
+    path: Path | str | None = None, *, create: bool = True
+) -> dict[str, str]:
     """The environment that gives this lane its own build/test/hook state.
+
+    ``create=False`` only names the directories, for a caller that reads.
 
     ``PRE_COMMIT_HOME`` is resolved here rather than being left to
     scion-sdk' ``lane env`` on purpose: it is the newest PARTITION-class
@@ -208,11 +218,9 @@ def lane_exports(path: Path | str | None = None) -> dict[str, str]:
         return exports
 
     temp_root = _host_valid_lane_temp_root(tree, scope)
-    temp_root.mkdir(parents=True, exist_ok=True)
     scratch_dir = temp_root / "scratch"
-    scratch_dir.mkdir(parents=True, exist_ok=True)
     precommit_home = temp_root / "pre-commit"
-    precommit_home.mkdir(parents=True, exist_ok=True)
+    _create_directories(create, temp_root, scratch_dir, precommit_home)
 
     exports["CARGO_TARGET_DIR"] = str(tree / "target-isolated")
     exports["TMPDIR"] = str(scratch_dir)
@@ -1582,9 +1590,20 @@ def _dispatch_doctor(kwargs: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def _creating_shell_block(exports: dict[str, str]) -> str:
+    """The shell block, which creates its directories where it is evaluated."""
+    directories = [
+        shlex.quote(exports[key])
+        for key in ("TMPDIR", "PRE_COMMIT_HOME")
+        if key in exports
+    ]
+    shell = _shell_block(exports)
+    return f"mkdir -p {' '.join(directories)}\n{shell}" if directories else shell
+
+
 def _dispatch_env(kwargs: dict[str, Any]) -> dict[str, Any]:
-    exports = lane_exports(kwargs.get("path"))
-    return {"ok": True, "exports": exports, "shell": _shell_block(exports)}
+    exports = lane_exports(kwargs.get("path"), create=False)
+    return {"ok": True, "exports": exports, "shell": _creating_shell_block(exports)}
 
 
 def _dispatch_heal(kwargs: dict[str, Any]) -> dict[str, Any]:

@@ -9,6 +9,14 @@ from scion_sdk.surface_contracts import (
     ToolUseContract,
 )
 
+#: Reads whose name holds a word that otherwise marks a change. Checked against
+#: the code: the first returns the loaded manifest's address-to-path map, the
+#: second parses one repository's gate declaration.
+EFFECTS = {
+    "repository_manager_get_project_map": "read",
+    "rm_merge_queue_config": "read",
+}
+
 CONTRACTS = (
     ToolUseContract(
         task="develop-source-through-changesets",
@@ -159,7 +167,7 @@ CONTRACTS = (
             ToolStep(
                 tool="rm_git_enumerate",
                 params=("command", "path", "projects"),
-                result=("repositories",),
+                result=("result",),
                 refusals=(
                     Refusal(
                         "ACCESS_DENIED", "the credential lacks access to the operation"
@@ -524,7 +532,7 @@ CONTRACTS = (
                     "job_id",
                     "summary",
                 ),
-                result=("job_id",),
+                result=("result",),
                 refusals=(
                     Refusal(
                         "ACCESS_DENIED", "the credential lacks access to the operation"
@@ -633,38 +641,6 @@ CONTRACTS = (
         ),
     ),
     ToolUseContract(
-        task="refuse-raw-git",
-        description="Show that a raw git command is retired and refused.",
-        steps=(
-            ToolStep(
-                tool="rm_git_raw",
-                params=(
-                    "command",
-                    "path",
-                    "threads",
-                    "projects",
-                    "message",
-                    "run_precommit",
-                    "job_id",
-                    "summary",
-                ),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                    Refusal(
-                        "RAW_COMMAND_RETIRED",
-                        "raw host commands are retired; use a typed action",
-                    ),
-                ),
-            ),
-        ),
-    ),
-    ToolUseContract(
         task="inspect-workspace",
         description="Read the workspace project list, branches, map and README.",
         steps=(
@@ -684,7 +660,7 @@ CONTRACTS = (
             ToolStep(
                 tool="rm_workspace_list_branches",
                 params=("yml_path",),
-                result=("result",),
+                result=("branches",),
                 refusals=(
                     Refusal(
                         "ACCESS_DENIED", "the credential lacks access to the operation"
@@ -762,7 +738,7 @@ CONTRACTS = (
             ToolStep(
                 tool="repository_manager_get_consolidated_skill_paths",
                 params=(),
-                result=("result",),
+                result=("skills",),
                 refusals=(
                     Refusal(
                         "ACCESS_DENIED", "the credential lacks access to the operation"
@@ -820,7 +796,7 @@ CONTRACTS = (
             ToolStep(
                 tool="rm_workspace_fleet_evidence_check",
                 params=("yml_path", "fleet_evidence_json"),
-                result=("result",),
+                result=("status",),
                 refusals=(
                     Refusal(
                         "ACCESS_DENIED", "the credential lacks access to the operation"
@@ -833,19 +809,6 @@ CONTRACTS = (
             ToolStep(
                 tool="repository_manager_generate_workspace_template",
                 params=("target_path", "use_default"),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_load_projects_from_yaml",
-                params=("yaml_path",),
                 result=("result",),
                 refusals=(
                     Refusal(
@@ -911,19 +874,6 @@ CONTRACTS = (
             ToolStep(
                 tool="repository_manager_create_project",
                 params=("path",),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
-                tool="repository_manager_set_threads",
-                params=("threads",),
                 result=("result",),
                 refusals=(
                     Refusal(
@@ -1280,7 +1230,20 @@ CONTRACTS = (
             ),
             ToolStep(
                 tool="rm_worktree_prune",
-                params=("repo", "prune_merged"),
+                params=("repo",),
+                result=("result",),
+                refusals=(
+                    Refusal(
+                        "ACCESS_DENIED", "the credential lacks access to the operation"
+                    ),
+                    Refusal(
+                        "INVALID_ARGUMENT", "the upstream system rejects the input"
+                    ),
+                ),
+            ),
+            ToolStep(
+                tool="rm_worktree_prune_merged",
+                params=("repo", "base", "stale_days"),
                 result=("result",),
                 refusals=(
                     Refusal(
@@ -1313,7 +1276,7 @@ CONTRACTS = (
             ToolStep(
                 tool="rm_merge_queue_config",
                 params=("repo_path",),
-                result=("result",),
+                result=("gates",),
                 refusals=(
                     Refusal(
                         "ACCESS_DENIED", "the credential lacks access to the operation"
@@ -1479,21 +1442,8 @@ CONTRACTS = (
         description="Run the gates over repositories, read status and explain failures; retest what failed.",
         steps=(
             ToolStep(
-                tool="rm_gates_repos",
-                params=("fleet",),
-                result=("result",),
-                refusals=(
-                    Refusal(
-                        "ACCESS_DENIED", "the credential lacks access to the operation"
-                    ),
-                    Refusal(
-                        "INVALID_ARGUMENT", "the upstream system rejects the input"
-                    ),
-                ),
-            ),
-            ToolStep(
                 tool="rm_gates_run",
-                params=("fleet", "repos", "stage", "dry_run", "threads", "timeout"),
+                params=("repos", "stage", "threads", "timeout"),
                 result=("job_id",),
                 refusals=(
                     Refusal(
@@ -1590,7 +1540,7 @@ CONTRACTS = (
             ),
             ToolStep(
                 tool="rm_gates_xdist_apply",
-                params=("repo", "dry_run"),
+                params=("repos", "fleet", "dry_run"),
                 result=("result",),
                 refusals=(
                     Refusal(
@@ -2243,15 +2193,6 @@ LINKS = (
         ),
     ),
     SurfaceLink(
-        task="refuse-raw-git",
-        tools=("rm_git_raw",),
-        prompts=(
-            "repository-manager-operator",
-            "repository-manager-repository-maintainer",
-        ),
-        skills=("repository-manager-bulk-git-operations",),
-    ),
-    SurfaceLink(
         task="inspect-workspace",
         tools=(
             "rm_workspace_list",
@@ -2278,13 +2219,11 @@ LINKS = (
             "rm_workspace_save",
             "rm_workspace_fleet_evidence_check",
             "repository_manager_generate_workspace_template",
-            "repository_manager_load_projects_from_yaml",
             "repository_manager_setup_from_yaml",
             "repository_manager_save_workspace_config",
             "repository_manager_add_project",
             "repository_manager_add_projects",
             "repository_manager_create_project",
-            "repository_manager_set_threads",
         ),
         prompts=(
             "repository-manager-operator",
@@ -2353,6 +2292,7 @@ LINKS = (
             "rm_worktree_remove",
             "rm_worktree_reset_branch",
             "rm_worktree_prune",
+            "rm_worktree_prune_merged",
             "repository_manager_worktree_hygiene",
         ),
         prompts=(
@@ -2396,7 +2336,6 @@ LINKS = (
     SurfaceLink(
         task="run-fleet-gates",
         tools=(
-            "rm_gates_repos",
             "rm_gates_run",
             "rm_gates_status",
             "rm_gates_explain",
