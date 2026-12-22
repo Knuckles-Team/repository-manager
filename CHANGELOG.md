@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [4.0.0] - 2026-12-22
+
+The version follows 3.6.0, which the package index already holds.
+
+### Added
+- `rm_repository_hydrate` loads every file of a registered checkout's resolved revision into the engine and returns the receipt.
+- `index_repository` returns the changed files of a registered checkout as index pages with their state.
+- `repository_file`, `repository_tree`, `repository_blame` and `repository_search` read from the engine first; an engine that cannot be reached is a refusal.
+- `rm_materialize` puts one approved change proposal into the merge queue and returns the receipt.
+- `rm_merge_queue_pause` and `rm_merge_queue_resume` hold the queue of a repository while its history is rewritten.
+- `rm_rollout_preview`, `rm_rollout_step` and `rm_rollout_drift` carry a package version through its dependents: edit, relock, bump, validate, release and image, each step with a receipt. A stopped run continues where it was.
+- The packaged workspace seed is the public part of the workspace manifest.
+
+### Changed
+- Every served tool declares its effect. A tool that changes something carries the destructive hint and runs only after confirmation or with `confirm=true`; unattended callers of commit, push, clone, build, install, validate, hydrate, import, ingest and materialize tools must pass it.
+- `rm_worktree_audit` only reads; `rm_worktree_prune_merged` removes merged worktrees.
+- The project, branch and skill reads answer with objects (`count` plus the list or map).
+- `repository_manager_git_action` runs only listed Git commands inside one repository. It refuses other programs, global options, remotes given as an address, forced pushes and skipped hooks (`COMMAND_REFUSED`), and takes no `env`.
+- Versions are planned and written with autoversioner, all files or none.
+- `dry_run`, `fleet` and `start` are offered only by the `rm_gates_*` tools that use them.
+
+### Removed
+- The `rm_concepts_*` tools, their command line, the skill `repository-manager-concept-coordination` and the prompt `repository-manager-concept-steward`. Every change through them was refused, because the authority they need does not exist.
+- `rm_rollout_plan` and `rm_rollout_release`; use `rm_rollout_preview` and `rm_rollout_step`.
+- `rm_git_raw` (always refused), `rm_gates_repos` (never an action), `repository_manager_set_threads` and `repository_manager_load_projects_from_yaml` (their effect ended with the call).
+
+### Fixed
+- The bulk and workspace `repository_manager_*` tools work on the loaded manifest; they always saw an empty project list.
+- `rm_gates_audit_fail_fast`, `rm_gates_xdist_plan` and `rm_gates_xdist_apply` accept repository names and `fleet`.
+- `rm_remote_workers_register_worker` and `rm_remote_workers_receive_artifact` apply their documented defaults.
+- `rm_lane_env` creates no directories.
+- `repository_manager_cleanup_artifacts` reports a refusal or a skip.
+
 ## [3.5.12] - 2026-12-03
 
 ### Added
@@ -18,26 +53,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Require scion-sdk 0.14.1. The server starts under the SDK's served-security profile and its owner-approval check.
-
-## [Unreleased]
-
-### Changed
-- Every served tool declares its effect. A tool that changes something carries the destructive hint and runs only after confirmation or with `confirm=true`; unattended callers of commit, push, clone, build, install, validate, hydrate, import, ingest and materialize tools must pass it.
-- `rm_worktree_audit` only reads; `rm_worktree_prune_merged` removes merged worktrees.
-- The project, branch and skill reads answer with objects (`count` plus the list or map).
-- `repository_manager_git_action` runs only listed Git commands inside one repository. It refuses other programs, global options, remotes given as an address, forced pushes and skipped hooks (`COMMAND_REFUSED`), and takes no `env`.
-- `dry_run`, `fleet` and `start` are offered only by the `rm_gates_*` tools that use them.
-
-### Removed
-- `rm_git_raw` (always refused), `rm_gates_repos` (never an action), `repository_manager_set_threads` and `repository_manager_load_projects_from_yaml` (their effect ended with the call).
-
-### Fixed
-- The bulk and workspace `repository_manager_*` tools work on the loaded manifest; they always saw an empty project list.
-- `rm_gates_audit_fail_fast`, `rm_gates_xdist_plan` and `rm_gates_xdist_apply` accept repository names and `fleet`.
-- `rm_remote_workers_register_worker` and `rm_remote_workers_receive_artifact` apply their documented defaults.
-- `index_repository` gives the same answer to a repeated call, and lists every file without a previous state.
-- `rm_lane_env` creates no directories.
-- `repository_manager_cleanup_artifacts` reports a refusal or a skip.
 
 ## [3.5.7] - 2026-10-30
 
