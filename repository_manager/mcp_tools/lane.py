@@ -26,6 +26,7 @@ def register_lane_tools(mcp: FastMCP, *, context: McpToolContext | None = None) 
             "doctor",
             "env",
         ),
+        writes=("start",),
     )
     async def rm_lane(
         action: str = Field(

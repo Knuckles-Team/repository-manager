@@ -97,6 +97,7 @@ from packaging.version import InvalidVersion, Version
 # its own; ITS optional forge clients are guarded inside it).
 from repository_manager import forge_status
 from repository_manager.release_validation import (
+    is_package_name,
     release_repository_name,
     repository_name,
 )
@@ -1191,11 +1192,12 @@ def _find_workspace_manifest(
 # Documented rules (rules, never lists of accepted violations):
 #
 # * Phase ownership: a phase's ``projects``/``project`` names own those
-#   repositories. A phase naming no projects (today: phase 7, the bulk agents
-#   phase) owns every manifest repository whose immediate parent subdirectory
+#   repositories. A phase naming no projects (today: phase 9, the
+#   connectors) owns every manifest repository whose immediate parent subdirectory
 #   is :data:`BULK_PHASE_SUBDIRECTORY`; an explicit name always wins.
 # * Scope: every manifest repository outside ``images``/``services``
-#   (:data:`NON_PACKAGE_SUBDIRECTORY_KEYS`) plus every phase-named project. One
+#   (:data:`NON_PACKAGE_SUBDIRECTORY_KEYS`) whose name a package can carry,
+#   plus every phase-named project. One
 #   with no owning phase is ``unknown_phase`` — a hard error, never a skip. A
 #   phase-named project missing from the manifest is ``not_in_manifest`` (also
 #   blocking). An owned repository with no checkout is ``no_checkout``
@@ -1220,7 +1222,7 @@ def _find_workspace_manifest(
 # --------------------------------------------------------------------------- #
 
 #: The subdirectory a projectless (bulk) maintenance phase owns.
-BULK_PHASE_SUBDIRECTORY = "agents"
+BULK_PHASE_SUBDIRECTORY = "connectors"
 
 #: Resolved once, like every other module in this package that shells out to
 #: git (``build_queue._TRUSTED_GIT``, ``destructive_guard._TRUSTED_GIT``, ...):
@@ -1572,6 +1574,17 @@ def _manifest_phases(
     return sorted(phases, key=lambda phase: phase.number)
 
 
+def _package_repositories(
+    found: list[_ManifestRepository],
+) -> list[_ManifestRepository]:
+    """The repositories a package can be named after.
+
+    Nothing can depend on the organization's shared files or a page site, so the
+    phase check leaves such repositories out.
+    """
+    return [r for r in found if is_package_name(r.name)]
+
+
 def _phase_plan(
     manifest: Path,
 ) -> tuple[list[_ManifestRepository], list[_ManifestPhase]] | InvalidDependencyMetadata:
@@ -1586,6 +1599,7 @@ def _phase_plan(
     )
     if walked is not None:
         return walked
+    found = _package_repositories(found)
     names = [repository.name for repository in found]
     if len(set(names)) != len(names):
         return _invalid_manifest(

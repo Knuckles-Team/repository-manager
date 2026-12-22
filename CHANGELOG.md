@@ -21,19 +21,23 @@ The version follows 3.6.0, which the package index already holds.
 - The packaged workspace seed is the public part of the workspace manifest.
 
 ### Changed
-- Every served tool declares its effect. A tool that changes something carries the destructive hint and runs only after confirmation or with `confirm=true`; unattended callers of commit, push, clone, build, install, validate, hydrate, import, ingest and materialize tools must pass it.
+- Every served tool declares its effect. Leasing a worktree or lane, opening a branch, staging and committing locally are ordinary writes and run at once. Every other tool that changes something carries the destructive hint and runs only after confirmation or with `confirm=true`; unattended callers of push, merge, remove, clone, build, install, validate, hydrate, import, ingest and materialize tools must pass it.
 - `rm_worktree_audit` only reads; `rm_worktree_prune_merged` removes merged worktrees.
 - The project, branch and skill reads answer with objects (`count` plus the list or map).
 - `repository_manager_git_action` runs only listed Git commands inside one repository. It refuses other programs, global options, remotes given as an address, forced pushes and skipped hooks (`COMMAND_REFUSED`), and takes no `env`.
 - Versions are planned and written with autoversioner, all files or none.
+- A manifest sync that would remove a whole section from the packaged seed stops and names it (`MANIFEST_SECTION_LOST`).
 - `dry_run`, `fleet` and `start` are offered only by the `rm_gates_*` tools that use them.
 
 ### Removed
+- The settings `bulk_bump`, `bulk_push`, `wait_minutes`, `updates` and `exclude` of a maintenance phase, and the setting comparison of the phase report. They started nothing; a manifest that still has one is refused. A phase only says which way dependencies may point.
 - The `rm_concepts_*` tools, their command line, the skill `repository-manager-concept-coordination` and the prompt `repository-manager-concept-steward`. Every change through them was refused, because the authority they need does not exist.
 - `rm_rollout_plan` and `rm_rollout_release`; use `rm_rollout_preview` and `rm_rollout_step`.
 - `rm_git_raw` (always refused), `rm_gates_repos` (never an action), `repository_manager_set_threads` and `repository_manager_load_projects_from_yaml` (their effect ended with the call).
 
 ### Fixed
+- The phase check knows the connectors again. It looked for them under `agents`, so every one of them counted as a repository without a phase.
+- The packaged workspace seed lists `arbora-ide` and the selector `core-projects`, and every public project has a phase.
 - The bulk and workspace `repository_manager_*` tools work on the loaded manifest; they always saw an empty project list.
 - `rm_gates_audit_fail_fast`, `rm_gates_xdist_plan` and `rm_gates_xdist_apply` accept repository names and `fleet`.
 - `rm_remote_workers_register_worker` and `rm_remote_workers_receive_artifact` apply their documented defaults.

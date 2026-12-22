@@ -181,6 +181,7 @@ def register_worktree_tools(
             "list",
             "audit",
         ),
+        writes=("add", "bulk_add"),
     )
     async def rm_worktree(
         action: Literal[

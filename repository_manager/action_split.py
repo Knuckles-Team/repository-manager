@@ -26,7 +26,12 @@ from scion_sdk.mcp.destructive import (
 )
 from scion_sdk.mcp.tool_surface import registered_tools
 
-from repository_manager.tool_effects import omitted_parameters, reply_of, served_actions
+from repository_manager.tool_effects import (
+    omitted_parameters,
+    reply_of,
+    served_actions,
+    written_actions,
+)
 
 
 def _actions(name: str, tool: Any) -> tuple[str, ...]:
@@ -37,12 +42,14 @@ def _actions(name: str, tool: Any) -> tuple[str, ...]:
     return actions
 
 
-def _annotations(action: str, declared: Any, destructive: bool) -> dict[str, Any]:
+def _annotations(
+    action: str, declared: Any, *, destructive: bool, read: bool
+) -> dict[str, Any]:
     return {
         "title": action.replace("_", " ").title(),
-        "readOnlyHint": not destructive,
+        "readOnlyHint": read,
         "destructiveHint": destructive,
-        "idempotentHint": not destructive,
+        "idempotentHint": read,
         "openWorldHint": getattr(declared, "open_world_hint", None) or False,
     }
 
@@ -146,5 +153,10 @@ def _serve_actions(mcp: Any, name: str, tool: Any, prefix: str) -> None:
             description=f"{action.replace('_', ' ').capitalize()} ({name}). "
             + (tool.description or ""),
             tags=set(tool.tags or set()) | {"operation", "granular"},
-            annotations=_annotations(action, tool.annotations, destructive),
+            annotations=_annotations(
+                action,
+                tool.annotations,
+                destructive=destructive,
+                read=action not in declared | written_actions(tool.fn),
+            ),
         )(_wrapper(tool, action, destructive))

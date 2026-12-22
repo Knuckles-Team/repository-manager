@@ -8,9 +8,9 @@ method with those private parameters removed; tool calls run on the ``ServedGit`
 returned by the client factory, which bounds ``git_action``.
 
 The facade also carries the effect of each operation: the methods in
-:data:`READ_OPERATIONS` are served as reads, and every other method changes
-something, so it is declared destructive and asks for confirmation. A method
-nobody classified is therefore never served as a read.
+:data:`READ_OPERATIONS` are served as reads, those in :data:`WRITE_OPERATIONS`
+as ordinary writes, and every other method is declared destructive and asks for
+confirmation. A method nobody classified therefore always asks first.
 """
 
 from __future__ import annotations
@@ -37,10 +37,32 @@ READ_OPERATIONS = frozenset(
     }
 )
 
+#: The ``Git`` operations that stage or commit locally: nothing is lost or sent.
+WRITE_OPERATIONS = frozenset(
+    {
+        "add_project",
+        "add_projects",
+        "commit_code_project",
+        "commit_code_projects",
+        "commit_project",
+        "commit_projects",
+    }
+)
+
+#: The operations served without a confirmation.
+UNCONFIRMED = READ_OPERATIONS | WRITE_OPERATIONS
+
 #: Methods that only set up the ``Git`` object they are called on. Every tool
 #: call builds its own ``Git``, so serving them would report a change that is
 #: gone when the call returns.
 INSTANCE_SETUP = frozenset({"load_projects_from_yaml", "set_threads"})
+
+
+def _with_effect(name: str, stub: Any) -> Any:
+    """The stub with its declared effect: read, ordinary write or destructive."""
+    if name in READ_OPERATIONS:
+        stub.__dict__["__http_method__"] = "GET"
+    return stub if name in UNCONFIRMED else destructive_operation(stub)
 
 
 def _stub(name: str, method: Any) -> Any:
@@ -67,10 +89,7 @@ def _stub(name: str, method: Any) -> Any:
     stub.__annotations__ = {
         p.name: p.annotation for p in parameters if p.name != "self"
     } | {"return": hints.get("return", signature.return_annotation)}
-    if name in READ_OPERATIONS:
-        stub.__dict__["__http_method__"] = "GET"
-        return stub
-    return destructive_operation(stub)
+    return _with_effect(name, stub)
 
 
 #: The operations a client gets in another form than this package's own callers.

@@ -44,7 +44,7 @@ subdirectories:
       - url: https://example.invalid/org/scion-sdk.git
       - url: https://example.invalid/org/arbora.git
     subdirectories:
-      agents:
+      connectors:
         repositories:
           - url: https://example.invalid/org/agent-a.git
           - url: https://example.invalid/org/agent-b.git
@@ -57,7 +57,7 @@ maintenance:
     - {{phase: 2, projects: [medulla]}}
     - {{phase: 4, projects: [scion-sdk{extra_phase_project}]}}
     - {{phase: 5, projects: [arbora]}}
-    - {{phase: 7, bulk_push: true}}
+    - {{phase: 7}}
 """
 
 
@@ -168,16 +168,16 @@ def test_same_phase_and_earlier_phase_edges_pass(tmp_path: Path) -> None:
     _pyproject(tmp_path, AU, "scion-sdk", 'dependencies = ["medulla[full]>=2"]\n')
     _pyproject(
         tmp_path,
-        "agent-packages/agents/agent-a",
+        "agent-packages/connectors/agent-a",
         "agent-a",
         'dependencies = ["scion-sdk>=1", "agent-b>=0.1", "requests"]\n',
     )
     _source(
         tmp_path,
-        "agent-packages/agents/agent-a/agent_a/server.py",
+        "agent-packages/connectors/agent-a/agent_a/server.py",
         "import agent_b\nfrom scion_sdk.mcp import serve\nimport medulla.client\n",
     )
-    _pyproject(tmp_path, "agent-packages/agents/agent-b", "agent-b")
+    _pyproject(tmp_path, "agent-packages/connectors/agent-b", "agent-b")
     # A `services/` stack is infra, never in scope — even with no phase.
     (tmp_path / "services" / "langfuse").mkdir(parents=True)
 
@@ -192,12 +192,25 @@ def test_same_phase_and_earlier_phase_edges_pass(tmp_path: Path) -> None:
         "agent-packages/medulla": (2, "no_checkout"),
         AU: (4, "checked"),
         "agent-packages/arbora": (5, "no_checkout"),
-        "agent-packages/agents/agent-a": (7, "checked"),
-        "agent-packages/agents/agent-b": (7, "checked"),
+        "agent-packages/connectors/agent-a": (7, "checked"),
+        "agent-packages/connectors/agent-b": (7, "checked"),
     }
     counts = report.as_dict()["edge_counts"]
     assert counts["runtime"] == 3  # au->eg (4->2), a->au (7->4), a->b (7->7)
     assert counts["import"] == 3  # a->b, a->au, a->eg
+
+
+# spec: RM-RELEASE-R003
+def test_a_repository_no_package_can_be_named_after_needs_no_phase(
+    tmp_path: Path,
+) -> None:
+    pages = "".join(
+        f"  - url: https://example.invalid/org/{name}.git\n"
+        for name in (".github", "org.github.io")
+    )
+    report = _check(tmp_path, _manifest(tmp_path, extra_top=pages.rstrip()))
+    assert report.ok is True
+    assert {".github", "org.github.io"}.isdisjoint(r.name for r in report.repositories)
 
 
 # (c) --------------------------------------------------------------------------
@@ -219,6 +232,21 @@ def test_repository_listed_in_no_phase_is_a_hard_unknown_phase_error(
     assert report.as_dict()["repository_counts"]["unknown_phase"] == 1
 
     assert _check(tmp_path, _manifest(tmp_path)).ok is True
+
+
+# spec: RM-RELEASE-R003
+def test_every_repository_of_the_packaged_seed_has_a_phase(
+    tmp_path: Path,
+) -> None:
+    seed = Path(dr.__file__).with_name("workspace.yml")
+
+    report = _check(tmp_path, seed)
+
+    connectors = [r for r in report.repositories if "/connectors/" in r.repository]
+    assert len(connectors) > 90
+    assert {r.phase for r in connectors} == {9}
+    assert [r.repository for r in report.repositories if r.phase is None] == []
+    assert report.ok is True
 
 
 def test_phase_project_missing_from_manifest_is_blocking(tmp_path: Path) -> None:

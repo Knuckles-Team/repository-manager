@@ -250,6 +250,17 @@ flowchart LR
     GATE -->|profile + selector resolution| BOOT[Bounded development bootstrap]
 ```
 
+A sync that would remove a whole section from the packaged seed stops before it
+writes anything and names the section (`MANIFEST_SECTION_LOST`). Restore it in the
+canonical manifest, or, when it should really go, remove it from the seed first.
+
+`maintenance.phases` says which way dependencies may point: a repository must not
+depend on a package of a later phase. `--phase-direction` checks exactly that. A
+phase is not an order of releases or of the rollout. No command bumps, publishes
+or deploys by phase. `repository-manager rollout` orders its levels by the dependencies
+it finds in the repositories. A phase without `projects` owns every repository
+under `connectors`.
+
 Profiles make a development subset explicit without changing the repository
 tree. A profile names one or more selectors. Selectors use stable,
 workspace-relative identifiers, unambiguous basenames, or `*`:

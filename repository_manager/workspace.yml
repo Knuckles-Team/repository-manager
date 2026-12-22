@@ -13,6 +13,9 @@ subdirectories:
     - url: https://github.com/Knuckles-Team/arbora-city.git
       description: 'Arbora City: the city engine, its data-source contract and embeddable
         page, published as one npm package with a verified asset kit.'
+    - url: https://github.com/Knuckles-Team/arbora-ide.git
+      description: 'One native editor and development environment for every Arbora
+        interface: an npm package hosted by Overstory, Axil and Understory.'
     - url: https://github.com/Knuckles-Team/overstory.git
       description: Standard web UI component library for agents.
     - url: https://github.com/Knuckles-Team/tuig.git
@@ -327,6 +330,23 @@ selectors:
   all-repositories:
     include:
     - '*'
+  core-projects:
+    description: The core projects of the ecosystem; each one has a building in Arbora
+      City.
+    include:
+    - arbora/medulla
+    - arbora/arbora
+    - arbora/scion-sdk
+    - arbora/meristem
+    - arbora/overstory
+    - arbora/tuig
+    - arbora/axil
+    - arbora/understory
+    - arbora/arbora-ide
+    - arbora/autoversioner
+    - arbora/skills/skill-graphs
+    - arbora/skills/universal-skills
+    - pipelines
   agent-connectors:
     include:
     - arbora/connectors/ansible-tower-mcp
@@ -426,43 +446,39 @@ selectors:
     - arbora/connectors/trino-connector
     - arbora/connectors/global-law-connector
 maintenance:
-  description: Phased update sequence for the agent ecosystem.
+  description: The direction of dependencies. No repository depends on a package of
+    a later phase. This is not an order of releases or of the rollout.
   phases:
-  - name: 'Phase 1: GitHub Pipelines'
+  - name: 'Phase 1: Pipelines and release tool'
     phase: 1
     projects:
     - pipelines
-    wait_minutes: 0
+    - autoversioner
   - name: 'Phase 2: Medulla'
     phase: 2
     projects:
     - medulla
-    wait_minutes: 30
   - name: 'Phase 3: scion-sdk'
     phase: 3
     projects:
     - scion-sdk
-    wait_minutes: 30
   - name: 'Phase 4: meristem'
     phase: 4
     projects:
     - meristem
-    wait_minutes: 30
-  - name: 'Phase 5: arbora-city'
+  - name: 'Phase 5: arbora-city and arbora-ide'
     phase: 5
     projects:
     - arbora-city
-    wait_minutes: 30
+    - arbora-ide
   - name: 'Phase 6: Overstory'
     phase: 6
     projects:
     - overstory
-    wait_minutes: 30
   - name: 'Phase 7: arbora'
     phase: 7
     projects:
     - arbora
-    wait_minutes: 30
   - name: 'Phase 8: Core Tools and UIs'
     phase: 8
     projects:
@@ -470,11 +486,9 @@ maintenance:
     - skill-graphs
     - tuig
     - axil
-    wait_minutes: 0
-  - name: 'Phase 9: Agents'
+    - understory
+  - name: 'Phase 9: Connectors'
     phase: 9
-    bulk_bump: true
-    bulk_push: true
 graph:
   enabled: true
   multimodal: true

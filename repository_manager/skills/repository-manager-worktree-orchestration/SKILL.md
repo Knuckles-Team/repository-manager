@@ -65,8 +65,8 @@ tool (used below) vs. the 1:1 verbose actions.
   **private ref** (never the shared `refs/stash` stack — see the lane-lifecycle skill's stash
   warning; this is the one sanctioned exception to "never `git stash`").
 - `stale_days` — for `audit`: unmerged & quiet longer than this is `stale` (default 14).
-- `confirm` — every operation except `list` and `audit` changes something: it asks for confirmation,
-  or takes `confirm=true` from a client that cannot be asked.
+- `confirm` — `list` and `audit` read, `add` and `bulk_add` run at once. Every other operation asks
+  for confirmation, or takes `confirm=true` from a client that cannot be asked.
 
 ## Recipes
 Open a session worktree for one repo:
