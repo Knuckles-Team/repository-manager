@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every served tool declares its effect. A tool that changes something carries the destructive hint and runs only after confirmation or with `confirm=true`; unattended callers of commit, push, clone, build, install, validate, hydrate, import, ingest and materialize tools must pass it.
 - `rm_worktree_audit` only reads; `rm_worktree_prune_merged` removes merged worktrees.
 - The project, branch and skill reads answer with objects (`count` plus the list or map).
+- `repository_manager_git_action` runs only listed Git commands inside one repository. It refuses other programs, global options, remotes given as an address, forced pushes and skipped hooks (`COMMAND_REFUSED`), and takes no `env`.
 - `dry_run`, `fleet` and `start` are offered only by the `rm_gates_*` tools that use them.
 
 ### Removed

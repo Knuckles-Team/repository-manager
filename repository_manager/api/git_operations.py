@@ -4,8 +4,8 @@
 signatures. Several ``Git`` methods carry keyword-only private parameters
 (``_pinned``, ``_boundary_assertion``, ``_directory_fd`` ...) that hold live handles
 and callables a tool schema cannot describe. The facade class repeats each public
-method with those private parameters removed; tool calls still run on the real
-``Git`` instance returned by the client factory.
+method with those private parameters removed; tool calls run on the ``ServedGit``
+returned by the client factory, which bounds ``git_action``.
 
 The facade also carries the effect of each operation: the methods in
 :data:`READ_OPERATIONS` are served as reads, and every other method changes
@@ -22,6 +22,7 @@ from typing import Any
 from scion_sdk.mcp.destructive import destructive_operation
 
 from repository_manager.repository_manager import Git
+from repository_manager.served_git import ServedGit
 
 #: The ``Git`` operations that only read.
 READ_OPERATIONS = frozenset(
@@ -72,10 +73,14 @@ def _stub(name: str, method: Any) -> Any:
     return destructive_operation(stub)
 
 
+#: The operations a client gets in another form than this package's own callers.
+SERVED_FORMS = {"git_action": ServedGit.git_action}
+
+
 def operations_facade(cls: type, name: str = "GitOperations") -> type:
     """``cls``'s public operations: no private parameters, a declared effect."""
     members = {
-        method_name: _stub(method_name, method)
+        method_name: _stub(method_name, SERVED_FORMS.get(method_name, method))
         for method_name, method in inspect.getmembers(cls, inspect.isfunction)
         if not method_name.startswith("_") and method_name not in INSTANCE_SETUP
     }

@@ -72,6 +72,8 @@ Independent test: the bound tests of `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-
 - **FR-005**: The packaged ontology extends only the core ontology and redeclares no core term (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R006`).
 - **FR-006**: Every served tool declares its effect and every change is confirmed (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020`).
 - **FR-007**: The served tools work on the loaded workspace manifest (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R021`).
+- **FR-008**: The free Git command is bounded, and typed actions replace it (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R022`, `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R023`).
+- **FR-009**: Every served tool can succeed (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R024`).
 
 ## Success Criteria
 
@@ -92,4 +94,4 @@ Independent test: the bound tests of `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-
 
 ## Overlap check
 
-Searched the specs of this repository for the effect, hint, confirmation and workspace manifest of served tools. `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005` holds the declaration and guard and is extended; `RM-GOVERNANCE-R029` and `RM-GOVERNANCE-R003` govern when a cleanup may delete and stay as they are. No other row owns the effect of a served tool.
+Searched the specs of this repository for the effect, hint, confirmation and workspace manifest of served tools. `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005` holds the declaration and guard and is extended; `RM-GOVERNANCE-R029` and `RM-GOVERNANCE-R003` govern when a cleanup may delete and stay as they are. No other row owns the effect of a served tool. A second search for `git_action`, the command line and the unavailable providers found no row either, so `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R022` to `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R024` are new.

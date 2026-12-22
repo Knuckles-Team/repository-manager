@@ -55,6 +55,7 @@ from repository_manager.mcp_tools.contracts import (
 )
 from repository_manager.models import GitResult
 from repository_manager.repository_manager import Git
+from repository_manager.served_git import ServedGit
 
 __version__ = _distribution_version("repository-manager")
 
@@ -975,7 +976,7 @@ def _register_surface(mcp: Any) -> list[str]:
     registered_tags = register_tool_surface(
         mcp,
         client_cls=GitOperations,
-        get_client=lambda: get_git_instance(),
+        get_client=lambda: ServedGit(get_git_instance()),
         service="repository-manager",
     )
     registered_tags += register_split_action_tools(mcp, list(MCP_TOOL_REGISTRY))
