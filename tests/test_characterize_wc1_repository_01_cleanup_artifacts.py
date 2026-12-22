@@ -18,8 +18,8 @@ def _git(tmp_path):
 
 def test_cleanup_artifacts_missing_dir_is_a_noop(tmp_path):
     missing = tmp_path / "does-not-exist"
-    # Must not raise.
-    assert _git(tmp_path).cleanup_artifacts(str(missing)) is None
+    result = _git(tmp_path).cleanup_artifacts(str(missing))
+    assert (result.status, missing.exists()) == ("skipped", False)
 
 
 def test_cleanup_artifacts_removes_file_patterns_recursively(tmp_path):

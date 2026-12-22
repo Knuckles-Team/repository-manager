@@ -39,7 +39,7 @@ tool (used below) vs. the 1:1 verbose actions.
 ## Tools & actions
 | Tool group | Per-operation tools |
 |----------------|---------|
-| `rm_worktree_*` | `rm_worktree_add`, `rm_worktree_list`, `rm_worktree_remove`, `rm_worktree_merge`, `rm_worktree_sync`, `rm_worktree_prune`, `rm_worktree_bulk_add`, `rm_worktree_audit`, `rm_worktree_reset_branch` |
+| `rm_worktree_*` | `rm_worktree_add`, `rm_worktree_list`, `rm_worktree_remove`, `rm_worktree_merge`, `rm_worktree_sync`, `rm_worktree_prune`, `rm_worktree_bulk_add`, `rm_worktree_audit`, `rm_worktree_prune_merged`, `rm_worktree_reset_branch` |
 
 ### Key parameters
 - `repo` — repo basename (e.g. `scion-sdk`) or absolute path. Omit for `list`/`prune` across all repos.
@@ -51,7 +51,8 @@ tool (used below) vs. the 1:1 verbose actions.
   **private ref** (never the shared `refs/stash` stack — see the lane-lifecycle skill's stash
   warning; this is the one sanctioned exception to "never `git stash`").
 - `stale_days` — for `audit`: unmerged & quiet longer than this is `stale` (default 14).
-- `prune_merged` — for `audit`: **DESTRUCTIVE**, removes every `merged` worktree + prunes `dangling` pointers.
+- `confirm` — every operation except `list` and `audit` changes something: it asks for confirmation,
+  or takes `confirm=true` from a client that cannot be asked.
 
 ## Recipes
 Open a session worktree for one repo:
@@ -69,7 +70,7 @@ rm_worktree_merge(repo="scion-sdk", branch="feat/my-change", into="main")
 ```
 Safely reclaim only merged worktrees:
 ```
-rm_worktree_audit(prune_merged=true)
+rm_worktree_prune_merged()
 ```
 Reset a worktree's branch pointer onto another target (e.g. after discarding a bad rebase):
 ```
@@ -79,7 +80,7 @@ rm_worktree_reset_branch(repo="scion-sdk", branch="feat/my-change", into="main")
 ## Gotchas
 - `audit` classifies: `merged` (clean + captured in base → prunable), `active` (dirty or recent unmerged),
   `stale` (unmerged & quiet), `dangling` (detached/missing pointer). Only `merged`/`dangling` are auto-pruned.
-- `prune_merged=true` is destructive — it deletes merged worktrees *and their branches*. Orphaned
+- `rm_worktree_prune_merged` is destructive — it deletes merged worktrees *and their branches*. Orphaned
   directories (untracked worktree dirs) are report-only and never removed.
 - These repos use custom worktree paths; always identify a worktree by its actual `path` from `list`.
 - A dirty tree is always classified `active` and `remove` refuses it unless `force=true`.

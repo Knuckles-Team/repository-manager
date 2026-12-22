@@ -10,10 +10,10 @@ from fastmcp import Context, FastMCP
 from pydantic import Field
 from scion_sdk.mcp.action_dispatch import resolve_action
 from scion_sdk.mcp.concurrency import run_blocking
-from scion_sdk.mcp.destructive import destructive_actions, guard_destructive
 
 from repository_manager.mcp_tools.context import McpToolContext, from_server
 from repository_manager.mcp_tools.contracts import RM_WORKTREE_ACTIONS
+from repository_manager.tool_effects import CONFIRM_DESCRIPTION, action_effects
 
 
 @dataclass
@@ -23,7 +23,6 @@ class _NoRepoRequest:
     repo: str | None
     base: str
     stale_days: int
-    prune_merged: bool
     branch: str | None
     repos: str | None
     reflink: str = "auto"
@@ -60,7 +59,18 @@ async def _worktree_audit(worktree_manager: Any, req: _NoRepoRequest) -> dict[st
         repo=req.repo,
         base=req.base,
         stale_days=req.stale_days,
-        prune_merged=req.prune_merged,
+    )
+
+
+async def _worktree_prune_merged(
+    worktree_manager: Any, req: _NoRepoRequest
+) -> dict[str, Any]:
+    return await run_blocking(
+        worktree_manager.audit,
+        repo=req.repo,
+        base=req.base,
+        stale_days=req.stale_days,
+        prune_merged=True,
     )
 
 
@@ -86,6 +96,7 @@ _NO_REPO_ACTIONS: dict[
     "list": _worktree_list,
     "prune": _worktree_prune,
     "audit": _worktree_audit,
+    "prune_merged": _worktree_prune_merged,
     "bulk_add": _worktree_bulk_add,
 }
 
@@ -164,7 +175,13 @@ def register_worktree_tools(
     adapter_context = context or from_server()
 
     @mcp.tool(tags={"workspace_management", "project_manager"})
-    @destructive_actions("remove", "reset_branch", "prune")
+    @action_effects(
+        RM_WORKTREE_ACTIONS,
+        reads=(
+            "list",
+            "audit",
+        ),
+    )
     async def rm_worktree(
         action: Literal[
             "add",
@@ -173,11 +190,12 @@ def register_worktree_tools(
             "list",
             "merge",
             "prune",
+            "prune_merged",
             "remove",
             "reset_branch",
             "sync",
         ] = Field(
-            description="Action: 'add', 'list', 'remove', 'merge', 'sync', 'prune', 'bulk_add', 'audit', 'reset_branch'."
+            description="Action: 'add', 'list', 'remove', 'merge', 'sync', 'prune', 'bulk_add', 'audit' (classify worktrees, removes nothing), 'prune_merged' (audit, then remove every 'merged' worktree with its branch and the 'dangling' admin pointers; 'active'/'stale' work and orphaned directories stay), 'reset_branch'."
         ),
         repo: str | None = Field(
             default=None,
@@ -214,11 +232,7 @@ def register_worktree_tools(
         ),
         stale_days: int = Field(
             default=14,
-            description="For 'audit': an unmerged worktree quiet for longer than this many days is classified 'stale' (review) rather than 'active'.",
-        ),
-        prune_merged: bool = Field(
-            default=False,
-            description="For 'audit': DESTRUCTIVE. After classifying, remove every 'merged' worktree (and delete its branch) plus prune 'dangling' admin pointers. Never touches 'active'/'stale' work or orphaned directories.",
+            description="For 'audit'/'prune_merged': an unmerged worktree quiet for longer than this many days is classified 'stale' (review) rather than 'active'.",
         ),
         repos: str | None = Field(
             default=None,
@@ -233,13 +247,7 @@ def register_worktree_tools(
             description="For 'add'/'bulk_add': also reflink-seed the configured untracked build directories (target, node_modules; virtual environments are path-bound and refused) from the sibling worktree so the new worktree starts warm. Never a full copy: skipped and reported under 'seed' when reflinks are unavailable.",
         ),
         path: str | None = Field(default=None, description="Workspace root override."),
-        confirm: bool = Field(
-            default=False,
-            description=(
-                "Explicit confirmation of a destructive action, for clients that "
-                "cannot be asked to approve it."
-            ),
-        ),
+        confirm: bool = Field(default=False, description=CONFIRM_DESCRIPTION),
         ctx: Context | None = Field(
             default=None, description="MCP context for progress reporting"
         ),
@@ -260,16 +268,6 @@ def register_worktree_tools(
             return resolved
         op: str = resolved
 
-        if op == "audit" and prune_merged is True:
-            refused = await guard_destructive(
-                ctx,
-                "audit with prune_merged",
-                {"action": op, "repo": repo, "stale_days": stale_days},
-                confirm=confirm is True,
-            )
-            if refused is not None:
-                return refused
-
         git = adapter_context.get_git_instance(path=path)
         worktree_manager = WorktreeManager(git)
 
@@ -279,7 +277,6 @@ def register_worktree_tools(
                 repo=repo,
                 base=base,
                 stale_days=stale_days,
-                prune_merged=prune_merged,
                 branch=branch,
                 repos=repos,
                 reflink=reflink,

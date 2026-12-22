@@ -215,6 +215,7 @@ async def test_rm_projects_validate_commit_code_depends_on_validation():
         patch.object(mcp_server_module, "_submit_job", side_effect=fake_submit_job),
     ):
         res = await rm_projects["rm_projects_validate"].fn(
+            confirm=True,
             threads=None,
             extra="all",
             output_dir=None,
@@ -258,6 +259,7 @@ async def test_rm_projects_validate_running_job_is_not_resubmitted():
     try:
         with patch.object(mcp_server_module, "get_git_instance", return_value=git):
             res = await rm_projects["rm_projects_validate"].fn(
+                confirm=True,
                 threads=None,
                 extra="all",
                 output_dir=None,
@@ -305,6 +307,7 @@ async def test_rm_projects_validate_completed_cache_hit_without_force_revalidate
     try:
         with patch.object(mcp_server_module, "get_git_instance", return_value=git):
             res = await rm_projects["rm_projects_validate"].fn(
+                confirm=True,
                 threads=None,
                 extra="all",
                 output_dir=None,
@@ -346,6 +349,7 @@ async def test_rm_projects_validate_force_revalidate_bypasses_completed_cache():
     try:
         with patch.object(mcp_server_module, "get_git_instance", return_value=git):
             res = await rm_projects["rm_projects_validate"].fn(
+                confirm=True,
                 threads=None,
                 extra="all",
                 output_dir=None,
@@ -378,6 +382,7 @@ async def test_rm_projects_validate_failed_only_with_no_failures_is_clean_noop()
         patch.object(mcp_server_module, "_last_failed_repos", return_value=[]),
     ):
         res = await rm_projects["rm_projects_validate"].fn(
+            confirm=True,
             threads=None,
             extra="all",
             output_dir=None,
@@ -418,6 +423,7 @@ async def test_rm_projects_validate_failed_only_targets_failed_repos_and_forces(
         patch.object(mcp_server_module, "_submit_job", side_effect=fake_submit_job),
     ):
         res = await rm_projects["rm_projects_validate"].fn(
+            confirm=True,
             threads=None,
             extra="all",
             output_dir=None,

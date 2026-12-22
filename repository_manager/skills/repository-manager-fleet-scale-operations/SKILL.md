@@ -107,7 +107,7 @@ what is on it — `git log --oneline <base>..<branch>` — and never in bulk.
 ## Reclaiming safely
 
 ```bash
-rm_worktree_audit(prune_merged=true)    # DESTRUCTIVE: merged + dangling only
+rm_worktree_prune_merged()    # DESTRUCTIVE: merged + dangling only
 ```
 
 What makes this safe is not the flag; it is the guard behind it. The prune

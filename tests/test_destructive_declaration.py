@@ -14,6 +14,7 @@ DESTRUCTIVE_TOOLS = (
     "rm_worktree_remove",
     "rm_worktree_reset_branch",
     "rm_worktree_prune",
+    "rm_worktree_prune_merged",
 )
 
 
@@ -38,8 +39,8 @@ async def test_destructive_actions_are_declared_and_take_confirm():
         assert not [key for key in properties if key.startswith("allow_")], name
     assert tools["rm_worktree_list"].annotations.destructive_hint is False
     audit = tools["rm_worktree_audit"]
-    assert audit.annotations.read_only_hint is False
-    assert "confirm" in audit.parameters["properties"]
+    assert audit.annotations.read_only_hint is True
+    assert "prune_merged" not in audit.parameters["properties"]
 
 
 def test_consent_policy_has_no_destructive_allow_flag():
@@ -68,18 +69,16 @@ async def test_worktree_remove_refuses_without_confirmation(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_audit_prune_merged_refuses_without_confirmation(monkeypatch):
+async def test_prune_merged_refuses_without_confirmation(monkeypatch):
     called = []
 
     async def refuse(ctx, operation, arguments=None, *, confirm=False):
         called.append((operation, confirm))
         return {"cancelled": True, "operation": operation}
 
-    monkeypatch.setattr(
-        "repository_manager.mcp_tools.worktree.guard_destructive", refuse
-    )
+    monkeypatch.setattr("scion_sdk.mcp.destructive.guard_destructive", refuse)
     server = _server()
-    tool = await server.get_tool("rm_worktree_audit")
-    result = await tool.fn(prune_merged=True)
-    assert result == {"cancelled": True, "operation": "audit with prune_merged"}
-    assert called == [("audit with prune_merged", False)]
+    tool = await server.get_tool("rm_worktree_prune_merged")
+    result = await tool.fn()
+    assert result == {"cancelled": True, "operation": "prune_merged"}
+    assert called == [("prune_merged", False)]

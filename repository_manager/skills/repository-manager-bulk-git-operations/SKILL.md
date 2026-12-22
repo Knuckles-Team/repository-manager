@@ -23,11 +23,7 @@ run as background jobs; poll them via the job status path.
 - `enumerate` every repository across a GitLab instance / GitHub org into an ingest
   manifest — and natively ingest them into the KG as `:GitRepository` nodes.
 
-★ **There is no arbitrary/raw git command action.** `rm_git_raw` is accepted by
-the action resolver (so it does not read as a typo) but the handler always returns
-a refusal — `"Raw host commands are permanently retired; use a typed
-repository-manager action through governed delegation."` — regardless of
-`command`. If the task genuinely has no typed action here, that is a signal to stop
+★ **There is no arbitrary/raw git command action.** If the task genuinely has no typed action here, that is a signal to stop
 and report the gap, not to route around it with a raw command.
 
 ## When NOT to use
@@ -49,11 +45,10 @@ Connect via the `mcp-client` skill against the **`repository-manager`** MCP serv
 ## Tools & actions
 | Tool group | Per-operation tools |
 |----------------|---------|
-| `rm_git_*` | `rm_git_raw`, `rm_git_clone`, `rm_git_enumerate`, `rm_git_pull`, `rm_git_push`, `rm_git_add`, `rm_git_commit`, `rm_git_pre_commit`, `rm_git_commit_code`, `rm_git_status`, `rm_git_cancel` |
+| `rm_git_*` | `rm_git_clone`, `rm_git_enumerate`, `rm_git_pull`, `rm_git_push`, `rm_git_add`, `rm_git_commit`, `rm_git_pre_commit`, `rm_git_commit_code`, `rm_git_status`, `rm_git_cancel` |
 
 ### Key parameters
-- `command` — the VCS selector (`gitlab`|`github`) for `enumerate`. (`raw` also reads
-  `command` for its message, but the action always refuses — see above.)
+- `command` — the VCS selector (`gitlab`|`github`) for `enumerate`.
 - `projects` — comma-separated repo URLs (clone) or directory names/paths (pull/push/add/commit);
   for `enumerate`, comma-separated GitLab groups / GitHub orgs (omit for whole instance / your user).
 - `message` — commit message for `commit` / `commit_code`.
@@ -88,8 +83,9 @@ rm_git_enumerate(command="github", projects="my-org,another-org")
 - `enumerate` returns `{count, run_id, manifest, ingested}`; `ingested` is `null` when no KG engine is
   reachable (best-effort, non-fatal).
 - `push` honors the pre-push gate when `RM_GATE_BEFORE_PUSH` is set — a failing gate blocks the push.
-- `commit`/`commit_code` require `message`. `raw` is permanently retired (see above) — do not
-  build a workflow that depends on it succeeding.
+- `commit`/`commit_code` require `message`.
+- Every operation of this group except `status` changes something: it asks for
+  confirmation, or takes `confirm=true` from a client that cannot be asked.
 - Any tool's live action set is self-discoverable: list the served `rm_git_*` tools (`tools/list`); that is the current set — use it if this table and the
   live server ever disagree.
 

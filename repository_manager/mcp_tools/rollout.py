@@ -6,10 +6,12 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from fastmcp import FastMCP
+from fastmcp import Context, FastMCP
 from pydantic import Field
 
 from repository_manager.mcp_tools.context import McpToolContext
+from repository_manager.rollout import ROLLOUT_ACTIONS
+from repository_manager.tool_effects import CONFIRM_DESCRIPTION, action_effects
 
 
 def _engine_options(given: dict[str, Any]) -> dict[str, Any]:
@@ -37,6 +39,14 @@ def register_rollout_tools(
     del context
 
     @mcp.tool(tags={"workspace_management", "project_manager"})
+    @action_effects(
+        ROLLOUT_ACTIONS,
+        reads=(
+            "preview",
+            "status",
+            "drift",
+        ),
+    )
     async def rm_rollout(
         action: str = Field(
             description=(
@@ -73,7 +83,11 @@ def register_rollout_tools(
             default="python", description="'python', 'rust' or 'node'."
         ),
         fetch: bool = Field(
-            default=False, description="Fetch remote refs first (moves refs only)."
+            default=False,
+            description=(
+                "Fetch first. This updates the remote-tracking refs of the checkouts, "
+                "also for a preview; it changes no branch and no file."
+            ),
         ),
         published: bool = Field(
             default=True, description="Read the package index for published releases."
@@ -81,6 +95,10 @@ def register_rollout_tools(
         manifest: str | None = Field(default=None, description="workspace.yml path."),
         workspace: str | None = Field(
             default=None, description="Workspace root with the checkouts."
+        ),
+        confirm: bool = Field(default=False, description=CONFIRM_DESCRIPTION),
+        ctx: Context | None = Field(
+            default=None, description="MCP context for the confirmation"
         ),
     ) -> dict[str, Any]:
         from repository_manager.rollout import run_rollout_action

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastmcp import Context, FastMCP
+from fastmcp import FastMCP
 from pydantic import Field
 from scion_sdk.mcp.concurrency import run_blocking
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from repository_manager.mcp_tools.context import McpToolContext
+from repository_manager.tool_effects import DESTRUCTIVE, confirmed_operation
 
 
 def register_misc_tools(mcp: FastMCP, *, context: McpToolContext | None = None) -> None:
@@ -20,7 +21,8 @@ def register_misc_tools(mcp: FastMCP, *, context: McpToolContext | None = None) 
         del request
         return JSONResponse({"status": "OK"})
 
-    @mcp.tool(tags={"workspace_management", "knowledge_graph"})
+    @mcp.tool(tags={"workspace_management", "knowledge_graph"}, annotations=DESTRUCTIVE)
+    @confirmed_operation
     async def repository_ingest_repositories(
         vcs: str = Field(
             default="gitlab",
@@ -33,9 +35,6 @@ def register_misc_tools(mcp: FastMCP, *, context: McpToolContext | None = None) 
         max_repos: int | None = Field(
             default=None,
             description="Optional cap on the number of repositories enumerated + ingested.",
-        ),
-        ctx: Context | None = Field(
-            default=None, description="MCP context for progress reporting"
         ),
     ) -> dict[str, Any]:
         """Natively ingest git repositories into medulla as typed :GitRepository nodes.

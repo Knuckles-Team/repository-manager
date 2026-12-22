@@ -85,7 +85,7 @@ when it is genuinely operator/fleet-scale work, never as a substitute step 1–7
 
 | If the task looks like… | Do NOT reach directly for | Reach for instead |
 |---|---|---|
-| "just run this git command" | a raw shell / SSH command — **there is no such action; `rm_git_raw()` always refuses** | the typed `rm_git_*` action that matches (`repository-manager-bulk-git-operations`), or this lifecycle's step 2/5 if it is lane work |
+| "just run this git command" | a raw shell / SSH command — **there is no such action** | the typed `rm_git_*` action that matches (`repository-manager-bulk-git-operations`), or this lifecycle's step 2/5 if it is lane work |
 | "just compile it here" | a direct `cargo build` / `uv sync` invocation outside any broker | `repository-manager-build-coordination` (`rm_build_*`) — dedups against every other lane asking for the same artifact |
 | "just merge my branch into main" | `git merge --no-ff` by hand, or `rm_worktree_merge()` into a shared base | step 5/6 above (`rm_lane_finish` → `rm_merge_queue_*`) — the queue gates the **merged** tree differentially and prunes for you; see `repository-manager-merge-and-reconcile` |
 | "just write the `CONCEPT:` marker" | writing the marker before reserving its id | step 1 (`repository-manager-governance concept reserve --id ...`) |

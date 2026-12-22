@@ -3,80 +3,99 @@
 A registrar written for the condensed surface (``action`` plus parameters) is run
 against a scratch server. Every action it declares becomes a tool named
 ``<prefix>_<action>`` that keeps the registrar's typed parameters, dependency
-injection, confirmation gates and annotations-by-verb, so the connector serves
-one tool per operation and no ``action`` argument.
+injection and confirmation gates, so the connector serves one tool per operation
+and no ``action`` argument. The actions and their effects come from the
+registrar's own declaration (:func:`repository_manager.tool_effects.action_effects`),
+never from the wording of a name or a description.
 """
 
 from __future__ import annotations
 
 import inspect
-import re
 import typing
 from collections.abc import Callable, Iterable
 from typing import Any
 
 from fastmcp import FastMCP
+from pydantic.fields import FieldInfo
 from scion_sdk.config import setting
-from scion_sdk.mcp.destructive import declared_destructive_actions
+from scion_sdk.mcp.destructive import (
+    CONFIRM_PARAMETER,
+    declared_destructive_actions,
+    destructive_operation,
+)
 from scion_sdk.mcp.tool_surface import registered_tools
 
-_READ_ONLY = re.compile(
-    r"^(list|get|read|check|test|status|show|find|search|describe|discover|inspect|"
-    r"info|query|scan|analyze|monitor|detect|verify|view|fetch|tail|metrics|"
-    r"progress|stat|diff|compare|calculate|preview)"
-)
+from repository_manager.tool_effects import omitted_parameters, reply_of, served_actions
 
 
-def _actions(tool: Any) -> list[str]:
-    prop = (tool.parameters or {}).get("properties", {}).get("action", {})
-    enum = prop.get("enum")
-    if enum:
-        return [str(item) for item in enum]
-    seen: list[str] = []
-    for name in re.findall(r"'([a-z][a-z0-9_]*)'", str(prop.get("description", ""))):
-        if name not in seen:
-            seen.append(name)
-    return seen
+def _actions(name: str, tool: Any) -> tuple[str, ...]:
+    """The declared actions of a routed tool; a tool without them is refused."""
+    actions = served_actions(tool.fn)
+    if not actions:
+        raise ValueError(f"routed tool {name!r} declares no action effects")
+    return actions
 
 
-def _annotations(action: str, declared: Any, tool_fn: Any = None) -> dict[str, Any]:
-    destructive = action in declared_destructive_actions(tool_fn)
-    read_only = bool(_READ_ONLY.match(action)) and not destructive
+def _annotations(action: str, declared: Any, destructive: bool) -> dict[str, Any]:
     return {
         "title": action.replace("_", " ").title(),
-        "readOnlyHint": read_only,
-        "destructiveHint": destructive and not read_only,
-        "idempotentHint": read_only or destructive,
+        "readOnlyHint": not destructive,
+        "destructiveHint": destructive,
+        "idempotentHint": not destructive,
         "openWorldHint": getattr(declared, "open_world_hint", None) or False,
     }
 
 
-def _wrapper(tool: Any, action: str) -> Callable[..., Any]:
+def _type_hints(fn: Callable[..., Any]) -> dict[str, Any]:
+    try:
+        return typing.get_type_hints(fn, include_extras=True)
+    except Exception:  # unresolved forward references: keep the raw annotations
+        return dict(getattr(fn, "__annotations__", {}))
+
+
+def _default(parameter: inspect.Parameter) -> Any:
+    """The value a parameter takes when the served tool does not offer it."""
+    value = parameter.default
+    return value.get_default() if isinstance(value, FieldInfo) else value
+
+
+def _split_parameters(
+    fn: Callable[..., Any], hints: dict[str, Any], action: str, destructive: bool
+) -> tuple[list[inspect.Parameter], dict[str, Any]]:
+    """The parameters the tool of ``action`` offers, and the values of the others."""
+    unused = omitted_parameters(fn, action)
+    if not destructive:
+        unused |= {CONFIRM_PARAMETER}
+    offered = dict(inspect.signature(fn).parameters)
+    offered.pop("action")
+    defaults = {name: _default(offered.pop(name)) for name in unused & set(offered)}
+    parameters = [
+        p.replace(annotation=hints.get(name, p.annotation))
+        for name, p in offered.items()
+    ]
+    return parameters, defaults
+
+
+def _wrapper(tool: Any, action: str, destructive: bool) -> Callable[..., Any]:
     fn = tool.fn
     signature = inspect.signature(fn)
-    try:
-        hints = typing.get_type_hints(fn, include_extras=True)
-    except Exception:  # unresolved forward references: keep the raw annotations
-        hints = dict(getattr(fn, "__annotations__", {}))
-    parameters = [
-        p.replace(annotation=hints.get(p.name, p.annotation))
-        for p in signature.parameters.values()
-        if p.name != "action"
-    ]
+    hints = _type_hints(fn)
+    parameters, defaults = _split_parameters(fn, hints, action, destructive)
 
     async def call(**kwargs: Any) -> Any:
-        return await fn(action=action, **kwargs)
+        return await fn(action=action, **defaults, **kwargs)
 
+    reply = reply_of(fn, action, hints.get("return", signature.return_annotation))
     call.__dict__["__signature__"] = signature.replace(
         parameters=parameters,
-        return_annotation=hints.get("return", signature.return_annotation),
+        return_annotation=reply,
     )
-    call.__annotations__ = {
-        key: value for key, value in hints.items() if key != "action"
-    }
+    call.__annotations__ = {p.name: p.annotation for p in parameters}
+    call.__annotations__["return"] = reply
     call.__name__ = action
     call.__doc__ = fn.__doc__
-    return call
+    return destructive_operation(call) if destructive else call
 
 
 def register_split_action_tools(
@@ -98,11 +117,10 @@ def register_split_action_tools(
         if _run_registrar(scratch, toggle, registrar, tag)
     ]
     for name, tool in registered_tools(scratch).items():
-        actions = _actions(tool) if _is_action_tool(tool) else []
-        if not actions:
+        if not _is_action_tool(tool):
             mcp.add_tool(tool)
             continue
-        _serve_actions(mcp, name, tool, actions, (prefixes or {}).get(name, name))
+        _serve_actions(mcp, name, tool, (prefixes or {}).get(name, name))
     return tags
 
 
@@ -119,29 +137,14 @@ def _is_action_tool(tool: Any) -> bool:
     return "action" in (tool.parameters or {}).get("properties", {})
 
 
-def _serve_actions(
-    mcp: Any, name: str, tool: Any, actions: list[str], prefix: str
-) -> None:
-    for action in actions:
+def _serve_actions(mcp: Any, name: str, tool: Any, prefix: str) -> None:
+    declared = declared_destructive_actions(tool.fn)
+    for action in _actions(name, tool):
+        destructive = action in declared
         mcp.tool(
             name=f"{prefix}_{action}",
             description=f"{action.replace('_', ' ').capitalize()} ({name}). "
             + (tool.description or ""),
             tags=set(tool.tags or set()) | {"operation", "granular"},
-            annotations=_annotations(action, tool.annotations, tool.fn),
-        )(_wrapper(tool, action))
-
-
-def split_registered_action_tools(
-    mcp: Any, *, prefixes: dict[str, str] | None = None
-) -> list[str]:
-    """Replace every action-routed tool already on ``mcp`` by one tool per action."""
-    split: list[str] = []
-    for name, tool in list(registered_tools(mcp).items()):
-        actions = _actions(tool) if _is_action_tool(tool) else []
-        if not actions or "operation" in (tool.tags or set()):
-            continue
-        mcp.local_provider.remove_tool(name)
-        _serve_actions(mcp, name, tool, actions, (prefixes or {}).get(name, name))
-        split.append(name)
-    return split
+            annotations=_annotations(action, tool.annotations, destructive),
+        )(_wrapper(tool, action, destructive))

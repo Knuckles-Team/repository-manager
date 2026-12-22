@@ -11,6 +11,7 @@ from scion_sdk.mcp.concurrency import run_blocking
 
 from repository_manager.mcp_tools.context import McpToolContext
 from repository_manager.mcp_tools.contracts import RM_BUILD_ACTIONS
+from repository_manager.tool_effects import CONFIRM_DESCRIPTION, action_effects
 
 
 def register_build_tools(
@@ -21,6 +22,14 @@ def register_build_tools(
     del context
 
     @mcp.tool(tags={"workspace_management", "project_manager", "git_operations"})
+    @action_effects(
+        RM_BUILD_ACTIONS,
+        reads=(
+            "status",
+            "artifacts",
+            "explain",
+        ),
+    )
     async def rm_build(
         action: str = Field(
             description=(
@@ -69,6 +78,7 @@ def register_build_tools(
                 "(the default, always colocated=True)."
             ),
         ),
+        confirm: bool = Field(default=False, description=CONFIRM_DESCRIPTION),
         ctx: Context | None = Field(
             default=None, description="MCP context for progress reporting"
         ),

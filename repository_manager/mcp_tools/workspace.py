@@ -19,6 +19,12 @@ from repository_manager.development.fleet_release_gate import (
 from repository_manager.mcp_tools.context import McpToolContext, from_server
 from repository_manager.mcp_tools.contracts import RM_WORKSPACE_ACTIONS
 from repository_manager.models import GitError, GitResult, WorkspaceConfig
+from repository_manager.replies import (
+    FleetEvidence,
+    WorkspaceBranches,
+    WorkspaceProjects,
+)
+from repository_manager.tool_effects import CONFIRM_DESCRIPTION, action_effects
 
 
 @dataclass(frozen=True)
@@ -128,12 +134,11 @@ def _check_workspace_fleet_evidence(
             "stage_id": permit.stage_id,
             "fleet_binding_digest": permit.fleet_binding_digest,
         }
-    except FleetReleaseGateError:
-        return GitResult(
-            status="error",
-            data="",
-            error=GitError(message="Fleet evidence preflight refused", code=1),
-        )
+    except FleetReleaseGateError as exc:
+        return {
+            "status": "refused",
+            "error": f"Fleet evidence preflight refused: {exc}",
+        }
 
 
 async def _run_non_fleet_workspace_action(
@@ -143,9 +148,10 @@ async def _run_non_fleet_workspace_action(
     request: _WorkspaceActionRequest,
 ) -> list[str] | str | GitResult | dict[str, Any]:
     if action == "list":
-        return git.get_workspace_projects()
+        return dict(await run_blocking(git.get_workspace_projects))
     if action == "list_branches":
-        return await run_blocking(git.list_branches)
+        branches = await run_blocking(git.list_branches)
+        return {"count": len(branches), "branches": branches}
     if action == "setup":
         return await _setup_workspace_action(git, request)
     if action == "template":
@@ -163,6 +169,19 @@ def register_workspace_management_tools(
     adapter_context = context or from_server()
 
     @mcp.tool(tags={"workspace_management"})
+    @action_effects(
+        RM_WORKSPACE_ACTIONS,
+        reads=(
+            "fleet_evidence_check",
+            "list",
+            "list_branches",
+        ),
+        replies={
+            "fleet_evidence_check": FleetEvidence,
+            "list": WorkspaceProjects,
+            "list_branches": WorkspaceBranches,
+        },
+    )
     async def rm_workspace(
         action: str = Field(
             description=(
@@ -199,6 +218,7 @@ def register_workspace_management_tools(
             default=None,
             description="Bounded immutable reference JSON for fleet_evidence_check.",
         ),
+        confirm: bool = Field(default=False, description=CONFIRM_DESCRIPTION),
         ctx: Context | None = Field(
             description="MCP context for progress reporting", default=None
         ),

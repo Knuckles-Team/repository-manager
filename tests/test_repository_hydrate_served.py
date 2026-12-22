@@ -96,7 +96,9 @@ def _server(engine: _RecordedEngine) -> FastMCP:
 def _call(engine: _RecordedEngine, arguments: dict[str, Any]) -> dict[str, Any]:
     async def run() -> dict[str, Any]:
         async with Client(_server(engine)) as client:
-            result = await client.call_tool("rm_repository_hydrate", arguments)
+            result = await client.call_tool(
+                "rm_repository_hydrate", {**arguments, "confirm": True}
+            )
         content = result.structured_content
         assert isinstance(content, dict)
         return content

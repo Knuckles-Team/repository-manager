@@ -34,6 +34,7 @@ from scion_sdk.mcp.tool_surface import register_tool_surface
 from scion_sdk.utilities import to_integer
 
 from repository_manager.action_split import register_split_action_tools
+from repository_manager.api.git_operations import GitOperations
 from repository_manager.mcp_tools import (
     MCP_TOOL_REGISTRY,
     register_docs_readiness_tools,
@@ -53,7 +54,6 @@ from repository_manager.mcp_tools.contracts import (
     RM_WORKTREE_ACTIONS,
 )
 from repository_manager.models import GitResult
-from repository_manager.operations_facade import operations_facade
 from repository_manager.repository_manager import Git
 
 __version__ = _distribution_version("repository-manager")
@@ -974,8 +974,8 @@ def _register_surface(mcp: Any) -> list[str]:
     """Register the operation tools and one typed tool per routed action."""
     registered_tags = register_tool_surface(
         mcp,
-        client_cls=operations_facade(Git),
-        get_client=lambda: Git(),
+        client_cls=GitOperations,
+        get_client=lambda: get_git_instance(),
         service="repository-manager",
     )
     registered_tags += register_split_action_tools(mcp, list(MCP_TOOL_REGISTRY))

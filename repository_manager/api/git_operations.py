@@ -6,6 +6,11 @@ signatures. Several ``Git`` methods carry keyword-only private parameters
 and callables a tool schema cannot describe. The facade class repeats each public
 method with those private parameters removed; tool calls still run on the real
 ``Git`` instance returned by the client factory.
+
+The facade also carries the effect of each operation: the methods in
+:data:`READ_OPERATIONS` are served as reads, and every other method changes
+something, so it is declared destructive and asks for confirmation. A method
+nobody classified is therefore never served as a read.
 """
 
 from __future__ import annotations
@@ -13,6 +18,28 @@ from __future__ import annotations
 import inspect
 import typing
 from typing import Any
+
+from scion_sdk.mcp.destructive import destructive_operation
+
+from repository_manager.repository_manager import Git
+
+#: The ``Git`` operations that only read.
+READ_OPERATIONS = frozenset(
+    {
+        "discover_projects",
+        "generate_markdown_summary",
+        "get_consolidated_skill_paths",
+        "get_project_map",
+        "get_readme",
+        "get_workspace_projects",
+        "list_branches",
+    }
+)
+
+#: Methods that only set up the ``Git`` object they are called on. Every tool
+#: call builds its own ``Git``, so serving them would report a change that is
+#: gone when the call returns.
+INSTANCE_SETUP = frozenset({"load_projects_from_yaml", "set_threads"})
 
 
 def _stub(name: str, method: Any) -> Any:
@@ -39,14 +66,21 @@ def _stub(name: str, method: Any) -> Any:
     stub.__annotations__ = {
         p.name: p.annotation for p in parameters if p.name != "self"
     } | {"return": hints.get("return", signature.return_annotation)}
-    return stub
+    if name in READ_OPERATIONS:
+        stub.__dict__["__http_method__"] = "GET"
+        return stub
+    return destructive_operation(stub)
 
 
 def operations_facade(cls: type, name: str = "GitOperations") -> type:
-    """A class with ``cls``'s public methods minus their private parameters."""
+    """``cls``'s public operations: no private parameters, a declared effect."""
     members = {
         method_name: _stub(method_name, method)
         for method_name, method in inspect.getmembers(cls, inspect.isfunction)
-        if not method_name.startswith("_")
+        if not method_name.startswith("_") and method_name not in INSTANCE_SETUP
     }
-    return type(name, (), members)
+    return type(name, (), members | {"__module__": __name__})
+
+
+#: The operations of ``Git`` as the connector serves them.
+GitOperations = operations_facade(Git)

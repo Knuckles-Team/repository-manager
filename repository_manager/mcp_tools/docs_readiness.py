@@ -10,6 +10,8 @@ from scion_sdk.mcp.concurrency import run_blocking
 
 from repository_manager import docs_readiness
 from repository_manager.mcp_tools.context import McpToolContext, from_server
+from repository_manager.mcp_tools.contracts import RM_DOCS_READINESS_ACTIONS
+from repository_manager.tool_effects import action_effects
 
 
 def register_docs_readiness_tools(
@@ -20,6 +22,13 @@ def register_docs_readiness_tools(
     adapter_context = context or from_server()
 
     @mcp.tool(tags={"workspace_management", "project_manager", "documentation"})
+    @action_effects(
+        RM_DOCS_READINESS_ACTIONS,
+        reads=(
+            "preview",
+            "verify",
+        ),
+    )
     async def rm_docs_readiness(
         action: str = Field(
             default="preview",
@@ -55,7 +64,7 @@ def register_docs_readiness_tools(
     ) -> dict[str, Any]:
         """Preview/apply/verify artifacts after per-repository readiness setup."""
 
-        del ctx
+        del confirm, ctx
         return await run_blocking(
             docs_readiness.dispatch,
             action,
@@ -70,7 +79,8 @@ def register_docs_readiness_tools(
                 else adapter_context.default_workspace_yml
             ),
             repository=repository,
-            confirm=confirm,
+            # The declared guard has confirmed an apply before this line runs.
+            confirm=action == "apply",
         )
 
 

@@ -9,6 +9,8 @@ from pydantic import Field
 from scion_sdk.mcp.concurrency import run_blocking
 
 from repository_manager.mcp_tools.context import McpToolContext
+from repository_manager.remote_worker_actions import REMOTE_WORKER_ACTIONS
+from repository_manager.tool_effects import CONFIRM_DESCRIPTION, action_effects
 
 
 def register_remote_workers_tools(
@@ -19,6 +21,14 @@ def register_remote_workers_tools(
     del context
 
     @mcp.tool(tags={"workspace_management", "project_manager"})
+    @action_effects(
+        REMOTE_WORKER_ACTIONS,
+        reads=(
+            "profile",
+            "recheck",
+            "verify_source",
+        ),
+    )
     async def rm_remote_workers(
         action: str = Field(
             description=(
@@ -164,6 +174,7 @@ def register_remote_workers_tools(
         reason: str | None = Field(
             default=None, description="For host_loss_reconcile, optional."
         ),
+        confirm: bool = Field(default=False, description=CONFIRM_DESCRIPTION),
         ctx: Context | None = Field(
             default=None, description="MCP context for progress reporting"
         ),

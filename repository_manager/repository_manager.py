@@ -93,6 +93,12 @@ from repository_manager.release_validation import (
     release_repository_name,
     repository_name,
 )
+from repository_manager.replies import (
+    PackagedSkill,
+    PackagedSkills,
+    WorkspaceProject,
+    WorkspaceProjects,
+)
 from repository_manager.scan_models import RepoScanResult
 from repository_manager.workspace_manifest import (
     WorkspaceManifestError,
@@ -918,9 +924,22 @@ class Git:
             for url, p in self.project_map.items()
         }
 
-    def get_workspace_projects(self) -> list[str]:
-        """Returns a list of project basenames (e.g. 'gitlab-api') defined in the workspace."""
-        return [os.path.basename(p) for p in self.project_map.values()]
+    def get_workspace_projects(self) -> WorkspaceProjects:
+        """The projects the workspace manifest defines: name, origin, checkout and whether it is cloned."""
+        projects: list[WorkspaceProject] = [
+            {
+                "name": os.path.basename(path),
+                "url": url,
+                "path": path,
+                "cloned": os.path.exists(os.path.join(path, ".git")),
+            }
+            for url, path in self.get_project_map().items()
+        ]
+        return {
+            "workspace": os.path.abspath(self.path),
+            "count": len(projects),
+            "projects": projects,
+        }
 
     def list_branches(self) -> dict[str, str]:
         """Returns a dictionary mapping project basenames to their current active git branch."""
@@ -2706,8 +2725,8 @@ class Git:
             pinned.boundary_assertion()
         pinned.assert_path_identity()
 
-    def cleanup_artifacts(self, target_dir: str) -> None:
-        """Removes test artifacts and temporary files from the specified directory."""
+    def cleanup_artifacts(self, target_dir: str) -> GitResult:
+        """Remove test artifacts and temporary files; say whether it was done, skipped or refused."""
         active = getattr(self, "_active_cleanup_handle", None)
         if active is not None and target_dir == active.proc_path:
             cleanup_pinned_directory(
@@ -2717,7 +2736,7 @@ class Git:
                 ignored_directory_names=frozenset(_CLEANUP_IGNORED_DIRS),
                 root_script_patterns=tuple(_CLEANUP_ROOT_SCRIPT_PATTERNS),
             )
-            return
+            return self._cleanup_result("success", target_dir)
 
         try:
             target_path = self._validated_operation_path(
@@ -2725,7 +2744,7 @@ class Git:
             )
             with open_directory(self._workspace_root()) as root:
                 if not path_exists(root, target_path):
-                    return
+                    return self._cleanup_result("skipped", target_path)
                 with pin_existing(root, target_path) as pinned:
                     cleanup_pinned_directory(
                         pinned,
@@ -2741,6 +2760,24 @@ class Git:
             ValueError,
         ) as exc:
             logger.error("Artifact cleanup refused: error_type=%s", type(exc).__name__)
+            return self._path_validation_result(
+                "cleanup_artifacts", target_dir, ValueError(str(exc))
+            )
+        return self._cleanup_result("success", target_path)
+
+    @staticmethod
+    def _cleanup_result(status: str, target: str) -> GitResult:
+        done = status == "success"
+        return GitResult(
+            status=status,
+            data="Artifacts removed" if done else "The directory does not exist",
+            metadata=GitMetadata(
+                command="cleanup_artifacts",
+                workspace=_project_label(target),
+                return_code=0,
+                timestamp=datetime.datetime.now(datetime.UTC).isoformat() + "Z",
+            ),
+        )
 
     def clone_projects(self, projects: list[str] | None = None) -> list[GitResult]:
         """
@@ -5960,10 +5997,8 @@ class Git:
             logger.warning("Operation failed: error_type=%s", type(e).__name__)
             paths.extend(p for p in fallback() if os.path.basename(p) in wanted)
 
-    def get_consolidated_skill_paths(self) -> list[str]:
-        """
-        Returns absolute paths to the 15 specific building and documentation skills.
-        """
+    def get_consolidated_skill_paths(self) -> PackagedSkills:
+        """The installed building and documentation skills: name and absolute path of each."""
         paths: list[str] = []
 
         if get_universal_skills_path:
@@ -5984,7 +6019,14 @@ class Git:
                 lambda: get_skill_graphs_path(default_enabled=True),
             )
 
-        return list(set(paths))
+        return _packaged_skills(paths)
+
+
+def _packaged_skills(paths: list[str]) -> PackagedSkills:
+    skills: list[PackagedSkill] = [
+        {"name": os.path.basename(path), "path": path} for path in sorted(set(paths))
+    ]
+    return {"count": len(skills), "skills": skills}
 
 
 from repository_manager.cli_commands import (

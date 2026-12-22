@@ -9,7 +9,9 @@ from pydantic import Field
 from scion_sdk.mcp.action_dispatch import resolve_action
 from scion_sdk.mcp.concurrency import run_blocking
 
+from repository_manager.lane_doctor import ACTIONS as LANE_ACTIONS
 from repository_manager.mcp_tools.context import McpToolContext
+from repository_manager.tool_effects import CONFIRM_DESCRIPTION, action_effects
 
 
 def register_lane_tools(mcp: FastMCP, *, context: McpToolContext | None = None) -> None:
@@ -18,6 +20,13 @@ def register_lane_tools(mcp: FastMCP, *, context: McpToolContext | None = None) 
     del context
 
     @mcp.tool(tags={"workspace_management", "project_manager", "git_operations"})
+    @action_effects(
+        LANE_ACTIONS,
+        reads=(
+            "doctor",
+            "env",
+        ),
+    )
     async def rm_lane(
         action: str = Field(
             description=(
@@ -69,6 +78,7 @@ def register_lane_tools(mcp: FastMCP, *, context: McpToolContext | None = None) 
                 "nothing to do with what the caller will actually run with."
             ),
         ),
+        confirm: bool = Field(default=False, description=CONFIRM_DESCRIPTION),
         ctx: Context | None = Field(
             default=None, description="MCP context for progress reporting"
         ),

@@ -6,10 +6,12 @@ returns index pages for changed files only, in ``syntax`` or ``typed`` mode.
 The connector owns Git access; the SDK owns state, paging and receipts.
 
 The tool reads the tracked files of a registered repository, digests them, and
-diffs them against the per-file digest ledger this connector keeps beside the
-repository's other arbitration state (``<git-common-dir>/agent-lanes/
-repository-index/digests.json`` — the same shared, unversioned, reset-immune
-directory the merge queue's candidate store lives in). The ledger is Git-access
+diffs them against the per-file digests of the caller's previous state, which this
+connector keeps beside the repository's other arbitration state
+(``<git-common-dir>/agent-lanes/repository-index/`` — the same shared, unversioned,
+reset-immune directory the merge queue's candidate store lives in). The answer
+depends only on the repository and the state the caller passes, so a repeated call
+is safe. The ledger is Git-access
 bookkeeping, not a second index state: the index state type, its sequence and
 every page and receipt shape remain the SDK's (``RepositoryIndexState``,
 ``IndexPage``, ``FileResolution`` and ``LANGUAGE_MATRIX`` from
@@ -52,9 +54,12 @@ from scion_sdk.repository.delta import (
 from scion_sdk.repository.indexing import RepositoryIndexState
 
 from repository_manager.mcp_tools.context import McpToolContext
+from repository_manager.tool_effects import READ
 
 #: The arbitration subdirectory holding this connector's digest ledger.
 INDEX_STATE_DIRNAME = "repository-index"
+#: How many index states per repository keep their digests.
+_KEPT_STATES = 16
 
 #: The empty tree's Git object id, used as the layout revision of a repository
 #: whose HEAD is unborn (there is no commit to name a revision yet).
@@ -85,14 +90,17 @@ def _common_dir(root: Path) -> Path:
     return Path(raw.strip())
 
 
-def _ledger_path(root: Path) -> Path:
-    """The connector's per-file digest ledger for one repository."""
-    return _common_dir(root) / "agent-lanes" / INDEX_STATE_DIRNAME / "digests.json"
+def _ledger_path(root: Path, state: RepositoryIndexState) -> Path:
+    """The per-file digests behind one index state of one repository."""
+    key = hashlib.sha256(state.model_dump_json().encode()).hexdigest()
+    return (
+        _common_dir(root) / "agent-lanes" / INDEX_STATE_DIRNAME / f"digests-{key}.json"
+    )
 
 
-def _read_ledger(root: Path) -> dict[str, str]:
-    """The digest ledger's current map; empty before the first index run."""
-    path = _ledger_path(root)
+def _read_ledger(root: Path, previous: RepositoryIndexState) -> dict[str, str]:
+    """The digests *previous* was built from; empty when they are not kept."""
+    path = _ledger_path(root, previous)
     if not path.is_file():
         return {}
     try:
@@ -104,9 +112,21 @@ def _read_ledger(root: Path) -> dict[str, str]:
     return {str(k): str(v) for k, v in raw.items()}
 
 
-def _write_ledger(root: Path, digests: dict[str, str]) -> None:
-    """Replace the ledger atomically: a torn write can never half-index."""
-    path = _ledger_path(root)
+def _known(root: Path, previous: RepositoryIndexState | None) -> dict[str, str]:
+    """The digests a run compares with; empty for a first run."""
+    return _read_ledger(root, previous) if previous else {}
+
+
+def _write_ledger(
+    root: Path, state: RepositoryIndexState, digests: dict[str, str]
+) -> None:
+    """Keep the digests of *state* beside the older ones, atomically.
+
+    No earlier state is replaced, so the same call gives the same answer again:
+    a caller that lost a reply repeats it and loses no changed file. Only the
+    newest states are kept; an older one is answered with a full page.
+    """
+    path = _ledger_path(root, state)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
     temporary.write_text(
@@ -114,6 +134,17 @@ def _write_ledger(root: Path, digests: dict[str, str]) -> None:
         encoding="utf-8",
     )
     os.replace(temporary, path)
+    _drop_old_ledgers(path.parent)
+
+
+def _drop_old_ledgers(directory: Path) -> None:
+    kept = sorted(
+        directory.glob("digests-*.json"),
+        key=lambda entry: entry.stat().st_mtime_ns,
+        reverse=True,
+    )
+    for stale in kept[_KEPT_STATES:]:
+        stale.unlink(missing_ok=True)
 
 
 def _tracked_files(root: Path) -> tuple[str, ...]:
@@ -252,7 +283,7 @@ def index_repository_for(
     mode = cast(Literal["syntax", "typed"], semantic_mode)
     previous = _parse_previous(index_state, repository)
     current, peak = _digest_sweep(root)
-    changed, removed = _changed_and_removed(_read_ledger(root), current)
+    changed, removed = _changed_and_removed(_known(root, previous), current)
     sequence = (previous.sequence + 1) if previous else 1
     page = IndexPage(
         repository=repository,
@@ -268,14 +299,15 @@ def index_repository_for(
             sorted((_resolution(path) for path in changed), key=lambda f: f.path)
         ),
     )
-    _write_ledger(root, current)
+    state = page.state()
+    _write_ledger(root, state, current)
     return {
         "status": "ok",
         "repository": repository,
         "changed_files": list(changed),
         "removed_files": list(removed),
         "index_page": page.model_dump(mode="json"),
-        "index_state": page.state().model_dump(mode="json"),
+        "index_state": state.model_dump(mode="json"),
     }
 
 
@@ -286,7 +318,7 @@ def register_repository_index_tools(
 ) -> None:
     """Register the ``index_repository`` tool (R002)."""
 
-    @mcp.tool(tags={"repository_index"})
+    @mcp.tool(tags={"repository_index"}, annotations=READ)
     async def index_repository(
         repository: str = Field(
             description=(
@@ -316,8 +348,10 @@ def register_repository_index_tools(
         """Index a repository's changed files against the previous state.
 
         Returns the changed-file index pages only: files whose digest differs
-        from the connector's ledger, the files it removed, and the SDK index
-        page and state the run leaves behind. Writes nothing to the engine.
+        from the given state, the files it removed, and the SDK index
+        page and state the run leaves behind. Keeps the per-file digests of
+        recent index states inside the Git directory, so a repeated call gives
+        the same answer; writes nothing to the engine.
         """
         root = _resolve_root(repository, repo_path, context)
         if root is None:

@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 
 from fastmcp import FastMCP
-from mcp.types import ToolAnnotations
 from pydantic import Field
 from scion_sdk.config import setting
 from scion_sdk.source.client import (
@@ -43,14 +42,9 @@ from repository_manager.source_changesets.models import (
     SourceChangesetRefused,
 )
 from repository_manager.source_changesets.wave import wave_step
+from repository_manager.tool_effects import DESTRUCTIVE, READ, confirmed_operation
 
 TransportFactory = Callable[[], SourceTransport]
-
-_READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True)
-_WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True)
-_INGEST = ToolAnnotations(
-    readOnlyHint=False, destructiveHint=False, idempotentHint=True
-)
 
 
 class _ArboraSourceTransport:
@@ -104,7 +98,7 @@ def register_source_tools(
     def page(model: Any) -> dict[str, Any]:
         return model.model_dump(mode="json")
 
-    @mcp.tool(tags={"source"}, annotations=_READ)
+    @mcp.tool(tags={"source"}, annotations=READ)
     async def rm_source_tree(
         repository_id: str,
         ref: str,
@@ -128,7 +122,7 @@ def register_source_tools(
         except SourceRefusedError as exc:
             return _refusal(exc)
 
-    @mcp.tool(tags={"source"}, annotations=_READ)
+    @mcp.tool(tags={"source"}, annotations=READ)
     async def rm_source_blob(
         repository_id: str, ref: str, path: str, digest: str | None = None
     ) -> dict[str, Any]:
@@ -146,7 +140,7 @@ def register_source_tools(
         body.pop("content", None)
         return body
 
-    @mcp.tool(tags={"source"}, annotations=_READ)
+    @mcp.tool(tags={"source"}, annotations=READ)
     async def rm_source_diff(
         repository_id: str,
         ref: str,
@@ -172,7 +166,7 @@ def register_source_tools(
         except SourceRefusedError as exc:
             return _refusal(exc)
 
-    @mcp.tool(tags={"source"}, annotations=_READ)
+    @mcp.tool(tags={"source"}, annotations=READ)
     async def rm_source_history(
         repository_id: str,
         ref: str,
@@ -196,7 +190,7 @@ def register_source_tools(
         except SourceRefusedError as exc:
             return _refusal(exc)
 
-    @mcp.tool(tags={"source"}, annotations=_READ)
+    @mcp.tool(tags={"source"}, annotations=READ)
     async def rm_source_blame(
         repository_id: str,
         ref: str,
@@ -220,7 +214,8 @@ def register_source_tools(
         except SourceRefusedError as exc:
             return _refusal(exc)
 
-    @mcp.tool(tags={"source"}, annotations=_WRITE)
+    @mcp.tool(tags={"source"}, annotations=DESTRUCTIVE)
+    @confirmed_operation
     async def rm_source_commit(
         repository_id: str,
         branch: str,
@@ -249,7 +244,8 @@ def register_source_tools(
         except SourceRefusedError as exc:
             return _refusal(exc, [e.path for e in entries])
 
-    @mcp.tool(tags={"source"}, annotations=_WRITE)
+    @mcp.tool(tags={"source"}, annotations=DESTRUCTIVE)
+    @confirmed_operation
     async def rm_source_land(
         repository_id: str,
         branch: str,
@@ -288,7 +284,8 @@ def register_source_tools(
             body["mirror"] = [m.model_dump(mode="json") for m in mirrored]
         return body
 
-    @mcp.tool(tags={"source"}, annotations=_WRITE)
+    @mcp.tool(tags={"source"}, annotations=DESTRUCTIVE)
+    @confirmed_operation
     async def rm_source_revert(
         repository_id: str, branch: str, revision: str, change_id: str | None = None
     ) -> dict[str, Any]:
@@ -307,7 +304,8 @@ def register_source_tools(
         except SourceRefusedError as exc:
             return _refusal(exc)
 
-    @mcp.tool(tags={"source"}, annotations=_INGEST)
+    @mcp.tool(tags={"source"}, annotations=DESTRUCTIVE)
+    @confirmed_operation
     async def rm_source_import(
         repository_id: str,
         repo_path: str,
@@ -341,7 +339,8 @@ def register_source_tools(
             "digest": receipt.digest,
         }
 
-    @mcp.tool(tags={"source"}, annotations=_WRITE)
+    @mcp.tool(tags={"source"}, annotations=DESTRUCTIVE)
+    @confirmed_operation
     async def rm_source_wave_step(
         wave: str,
         repository_id: str,

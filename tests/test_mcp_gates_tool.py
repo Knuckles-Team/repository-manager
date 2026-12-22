@@ -246,6 +246,7 @@ async def _poll_until_done(rm_gates, job_ids, timeout_s=60.0):
 async def _run_and_verify_fast_stage(rm_gates) -> None:
     """FAST stage: the pre-push-only hook must NOT fire."""
     fast_submit = await rm_gates["rm_gates_run"].fn(
+        confirm=True,
         stage="fast",
         repos=None,
         threads=None,
@@ -325,6 +326,7 @@ async def _run_and_verify_heavy_stage(
     with _jobs_lock:
         _jobs.clear()
     heavy_submit = await rm_gates["rm_gates_run"].fn(
+        confirm=True,
         stage="heavy",
         repos=None,
         threads=None,

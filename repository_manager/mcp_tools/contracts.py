@@ -1,7 +1,6 @@
 """Stable action sets for the condensed Repository Manager MCP surface."""
 
 RM_GIT_ACTIONS = (
-    "raw",
     "clone",
     "enumerate",
     "pull",
@@ -32,6 +31,7 @@ RM_WORKTREE_ACTIONS = (
     "prune",
     "bulk_add",
     "audit",
+    "prune_merged",
     "reset_branch",
 )
 
