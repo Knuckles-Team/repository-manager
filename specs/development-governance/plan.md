@@ -101,7 +101,10 @@ none
 
 Entry points are the `repository-manager-governance` console script (`pyproject.toml:55`, `repository_manager/governance/cli.py`), the `repository-manager` CLI and the MCP tools in `repository_manager/mcp_tools/` (`lane.py`, `worktree.py`, `merge_queue.py`, `git.py`). They call `LaneRegistry` (`repository_manager/lane_registry.py:648`), `WorktreeManager` (`repository_manager/worktree.py:140`), `safe_commit` (`repository_manager/safe_commit.py:613`), `merge_queue.dispatch` (`repository_manager/merge_queue.py:3621`) and the `repository-manager-governance concept` verb (`repository_manager/governance/cli.py:248` → `concept_allocator.reserve_concept_id` `repository_manager/governance/concept_allocator.py:540`). Effects: Git worktrees and refs, durable lane records, queue records and lease files. Obsolete paths to delete: any caller of the retired lane module, which the import scan of `tests/governance/test_no_parallel_lane_authority.py` already forbids.
 
+The workspace tools enter at `rm_workspace_checkout` and `rm_workspace_vcs` (planned, `repository_manager/mcp_tools/`). They call `workspace_checkout.allocate` → `LaneRegistry.allocate` (`repository_manager/lane_registry.py:1319`) → `WorktreeManager.add` (`repository_manager/worktree.py:261`), and `workspace_vcs.commit` → `safe_commit` (`repository_manager/safe_commit.py:613`), and `workspace_vcs.push` → `merge_queue.enqueue` (`repository_manager/merge_queue.py:885`).
+
 ## Cross-repo seams
 
 - Meristem run loop and repository operations: `MERISTEM-RUN-R016`, provider row `RM-GOVERNANCE-R001`, contract in `contracts/meristem-repository-manager.md`.
 - One-click provisioning from a host inventory: `MEDULLA-MACHINE-R012` and `MEDULLA-PLACEMENT-R700.7` provide the plan, `RM-GOVERNANCE-R038` and `RM-GOVERNANCE-R039` are the repository-manager steps of `ARBORA-DEPLOY-R605`, contract in `contracts/one-click-provision.md`.
+- Workspace checkouts and version control: `RM-GOVERNANCE-R040.1` and `RM-GOVERNANCE-R040.2` provide. `RM-WORKSPACE-HOST-R001.2` and arbora consume. Contract in `contracts/workspace-checkout.md`.

@@ -65,3 +65,5 @@ skills, together with the [SDD full lifecycle](https://github.com/Knuckles-Team/
 - [`RM-RELEASE`](fleet-release/spec.md) — dependency aware fleet release.
 - [`RM-SCM`](source-changesets/spec.md) — git import, export and mirror sync for engine changesets.
 - [`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT`](connector-content/spec.md) — the connector serves its packaged content and served tools.
+- [`RM-WORKSPACE-HOST`](workspace-host/spec.md) — the workspace host distribution `glebe-connector`: workspace lifecycle, files, search, trust, secrets, audit and tenancy where the code is.
+- [`RM-WORKSPACE-PROCESSES`](workspace-processes/spec.md) — the workspace host's shells, language servers, debug adapters, tasks and ports.
