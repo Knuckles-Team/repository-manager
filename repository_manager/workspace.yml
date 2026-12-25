@@ -13,6 +13,9 @@ subdirectories:
     - url: https://github.com/Knuckles-Team/arbora-city.git
       description: 'Arbora City: the city engine, its data-source contract and embeddable
         page, published as one npm package with a verified asset kit.'
+    - url: https://github.com/Knuckles-Team/arbora-ide.git
+      description: 'One native editor and development environment for every Arbora
+        interface: an npm package hosted by Overstory, Axil and Understory.'
     - url: https://github.com/Knuckles-Team/overstory.git
       description: Standard web UI component library for agents.
     - url: https://github.com/Knuckles-Team/tuig.git
@@ -338,10 +341,69 @@ subdirectories:
         - url: https://github.com/Knuckles-Team/prospector-connector.git
           description: Find organizations that may need an offer; it contacts nobody.
             Specifications only; not built yet.
+        - url: https://github.com/Knuckles-Team/adb-manager.git
+          description: Android devices over the adb command-line tool, one bounded
+            call per operation.
+        - url: https://github.com/Knuckles-Team/astrolabe-connector.git
+          description: Astronomy and space weather, read only, from JPL Horizons,
+            Gaia, the NASA Exoplanet Archive and NOAA SWPC.
+        - url: https://github.com/Knuckles-Team/blender-connector.git
+          description: Blender 3D scene work, a proxy for the mcp-for-blender server
+            with skills and prompts.
+        - url: https://github.com/Knuckles-Team/breakwater-connector.git
+          description: Coast, flood, storm and water levels from NOAA, USGS and FEMA.
+        - url: https://github.com/Knuckles-Team/concordance-connector.git
+          description: Wikidata entities and SPARQL queries, read only.
+        - url: https://github.com/Knuckles-Team/deedline-connector.git
+          description: Parcels, zoning, permits and open civic data from county, city,
+            Socrata and ArcGIS services.
+        - url: https://github.com/Knuckles-Team/fieldguide-connector.git
+          description: Species, observations, proteins and genes from GBIF, iNaturalist,
+            UniProt, RCSB PDB and NCBI.
+        - url: https://github.com/Knuckles-Team/firefly-iii-mcp.git
+          description: Firefly III personal finance.
+        - url: https://github.com/Knuckles-Team/firmwright-connector.git
+          description: Build, test and upload microcontroller firmware with the Arduino
+            and ESP-IDF tools.
+        - url: https://github.com/Knuckles-Team/partsbin-connector.git
+          description: Electronic parts search at DigiKey and Mouser.
+        - url: https://github.com/Knuckles-Team/periodica-connector.git
+          description: Chemical compounds and open physics data from PubChem, ChEMBL,
+            ChEBI and CERN Open Data.
+        - url: https://github.com/Knuckles-Team/stratigraph-connector.git
+          description: Geology, soil, minerals and elevation from Macrostrat, USGS
+            and the USDA soil survey.
+        - url: https://github.com/Knuckles-Team/theorema-connector.git
+          description: Mathematical objects and number sequences from the LMFDB and
+            OEIS.
+        - url: https://github.com/Knuckles-Team/townsquare-connector.git
+          description: Census, schools, broadband, crime and community open data.
+        - url: https://github.com/Knuckles-Team/tracewright-connector.git
+          description: KiCad checks and manufacturing exports for circuit boards.
+        - url: https://github.com/Knuckles-Team/utilityline-connector.git
+          description: Energy, groundwater, wells, utility districts and cleanup sites
+            from public agencies.
 selectors:
   all-repositories:
     include:
     - '*'
+  core-projects:
+    description: The core projects of the ecosystem; each one has a building in Arbora
+      City.
+    include:
+    - arbora/medulla
+    - arbora/arbora
+    - arbora/scion-sdk
+    - arbora/meristem
+    - arbora/overstory
+    - arbora/tuig
+    - arbora/axil
+    - arbora/understory
+    - arbora/arbora-ide
+    - arbora/autoversioner
+    - arbora/skills/skill-graphs
+    - arbora/skills/universal-skills
+    - pipelines
   agent-connectors:
     include:
     - arbora/connectors/ansible-tower-mcp
@@ -445,6 +507,22 @@ selectors:
     - arbora/connectors/cornucopia-connector
     - arbora/connectors/quartermaster-connector
     - arbora/connectors/prospector-connector
+    - arbora/connectors/adb-manager
+    - arbora/connectors/astrolabe-connector
+    - arbora/connectors/blender-connector
+    - arbora/connectors/breakwater-connector
+    - arbora/connectors/concordance-connector
+    - arbora/connectors/deedline-connector
+    - arbora/connectors/fieldguide-connector
+    - arbora/connectors/firefly-iii-mcp
+    - arbora/connectors/firmwright-connector
+    - arbora/connectors/partsbin-connector
+    - arbora/connectors/periodica-connector
+    - arbora/connectors/stratigraph-connector
+    - arbora/connectors/theorema-connector
+    - arbora/connectors/townsquare-connector
+    - arbora/connectors/tracewright-connector
+    - arbora/connectors/utilityline-connector
 maintenance:
   description: Phased update sequence for the agent ecosystem.
   phases:
