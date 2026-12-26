@@ -9,7 +9,6 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scion_sdk.privacy import sanitize_for_persistence
 
 logger = logging.getLogger("RepositoryManager")
-_MAX_MAINTENANCE_WAIT_MINUTES = 1440.0
 
 _ENDPOINT_PATTERN = re.compile(r"(?i)\b(?:https?|ssh)://[^\s]+|\bgit@[^\s:]+:[^\s]+")
 _SECRET_ASSIGNMENT_PATTERN = re.compile(
@@ -188,28 +187,11 @@ class _StrictMaintenanceModel(BaseModel):
         return value
 
 
-class MaintenanceUpdate(_StrictMaintenanceModel):
-    target: str | None = None
-    target_pattern: str | None = None
-    package: str
-    exclude: list[str] = Field(default_factory=list)
-
-
 class MaintenancePhase(_StrictMaintenanceModel):
     name: str
     phase: int
     project: str | None = None
     projects: list[str] = Field(default_factory=list)
-    bulk_bump: bool = False
-    bulk_push: bool = False
-    wait_minutes: float = Field(
-        default=0.0,
-        ge=0.0,
-        le=_MAX_MAINTENANCE_WAIT_MINUTES,
-        allow_inf_nan=False,
-    )
-    updates: list[MaintenanceUpdate] = Field(default_factory=list)
-    exclude: list[str] = Field(default_factory=list)
 
 
 class MaintenanceConfig(_StrictMaintenanceModel):

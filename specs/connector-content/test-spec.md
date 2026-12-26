@@ -9,8 +9,9 @@ Proof level: served tests enter through the MCP server built by `create_mcp_serv
 - `tests/test_default_content_surfaces.py::test_default_content_surfaces`. The listings include the packaged skills, ontology and prompts. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R001)*
 - `tests/test_destructive_declaration.py::test_destructive_actions_are_declared_and_take_confirm`. The declared tools carry the destructive hint and a `confirm` argument, no `allow_` argument exists, read tools do not carry the hint, and the audit tool only reads. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R005)*
 - `tests/test_ontology_extends_core.py::test_pack_declares_no_core_term`. The packaged Turtle redeclares no core class or property. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R006)*
-- `tests/test_tool_effects.py::test_every_served_tool_is_a_read_or_a_confirmed_change`. Every tool of the built server is compared with the reviewed list of reads. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020)*
-- `tests/test_tool_effects.py::test_a_confirmed_change_runs`. A confirmed change stages the file. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020)*
+- `tests/test_tool_effects.py::test_every_served_tool_is_a_read_a_write_or_a_confirmed_change`. Every tool of the built server is compared with the reviewed lists of reads and ordinary writes. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020)*
+- `tests/test_tool_effects.py::test_a_confirmed_change_runs`. A confirmed change creates the repository. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020)*
+- `tests/test_tool_effects.py::test_lease_stage_and_local_commit_need_no_approval`. A worktree is leased on a new branch, a file staged and committed without an approval. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020)*
 - `tests/test_tool_effects.py::test_lane_env_creates_nothing`. The lane environment read leaves the workspace unchanged. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020)*
 - `tests/test_tool_effects.py::test_workspace_tools_work_on_the_loaded_manifest`. The project, branch and bulk tools answer for the declared repository. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R021)*
 - `tests/test_tool_effects.py::test_gate_configuration_tools_take_workspace_names`. A name and the whole workspace both select the checkout. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R021)*
@@ -21,7 +22,7 @@ Proof level: served tests enter through the MCP server built by `create_mcp_serv
 
 ## Negative
 
-- `tests/test_tool_effects.py::test_every_change_refuses_without_confirmation`. A change is called without confirmation: `APPROVAL_REQUIRED`; refs, tree and workspace unchanged, for every changing tool. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020)*
+- `tests/test_tool_effects.py::test_every_change_refuses_without_confirmation`. A change is called without confirmation: `APPROVAL_REQUIRED`; refs, tree and workspace unchanged, for every changing tool that is no ordinary write. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020)*
 - `tests/test_tool_effects.py::test_an_action_nobody_classified_is_a_change`. An action is not classified: it is served as a change. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020)*
 - `tests/test_tool_effects.py::test_only_a_tool_that_honours_a_dry_run_offers_one`. A tool ignores `dry_run` but offers it: it is not offered. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020)*
 - `tests/test_tool_effects.py::test_operations_without_an_effect_are_not_served`. An operation has no effect beyond its call: it is not served. *(CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R021)*

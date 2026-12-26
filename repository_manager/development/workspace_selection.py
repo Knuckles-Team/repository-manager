@@ -1397,8 +1397,6 @@ class ShadowDiagnosticCode(StrEnum):
     PHASE_COUNT_MISMATCH = "phase_count_mismatch"
     PHASE_MEMBERSHIP_MISMATCH = "phase_membership_mismatch"
     PHASE_ORDER_MISMATCH = "phase_order_mismatch"
-    PHASE_BULK_FLAG_MISMATCH = "phase_bulk_flag_mismatch"
-    PHASE_WAIT_MISMATCH = "phase_wait_mismatch"
     PHASE_TRAILING_DERIVED = "phase_trailing_derived"
     PHASE_TRAILING_MANUAL = "phase_trailing_manual"
     DIAGNOSTICS_TRUNCATED = "diagnostics_truncated"
@@ -1413,9 +1411,6 @@ class DerivedPhase:
 
     phase: int
     project_ids: tuple[str, ...]
-    bulk_bump: bool = False
-    bulk_push: bool = False
-    wait_minutes: int = 0
 
     def __post_init__(self) -> None:
         if (
@@ -1427,22 +1422,11 @@ class DerivedPhase:
         object.__setattr__(
             self, "project_ids", _canonical_refs(self.project_ids, "phase project IDs")
         )
-        if not isinstance(self.bulk_bump, bool) or not isinstance(self.bulk_push, bool):
-            raise SelectionError("phase bulk flags must be booleans")
-        if (
-            isinstance(self.wait_minutes, bool)
-            or not isinstance(self.wait_minutes, int)
-            or self.wait_minutes < 0
-        ):
-            raise SelectionError("phase wait_minutes must be non-negative")
 
     def canonical_payload(self) -> dict[str, object]:
         return {
             "phase": self.phase,
             "project_ids": self.project_ids,
-            "bulk_bump": self.bulk_bump,
-            "bulk_push": self.bulk_push,
-            "wait_minutes": self.wait_minutes,
         }
 
 
@@ -1644,9 +1628,6 @@ def _phase_sort_key(
         phase.phase,
         phase.name,
         references,
-        phase.bulk_bump,
-        phase.bulk_push,
-        phase.wait_minutes,
     )
 
 
@@ -1846,14 +1827,6 @@ def _validate_legacy_phase_scalars(phase: LegacyPhase, index: int) -> None:
         or phase.phase < 1
     ):
         raise SelectionError(f"legacy phase {index} number must be positive")
-    if not isinstance(phase.bulk_bump, bool) or not isinstance(phase.bulk_push, bool):
-        raise SelectionError(f"legacy phase {index} bulk flags must be booleans")
-    if (
-        isinstance(phase.wait_minutes, bool)
-        or not isinstance(phase.wait_minutes, int)
-        or phase.wait_minutes < 0
-    ):
-        raise SelectionError(f"legacy phase {index} wait_minutes must be non-negative")
 
 
 def _validate_legacy_phase(phase: LegacyPhase, index: int) -> tuple[str, ...]:
@@ -1938,9 +1911,6 @@ def _build_manual_phases(
             DerivedPhase(
                 phase=legacy.phase,
                 project_ids=tuple(resolved),
-                bulk_bump=legacy.bulk_bump,
-                bulk_push=legacy.bulk_push,
-                wait_minutes=legacy.wait_minutes,
             )
         )
     return tuple(manual)
@@ -1980,39 +1950,6 @@ def _compare_phase_pair(
                 (
                     ("derived", _phase_members_display(new_phase.project_ids)),
                     ("manual", _phase_members_display(old_phase.project_ids)),
-                ),
-            )
-        )
-    if (
-        new_phase.bulk_bump != old_phase.bulk_bump
-        or new_phase.bulk_push != old_phase.bulk_push
-    ):
-        diagnostics.add(
-            ShadowDiagnostic(
-                ShadowDiagnosticCode.PHASE_BULK_FLAG_MISMATCH,
-                subject,
-                "derived and legacy phase bulk flags differ",
-                (
-                    (
-                        "derived",
-                        f"bump={new_phase.bulk_bump},push={new_phase.bulk_push}",
-                    ),
-                    (
-                        "manual",
-                        f"bump={old_phase.bulk_bump},push={old_phase.bulk_push}",
-                    ),
-                ),
-            )
-        )
-    if new_phase.wait_minutes != old_phase.wait_minutes:
-        diagnostics.add(
-            ShadowDiagnostic(
-                ShadowDiagnosticCode.PHASE_WAIT_MISMATCH,
-                subject,
-                "derived and legacy phase wait times differ",
-                (
-                    ("derived", str(new_phase.wait_minutes)),
-                    ("manual", str(old_phase.wait_minutes)),
                 ),
             )
         )

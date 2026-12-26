@@ -1238,9 +1238,6 @@ class LegacyPhase:
     name: str
     phase: int
     project_references: tuple[str, ...] = ()
-    bulk_bump: bool = False
-    bulk_push: bool = False
-    wait_minutes: int = 0
 
     def _validate_phase_number(self) -> None:
         """Verbatim relocation of ``__post_init__``'s ``phase`` check; no
@@ -1273,25 +1270,10 @@ class LegacyPhase:
             raise WorkspaceReleaseError("phase project references must be unique")
         return normalized_references
 
-    def _validate_phase_flags(self) -> None:
-        """Verbatim relocation of ``__post_init__``'s bulk-flag and
-        ``wait_minutes`` checks; no side effect, order, or condition
-        changed."""
-
-        if not isinstance(self.bulk_bump, bool) or not isinstance(self.bulk_push, bool):
-            raise WorkspaceReleaseError("phase bulk flags must be booleans")
-        if (
-            isinstance(self.wait_minutes, bool)
-            or not isinstance(self.wait_minutes, int)
-            or self.wait_minutes < 0
-        ):
-            raise WorkspaceReleaseError("phase wait_minutes must be non-negative")
-
     def __post_init__(self) -> None:
         name = _bounded_text(self.name, "phase name")
         self._validate_phase_number()
         normalized_references = self._normalize_phase_project_references()
-        self._validate_phase_flags()
         object.__setattr__(self, "name", name)
         object.__setattr__(self, "project_references", normalized_references)
 
@@ -2211,19 +2193,7 @@ def _safe_mapping_get(
         raise WorkspaceReleaseError(f"{field_name} values could not be read") from None
 
 
-_LEGACY_PHASE_KEYS = frozenset(
-    {
-        "name",
-        "phase",
-        "project",
-        "projects",
-        "bulk_bump",
-        "bulk_push",
-        "wait_minutes",
-        "updates",
-        "exclude",
-    }
-)
+_LEGACY_PHASE_KEYS = frozenset({"name", "phase", "project", "projects"})
 
 
 def _legacy_phase_references(
@@ -2261,23 +2231,6 @@ def _legacy_phase_references(
     return refs, total_project_references
 
 
-def _legacy_phase_flags(
-    raw: Mapping[str, object], index: int
-) -> tuple[int, bool, bool]:
-    """Verbatim relocation of ``phase_manifest_from_mapping``'s
-    ``wait_minutes``/bulk-flag reads and checks; no side effect, order, or
-    condition changed. Returns ``(wait, bulk_bump, bulk_push)``."""
-
-    wait = _safe_mapping_get(raw, "wait_minutes", 0, f"phase {index}")
-    if isinstance(wait, bool) or not isinstance(wait, int) or wait < 0:
-        raise WorkspaceReleaseError(f"phase {index} wait_minutes must be non-negative")
-    bulk_bump = _safe_mapping_get(raw, "bulk_bump", False, f"phase {index}")
-    bulk_push = _safe_mapping_get(raw, "bulk_push", False, f"phase {index}")
-    if not isinstance(bulk_bump, bool) or not isinstance(bulk_push, bool):
-        raise WorkspaceReleaseError(f"phase {index} bulk flags must be booleans")
-    return cast(int, wait), cast(bool, bulk_bump), cast(bool, bulk_push)
-
-
 def _legacy_phase_from_mapping(
     raw: object, index: int, total_project_references: int
 ) -> tuple[LegacyPhase, int]:
@@ -2299,14 +2252,10 @@ def _legacy_phase_from_mapping(
     refs, total_project_references = _legacy_phase_references(
         raw, index, total_project_references
     )
-    wait, bulk_bump, bulk_push = _legacy_phase_flags(raw, index)
     phase_record = LegacyPhase(
         name=name,
         phase=phase,
         project_references=tuple(refs),
-        bulk_bump=bulk_bump,
-        bulk_push=bulk_push,
-        wait_minutes=wait,
     )
     return phase_record, total_project_references
 

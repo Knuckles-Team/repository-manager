@@ -524,55 +524,49 @@ selectors:
     - arbora/connectors/tracewright-connector
     - arbora/connectors/utilityline-connector
 maintenance:
-  description: Phased update sequence for the agent ecosystem.
+  description: The direction of dependencies. No repository depends on a package of
+    a later phase. This is not an order of releases or of the rollout.
   phases:
-  - name: 'Phase 1: GitHub Pipelines'
+  - name: 'Phase 1: Pipelines, release tool and archive'
     phase: 1
     projects:
     - pipelines
-    wait_minutes: 0
+    - autoversioner
   - name: 'Phase 2: Medulla'
     phase: 2
     projects:
     - medulla
-    wait_minutes: 30
   - name: 'Phase 3: scion-sdk'
     phase: 3
     projects:
     - scion-sdk
-    wait_minutes: 30
-  - name: 'Phase 4: meristem'
+  - name: 'Phase 4: meristem and universal-skills'
     phase: 4
     projects:
+    - universal-skills
     - meristem
-    wait_minutes: 30
-  - name: 'Phase 5: arbora-city'
+  - name: 'Phase 5: arbora-city and arbora-ide'
     phase: 5
     projects:
     - arbora-city
-    wait_minutes: 30
-  - name: 'Phase 6: Overstory'
+    - arbora-ide
+  - name: 'Phase 6: Overstory and tuig'
     phase: 6
     projects:
+    - tuig
     - overstory
-    wait_minutes: 30
   - name: 'Phase 7: arbora'
     phase: 7
     projects:
     - arbora
-    wait_minutes: 30
   - name: 'Phase 8: Core Tools and UIs'
     phase: 8
     projects:
-    - universal-skills
     - skill-graphs
-    - tuig
     - axil
-    wait_minutes: 0
-  - name: 'Phase 9: Agents'
+    - understory
+  - name: 'Phase 9: Connectors'
     phase: 9
-    bulk_bump: true
-    bulk_push: true
 graph:
   enabled: true
   multimodal: true

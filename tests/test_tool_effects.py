@@ -17,8 +17,9 @@ from mcp.types import ToolAnnotations
 from scion_sdk.mcp.call_context import APPROVAL_META_KEY
 from scion_sdk.mcp.destructive import declared_destructive_actions
 
-from repository_manager import mcp_server
+from repository_manager import mcp_server, worktree
 from repository_manager.api import git_operations
+from repository_manager.connector_contracts import EFFECTS
 from repository_manager.tool_effects import action_effects
 
 PROJECT_URL = "https://example.org/demo.git"
@@ -76,6 +77,25 @@ READS = frozenset(
     }
 )
 
+#: The ordinary writes: they lease a worktree, open a branch, stage or commit
+#: locally. Nothing is sent and no work is lost, so they ask for no approval.
+WRITES = frozenset(
+    {
+        "repository_manager_add_project",
+        "repository_manager_add_projects",
+        "repository_manager_commit_code_project",
+        "repository_manager_commit_code_projects",
+        "repository_manager_commit_project",
+        "repository_manager_commit_projects",
+        "rm_git_add",
+        "rm_git_commit",
+        "rm_git_commit_code",
+        "rm_lane_start",
+        "rm_worktree_add",
+        "rm_worktree_bulk_add",
+    }
+)
+
 
 def _git(*args: str, cwd: Path) -> str:
     done = subprocess.run(
@@ -106,6 +126,8 @@ def workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]
         "subdirectories: {}\n"
     )
     monkeypatch.setattr(mcp_server, "DEFAULT_WORKSPACE", str(root))
+    # Read at import, so the state folder above does not move it.
+    monkeypatch.setattr(worktree, "WORKTREE_ROOT", str(tmp_path / "worktrees"))
     yield root
 
 
@@ -117,11 +139,16 @@ def _server() -> FastMCP:
         sys.argv = argv
 
 
-def _call(tool: str, /, **arguments: Any) -> Any:
+_APPROVED = {APPROVAL_META_KEY: "test"}
+
+
+def _call(tool: str, /, *, meta: Any = _APPROVED, **arguments: Any) -> Any:
     async def run() -> Any:
         async with Client(_server()) as client:
             result = await client.call_tool(
-                tool, arguments, meta={APPROVAL_META_KEY: "test"}
+                tool,
+                arguments,
+                meta=meta,
             )
             if result.structured_content is not None:
                 return result.structured_content
@@ -154,12 +181,18 @@ def _promise(tool: Any) -> tuple[bool | None, bool | None, Any]:
 
 # spec: CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020
 @pytest.mark.spec("CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020")
-def test_every_served_tool_is_a_read_or_a_confirmed_change() -> None:
+def test_every_served_tool_is_a_read_a_write_or_a_confirmed_change() -> None:
     served = {t.name: _promise(t) for t in asyncio.run(_server().list_tools())}
     a_read = (True, False, "not offered")
+    a_write = (False, False, "not offered")
     a_confirmed_change = (False, True, False)
-    assert served == {n: a_read if n in READS else a_confirmed_change for n in served}
-    assert READS <= set(served)
+    declared: dict[str, tuple[bool | None, bool | None, Any]] = {
+        **dict.fromkeys(served, a_confirmed_change),
+        **dict.fromkeys(READS, a_read),
+        **dict.fromkeys(WRITES, a_write),
+    }
+    assert served == declared
+    assert {n for n, effect in EFFECTS.items() if effect == "write"} == WRITES
 
 
 # spec: CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020
@@ -176,7 +209,7 @@ def test_every_change_refuses_without_confirmation(workspace: Path) -> None:
         answers: dict[str, str] = {}
         async with Client(_server()) as client:
             for tool in await client.list_tools():
-                if tool.name in READS:
+                if tool.name in READS | WRITES:
                     continue
                 schema = tool.input_schema
                 arguments = {
@@ -189,7 +222,8 @@ def test_every_change_refuses_without_confirmation(workspace: Path) -> None:
         return answers
 
     answers = asyncio.run(run())
-    assert len(answers) > 80
+    assert len(answers) > 70
+    assert {"rm_git_push", "rm_worktree_merge", "rm_worktree_remove"} <= set(answers)
     assert {n: a for n, a in answers.items() if "approval_required" not in a} == {}
     assert before == (
         _git("for-each-ref", cwd=checkout),
@@ -208,6 +242,8 @@ def test_an_action_nobody_classified_is_a_change() -> None:
     assert declared_destructive_actions(tool) == {"alter"}
     with pytest.raises(ValueError, match="unknown actions"):
         action_effects(("look",), reads=("lok",))
+    with pytest.raises(ValueError, match="one effect"):
+        action_effects(("look",), reads=("look",), writes=("look",))
     with pytest.raises(ValueError, match="confirm"):
 
         @action_effects(("alter",), reads=())
@@ -234,12 +270,35 @@ def test_only_a_tool_that_honours_a_dry_run_offers_one() -> None:
 # spec: CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020
 @pytest.mark.spec("CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020")
 def test_a_confirmed_change_runs(workspace: Path) -> None:
-    (workspace / "demo" / "new.txt").write_text("new\n")
-    result = _call(
-        "repository_manager_add_project", path=str(workspace / "demo"), confirm=True
-    )
+    created = workspace / "created"
+    result = _call("repository_manager_create_project", path=str(created), confirm=True)
     assert result["status"] == "success"
-    assert "A  new.txt" in _git("status", "--short", cwd=workspace / "demo")
+    assert (created / ".git").is_dir()
+
+
+# spec: CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020
+@pytest.mark.spec("CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020")
+def test_lease_stage_and_local_commit_need_no_approval(workspace: Path) -> None:
+    demo = workspace / "demo"
+    leased = _call("rm_worktree_add", meta=None, repo="demo", branch="feat/one")
+    assert leased["created"] is True
+    checkout = Path(leased["path"])
+    assert checkout.is_relative_to(workspace.parent)
+    assert _git("branch", "--show-current", cwd=checkout) == "feat/one"
+    main = _git("rev-parse", "main", cwd=demo)
+
+    (demo / "new.txt").write_text("new\n")
+    staged = _call("repository_manager_add_project", meta=None, path=str(demo))
+    assert staged["status"] == "success"
+    assert "A  new.txt" in _git("status", "--short", cwd=demo)
+    committed = _call(
+        "repository_manager_commit_project",
+        meta=None,
+        message="feat: new",
+        path=str(demo),
+    )
+    assert committed["status"] == "success"
+    assert _git("rev-parse", "HEAD^", cwd=demo) == main
 
 
 # spec: CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020
@@ -270,7 +329,7 @@ def test_workspace_tools_work_on_the_loaded_manifest(workspace: Path) -> None:
         "branches": {"demo": "main"},
     }
     (workspace / "demo" / "new.txt").write_text("new\n")
-    added = _call("repository_manager_add_projects", confirm=True)
+    added = _call("repository_manager_add_projects", meta=None)
     rows = added["result"] if isinstance(added, dict) else added
     assert [row["status"] for row in rows] == ["success"]
     assert "A  new.txt" in _git("status", "--short", cwd=workspace / "demo")

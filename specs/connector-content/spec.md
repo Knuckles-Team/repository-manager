@@ -53,7 +53,7 @@ Independent test: the planned test of `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT
 
 ### User Story 4 - A caller can trust the hint of a tool (Priority: P1)
 
-The user is an agent or a gateway that decides from the hints whether a call needs a person. The outcome is that a tool marked as a read changes nothing and every change waits for confirmation.
+The user is an agent or a gateway that decides from the hints whether a call needs a person. The outcome is that a tool marked as a read changes nothing, an ordinary write loses no work and sends nothing, and every other change waits for confirmation.
 
 **Acceptance scenarios**
 
@@ -70,7 +70,7 @@ Independent test: the bound tests of `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-
 - **FR-003**: The hydrate tool indexes a revision through the SDK transport (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R003`).
 - **FR-004**: Code reads prefer the graph and fall back to a local clone only for an absent repository (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R004`).
 - **FR-005**: The packaged ontology extends only the core ontology and redeclares no core term (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R006`).
-- **FR-006**: Every served tool declares its effect and every change is confirmed (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020`).
+- **FR-006**: Every served tool declares its effect, and every change beyond an ordinary write is confirmed (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020`).
 - **FR-007**: The served tools work on the loaded workspace manifest (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R021`).
 - **FR-008**: The free Git command is bounded, and typed actions replace it (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R022`, `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R023`).
 - **FR-009**: Every served tool can succeed (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R024`).
@@ -79,7 +79,7 @@ Independent test: the bound tests of `CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-
 
 - **SC-001**: A fresh server lists every packaged skill and ontology resource with no configuration (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R001`).
 - **SC-002**: A second index call with unchanged files returns no pages (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R002`).
-- **SC-003**: No served tool changes anything without confirmation (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020`).
+- **SC-003**: No served tool sends, overwrites or removes anything without confirmation (`CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R020`).
 
 ## Edge Cases
 

@@ -222,9 +222,10 @@ EXPECTED_TOOL_NAMES = (
 # served only by the actions that use it, rm_worktree_prune_merged is its own
 # tool, and the four tools without an effect left the catalog.
 # Recomputed for CONN-REPOSITORY-MANAGER-CONNECTOR-CONTENT-R022: the free Git
-# command says what it runs and takes no env.
+# command says what it runs and takes no env. Recomputed again: the tools
+# that contact a remote say that they fetch.
 BASELINE_CATALOG_SHA256 = (
-    "bc15f8e79f8066d5d68d1fe0bfb6ac04d96825f3fc1b1fc5665e4586dc2ec081"
+    "0aef079ad5a933628346c9c551cef0abd337549ef9ca3d08480e872d397c1e6f"
 )
 
 

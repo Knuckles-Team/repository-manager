@@ -75,8 +75,8 @@ rm_git_enumerate(command="github", projects="my-org,another-org")
   reachable (best-effort, non-fatal).
 - `push` honors the pre-push gate when `RM_GATE_BEFORE_PUSH` is set — a failing gate blocks the push.
 - `commit`/`commit_code` require `message`.
-- Every operation of this group except `status` changes something: it asks for
-  confirmation, or takes `confirm=true` from a client that cannot be asked.
+- `status` reads; `add`, `commit` and `commit_code` work in the checkout and run at
+  once. Every other operation of this group asks for confirmation, or takes `confirm=true` from a client that cannot be asked.
 - Any tool's live action set is self-discoverable: list the served `rm_git_*` tools (`tools/list`); that is the current set — use it if this table and the
   live server ever disagree.
 

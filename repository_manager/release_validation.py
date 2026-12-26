@@ -517,6 +517,11 @@ def repository_name(value: object) -> str:
     return unquote(canonical.rsplit("/", 1)[-1][:-4])
 
 
+def is_package_name(name: str) -> bool:
+    """Whether a package can carry this repository name."""
+    return _normalized_name(name) is not None
+
+
 def release_repository_name(value: object) -> str:
     """Return a strict PEP 503 repository identity for release planning."""
     name = repository_name(value)

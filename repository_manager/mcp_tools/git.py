@@ -215,6 +215,7 @@ def register_git_operations_tools(
     @action_effects(
         RM_GIT_ACTIONS,
         reads=("status",),
+        writes=("add", "commit", "commit_code"),
         replies={"status": JobStatus},
     )
     async def rm_git(

@@ -9,6 +9,7 @@ from dataclasses import replace
 from typing import Any, cast
 
 import pytest
+from pydantic import ValidationError
 
 from repository_manager.development.workspace_release import (
     DependencyGraph,
@@ -39,6 +40,7 @@ from repository_manager.development.workspace_selection import (
     compare_legacy_phases,
     derive_selected_closure,
 )
+from repository_manager.models import MaintenanceConfig
 
 
 def _package(
@@ -323,7 +325,7 @@ def test_exact_phase_shadow_is_read_only_and_digestable() -> None:
     assert raw == before
 
 
-def test_phase_shadow_reports_membership_order_and_bulk_differences() -> None:
+def test_phase_shadow_reports_membership_and_order_differences() -> None:
     first = _project("packages/first", _package("packages/first", "first"))
     second = _project("packages/second", _package("packages/second", "second"))
     graph = build_dependency_graph([second, first])
@@ -341,7 +343,6 @@ def test_phase_shadow_reports_membership_order_and_bulk_differences() -> None:
                     "name": "all",
                     "phase": 1,
                     "projects": ["second", "first"],
-                    "bulk_bump": True,
                 }
             ]
         }
@@ -349,7 +350,6 @@ def test_phase_shadow_reports_membership_order_and_bulk_differences() -> None:
     report = compare_legacy_phases(closure, reordered)
     assert report.exact_equal is False
     assert ShadowDiagnosticCode.PHASE_ORDER_MISMATCH in _codes(report)
-    assert ShadowDiagnosticCode.PHASE_BULK_FLAG_MISMATCH in _codes(report)
 
     missing = phase_manifest_from_mapping(
         {
@@ -455,7 +455,17 @@ def test_shadow_comparator_fails_closed_on_oversized_manual_reference() -> None:
         )
 
 
-def test_wait_minutes_are_semantic_but_phase_names_are_display_only() -> None:
+# spec: RM-RELEASE-R003
+@pytest.mark.parametrize("setting", ["bulk_bump", "bulk_push", "wait_minutes"])
+def test_a_phase_refuses_a_setting_that_starts_nothing(setting: str) -> None:
+    phase = {"name": "one", "phase": 1, "projects": ["first"], setting: 1}
+    with pytest.raises(WorkspaceReleaseError):
+        phase_manifest_from_mapping({"phases": [phase]})
+    with pytest.raises(ValidationError, match=setting):
+        MaintenanceConfig(phases=[cast("Any", phase)])
+
+
+def test_phase_names_are_display_only() -> None:
     graph = _chain_graph()
     closure = derive_selected_closure(
         graph,
@@ -464,27 +474,6 @@ def test_wait_minutes_are_semantic_but_phase_names_are_display_only() -> None:
             upstream_mode=InclusionMode.TRANSITIVE,
         ),
     )
-    manifest = phase_manifest_from_mapping(
-        {
-            "phases": [
-                {"name": "renamed-display-label", "phase": 1, "project": "leaf"},
-                {"name": "different-label", "phase": 2, "project": "middle"},
-                {
-                    "name": "another-label",
-                    "phase": 3,
-                    "project": "changed",
-                    "wait_minutes": 999,
-                },
-            ]
-        }
-    )
-    report = compare_legacy_phases(closure, manifest)
-
-    assert report.exact_equal is False
-    assert ShadowDiagnosticCode.PHASE_WAIT_MISMATCH in _codes(report)
-    assert ShadowDiagnosticCode.PHASE_ORDER_MISMATCH not in _codes(report)
-    assert report.manual_phases[-1].wait_minutes == 999
-
     renamed_only = phase_manifest_from_mapping(
         {
             "phases": [

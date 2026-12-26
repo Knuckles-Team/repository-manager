@@ -66,14 +66,14 @@ def test_packaged_seed_release_order_matches_dependency_publication_dag():
 
     assert [phase["phase"] for phase in phases] == list(range(1, 10))
     assert [phase.get("projects") for phase in phases[3:8]] == [
-        ["meristem"],
-        ["arbora-city"],
-        ["overstory"],
+        ["universal-skills", "meristem"],
+        ["arbora-city", "arbora-ide"],
+        ["tuig", "overstory"],
         ["arbora"],
-        ["universal-skills", "skill-graphs", "tuig", "axil"],
+        ["skill-graphs", "axil", "understory"],
     ]
-    assert phases[8]["bulk_bump"] is True
-    assert phases[8]["bulk_push"] is True
+    assert "projects" not in phases[8]
+    assert set().union(*phases) == {"name", "phase", "projects"}
 
 
 def test_packaged_seed_routes_core_skills_and_connectors_under_arbora():
@@ -158,6 +158,37 @@ def test_manifest_check_and_dry_run_detect_drift_without_writing(tmp_path):
     ]
     assert runtime.read_text(encoding="utf-8") == "stale: runtime\n"
     assert not seed.exists()
+
+
+# spec: RM-RELEASE-R020
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_a_sync_that_would_drop_a_section_of_the_seed_stops_and_names_it(
+    tmp_path, dry_run
+):
+    source, runtime, seed = _paths(tmp_path)
+    phases = (
+        "maintenance:\n  phases:\n    - {name: One, phase: 1, projects: [public]}\n"
+    )
+    source.write_text(MANIFEST + phases, encoding="utf-8")
+    synchronize_workspace_manifest(
+        source, runtime_destination=runtime, seed_destination=seed
+    )
+    before = (runtime.read_bytes(), seed.read_bytes())
+    source.write_text(MANIFEST, encoding="utf-8")
+
+    with pytest.raises(WorkspaceManifestError, match="SECTION_LOST.* maintenance,"):
+        synchronize_workspace_manifest(
+            source,
+            runtime_destination=runtime,
+            seed_destination=seed,
+            dry_run=dry_run,
+        )
+
+    assert (runtime.read_bytes(), seed.read_bytes()) == before
+    checked = synchronize_workspace_manifest(
+        source, runtime_destination=runtime, seed_destination=seed, check=True
+    )
+    assert [item.action for item in checked.destinations] == ["drift", "drift"]
 
 
 def test_semantic_projection_check_ignores_seed_formatting_drift(tmp_path):
@@ -374,7 +405,7 @@ def test_manifest_sync_rolls_back_both_projections_when_second_replace_fails(
     runtime.parent.mkdir(parents=True)
     seed.parent.mkdir(parents=True)
     runtime.write_text("old: runtime\n", encoding="utf-8")
-    seed.write_text("old: seed\n", encoding="utf-8")
+    seed.write_text("name: old seed\n", encoding="utf-8")
     real_replace = workspace_manifest.os.replace
     calls = 0
 
@@ -393,7 +424,7 @@ def test_manifest_sync_rolls_back_both_projections_when_second_replace_fails(
         )
 
     assert runtime.read_text(encoding="utf-8") == "old: runtime\n"
-    assert seed.read_text(encoding="utf-8") == "old: seed\n"
+    assert seed.read_text(encoding="utf-8") == "name: old seed\n"
     assert not list(tmp_path.rglob(".*.tmp"))
 
 

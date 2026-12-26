@@ -15,6 +15,19 @@ from scion_sdk.surface_contracts import (
 EFFECTS = {
     "repository_manager_get_project_map": "read",
     "rm_merge_queue_config": "read",
+    # Ordinary writes: a lease, a branch, the index or a local commit.
+    "repository_manager_add_project": "write",
+    "repository_manager_add_projects": "write",
+    "repository_manager_commit_code_project": "write",
+    "repository_manager_commit_code_projects": "write",
+    "repository_manager_commit_project": "write",
+    "repository_manager_commit_projects": "write",
+    "rm_git_add": "write",
+    "rm_git_commit": "write",
+    "rm_git_commit_code": "write",
+    "rm_lane_start": "write",
+    "rm_worktree_add": "write",
+    "rm_worktree_bulk_add": "write",
 }
 
 CONTRACTS = (

@@ -939,6 +939,43 @@ def _snapshot_manifest_destinations(
     return snapshots, initial
 
 
+def _sections(content: bytes | None) -> set[str]:
+    """The top-level sections of a manifest; an unreadable one has none to keep."""
+
+    try:
+        data = yaml.safe_load((content or b"").decode("utf-8"))
+    except (UnicodeDecodeError, yaml.YAMLError):
+        return set()
+    return set(data) if isinstance(data, dict) else set()
+
+
+def _refuse_lost_sections(
+    snapshots: Iterable[_DestinationSnapshot], portable_seed: dict[str, Any]
+) -> None:
+    """Stop before any write when the packaged seed would lose a whole section."""
+
+    packaged = [s.content for s in snapshots if s.role == "packaged_seed"]
+    lost = sorted(set().union(*map(_sections, packaged)) - set(portable_seed))
+    if lost:
+        raise WorkspaceManifestError(
+            f"MANIFEST_SECTION_LOST: the packaged seed has {', '.join(lost)}, "
+            "the canonical manifest gives it no such section, and nothing was "
+            "written. Restore the section in the canonical manifest, or remove "
+            "it from the packaged seed first."
+        )
+
+
+def _apply_projections(
+    snapshots: list[_DestinationSnapshot],
+    portable_seed: dict[str, Any],
+    *,
+    dry_run: bool,
+) -> None:
+    _refuse_lost_sections(snapshots, portable_seed)
+    if snapshots and not dry_run:
+        _synchronize_destinations(tuple(snapshots))
+
+
 def _build_destination_statuses(
     destinations: tuple[tuple[str, Path], ...],
     initial: list[tuple[str, bool, str | None, bool]],
@@ -1022,9 +1059,8 @@ def synchronize_workspace_manifest(
     _validate_manifest_destinations(source_path, destinations)
 
     snapshots, initial = _snapshot_manifest_destinations(destinations, projections)
-
-    if not check and not dry_run and snapshots:
-        _synchronize_destinations(tuple(snapshots))
+    if not check:
+        _apply_projections(snapshots, portable_seed, dry_run=dry_run)
 
     statuses = _build_destination_statuses(
         destinations, initial, projections, check=check, dry_run=dry_run

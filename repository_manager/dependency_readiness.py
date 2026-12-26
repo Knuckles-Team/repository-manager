@@ -97,6 +97,7 @@ from packaging.version import InvalidVersion, Version
 # its own; ITS optional forge clients are guarded inside it).
 from repository_manager import forge_status
 from repository_manager.release_validation import (
+    is_package_name,
     release_repository_name,
     repository_name,
 )
@@ -1191,11 +1192,12 @@ def _find_workspace_manifest(
 # Documented rules (rules, never lists of accepted violations):
 #
 # * Phase ownership: a phase's ``projects``/``project`` names own those
-#   repositories. A phase naming no projects (today: phase 7, the bulk agents
-#   phase) owns every manifest repository whose immediate parent subdirectory
+#   repositories. A phase naming no projects (today: phase 9, the
+#   connectors) owns every manifest repository whose immediate parent subdirectory
 #   is :data:`BULK_PHASE_SUBDIRECTORY`; an explicit name always wins.
 # * Scope: every manifest repository outside ``images``/``services``
-#   (:data:`NON_PACKAGE_SUBDIRECTORY_KEYS`) plus every phase-named project. One
+#   (:data:`NON_PACKAGE_SUBDIRECTORY_KEYS`) whose name a package can carry,
+#   plus every phase-named project. One
 #   with no owning phase is ``unknown_phase`` — a hard error, never a skip. A
 #   phase-named project missing from the manifest is ``not_in_manifest`` (also
 #   blocking). An owned repository with no checkout is ``no_checkout``
@@ -1207,8 +1209,8 @@ def _find_workspace_manifest(
 # * Edge classes: ``runtime`` (``project.dependencies``), ``optional``
 #   (``project.optional-dependencies``), ``dependency-group`` (PEP 735
 #   ``[dependency-groups]`` and ``tool.uv.dev-dependencies``), ``import``
-#   (production source) and ``test-import`` (a file under a ``test``/``tests``
-#   directory, ``test_*.py``, ``*_test.py`` or ``conftest.py``). Every class
+#   (production source) and ``test-import`` (a file under a ``test``/``tests``/
+#   ``e2e`` directory, ``test_*.py``, ``*_test.py`` or ``conftest.py``). Every class
 #   pointing later is reported; all but ``test-import`` block.
 # * Import scan: ``import``/``from`` statements and literal dynamic-import
 #   probes read from the AST (relative
@@ -1220,7 +1222,7 @@ def _find_workspace_manifest(
 # --------------------------------------------------------------------------- #
 
 #: The subdirectory a projectless (bulk) maintenance phase owns.
-BULK_PHASE_SUBDIRECTORY = "agents"
+BULK_PHASE_SUBDIRECTORY = "connectors"
 
 #: Resolved once, like every other module in this package that shells out to
 #: git (``build_queue._TRUSTED_GIT``, ``destructive_guard._TRUSTED_GIT``, ...):
@@ -1386,7 +1388,7 @@ _IMPORT_SCAN_SKIPPED_DIRECTORIES = frozenset(
 )
 
 #: Directory names that make every Python file beneath them test code.
-_TEST_DIRECTORY_NAMES = frozenset({"test", "tests"})
+_TEST_DIRECTORY_NAMES = frozenset({"test", "tests", "e2e"})
 
 PhaseEdgeClass = Literal[
     "runtime", "optional", "dependency-group", "import", "test-import"
@@ -1449,6 +1451,12 @@ class PhaseDirectionReport:
     repositories: list[PhaseRepository] = field(default_factory=list)
     edges: list[PhaseEdge] = field(default_factory=list)
     errors: list[InvalidDependencyMetadata] = field(default_factory=list)
+    #: Repository and reason: what the check could not read, and why.
+    notes: list[dict[str, str]] = field(default_factory=list)
+
+    def note(self, repository: str, reason: str | None) -> None:
+        if reason is not None:
+            self.notes.append({"repository": repository, "reason": reason})
 
     @property
     def violations(self) -> list[PhaseEdge]:
@@ -1485,6 +1493,7 @@ def _phase_report_payload(report: PhaseDirectionReport) -> dict[str, Any]:
         "repositories": [asdict(repository) for repository in report.repositories],
         "violations": [edge.as_dict() for edge in violations],
         "errors": [asdict(error) for error in report.errors],
+        "notes": report.notes,
     }
 
 
@@ -1572,6 +1581,17 @@ def _manifest_phases(
     return sorted(phases, key=lambda phase: phase.number)
 
 
+def _package_repositories(
+    found: list[_ManifestRepository],
+) -> list[_ManifestRepository]:
+    """The repositories a package can be named after.
+
+    Nothing can depend on the organization's shared files or a page site, so the
+    phase check leaves such repositories out.
+    """
+    return [r for r in found if is_package_name(r.name)]
+
+
 def _phase_plan(
     manifest: Path,
 ) -> tuple[list[_ManifestRepository], list[_ManifestPhase]] | InvalidDependencyMetadata:
@@ -1586,6 +1606,7 @@ def _phase_plan(
     )
     if walked is not None:
         return walked
+    found = _package_repositories(found)
     names = [repository.name for repository in found]
     if len(set(names)) != len(names):
         return _invalid_manifest(
@@ -1791,12 +1812,32 @@ def _declared_phase_edge(
     )
 
 
+def _no_package_reason(checkout: Path) -> str | None:
+    """Why a checkout declares no Python package; ``None`` when it does."""
+    pyproject_path = checkout / _PYPROJECT_NAME
+    if not _dependency_path_present(pyproject_path):
+        reason = f"no {_PYPROJECT_NAME}"
+    elif {"project", "dependency-groups"}.isdisjoint(_pyproject_tables(pyproject_path)):
+        reason = f"{_PYPROJECT_NAME} holds tool settings only"
+    else:
+        return None
+    if (checkout / "package.json").is_file():
+        reason += "; the dependencies in package.json are not checked"
+    return reason
+
+
+def _pyproject_tables(pyproject_path: Path) -> set[str]:
+    """The top-level tables; an unreadable file counts as one with a project."""
+    data = _load_pyproject_toml(pyproject_path)
+    return {"project"} if isinstance(data, InvalidDependencyMetadata) else set(data)
+
+
 def _declared_phase_edges(
     target: _PhaseTarget, scope: _PhaseScope
 ) -> tuple[list[PhaseEdge], list[InvalidDependencyMetadata]]:
-    pyproject_path = target.checkout / _PYPROJECT_NAME
-    if not _dependency_path_present(pyproject_path):
+    if _no_package_reason(target.checkout) is not None:
         return [], []
+    pyproject_path = target.checkout / _PYPROJECT_NAME
     data = _load_pyproject_toml(pyproject_path)
     classified = (
         data
@@ -2014,6 +2055,7 @@ def _check_phase_repository(
         checkout=workspace_root / repository.identifier,
         own_packages=frozenset({canonicalize_name(repository.name)}),
     )
+    report.note(repository.identifier, _no_package_reason(target.checkout))
     for edges, errors in (
         _declared_phase_edges(target, scope),
         _import_phase_edges(target, scope),

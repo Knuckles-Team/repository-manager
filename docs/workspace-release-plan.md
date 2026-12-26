@@ -62,9 +62,9 @@ independent of input project/edge iteration order.
 into the same canonical identity space without rewriting it. Canonical references
 resolve directly; historical bare references resolve only for a unique basename
 owner. Same-basename repositories produce an `AMBIGUOUS_PROJECT` diagnostic. The
-read-only report contains derived/manual phase views, membership/order/bulk-flag
-diagnostics, wait-time diagnostics, exact equality, and a deterministic SHA-256
-report digest. Phase number, membership/order, bulk flags, and `wait_minutes` are
+read-only report contains derived/manual phase views, membership and order
+diagnostics, exact equality, and a deterministic SHA-256
+report digest. Phase number, membership and order are
 semantic; phase `name` is intentionally a display-only label and is not used to
 claim equivalence. Legacy phase reference order is preserved for comparison,
 while duplicate references are refused by the bounded manifest reader. Trailing
