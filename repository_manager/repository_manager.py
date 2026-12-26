@@ -161,7 +161,6 @@ _CONSOLIDATED_SKILL_GRAPHS = (
     "fastapi-docs",
     "fastmcp-docs",
     "nodejs-docs",
-    "vercel-docs",
     "python-docs",
     "pydantic-ai-docs",
 )
